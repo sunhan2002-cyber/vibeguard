@@ -1,0 +1,910 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VibeGuard</title>
+<style>
+:root{--bg:#f5f5f7;--card:#fff;--text:#1d1d1f;--muted:#5f5f66;--blue:#0066cc;--line:#e3e3e8;--red:#c4001d;--green:#106b2c;--amber:#8a5300}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 -apple-system,BlinkMacSystemFont,'Pretendard','Noto Sans KR','Noto Sans CJK KR','Malgun Gothic',sans-serif;word-break:keep-all;letter-spacing:-.01em}
+button,textarea,input{font:inherit;color:inherit}
+button{cursor:pointer}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid #0071e3;outline-offset:2px}
+header{position:sticky;top:0;z-index:5;background:rgba(251,251,253,.86);backdrop-filter:saturate(180%) blur(18px);border-bottom:1px solid var(--line)}
+header div{max-width:880px;margin:0 auto;padding:0 20px;display:flex;align-items:center;gap:4px;height:54px}
+.logo{font-weight:800;font-size:18px;margin-right:auto;background:none;border:0;padding:0}
+header nav button{background:none;border:0;padding:12px;font-size:14px;color:var(--muted)}
+header nav button[aria-current]{color:var(--text);font-weight:700}
+main{max-width:880px;margin:0 auto;padding:0 20px 90px}
+.view{display:none}.view.on{display:block}
+h1{font-size:44px;line-height:1.18;letter-spacing:-.035em;margin:56px 0 12px;text-align:center}
+h2{font-size:24px;letter-spacing:-.025em;margin:0 0 6px;line-height:1.3}
+.lead{text-align:center;color:var(--muted);font-size:19px;margin:0 0 30px}
+.card{background:var(--card);border-radius:22px;padding:26px;margin-bottom:14px}
+.muted{color:var(--muted);font-size:14px}
+.btn{border:0;border-radius:980px;padding:11px 22px;min-height:46px;font-weight:700;font-size:15px;background:#e8e8ed}
+.btn.p{background:var(--blue);color:#fff}
+.btn.big{width:100%;min-height:56px;font-size:18px}
+.link{background:none;border:0;color:var(--blue);font-weight:700;padding:10px 0;min-height:44px;font-size:15px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:14px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:980px;padding:9px 16px;font-size:14px;min-height:44px}
+.chip[aria-pressed=true]{background:var(--text);border-color:var(--text);color:#fff}
+textarea{width:100%;height:230px;border:0;border-radius:14px;background:var(--bg);padding:16px;font:13px/1.65 ui-monospace,Menlo,Consolas,'Noto Sans Mono CJK KR',monospace;resize:vertical;white-space:pre}
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:34px;text-align:center}
+.how b{display:block;font-size:17px}.how .num{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--text);color:#fff;font-weight:800;margin-bottom:8px}
+.how p{margin:4px 0 0;color:var(--muted);font-size:14px}
+.hero{display:flex;gap:28px;align-items:center;margin-top:26px}
+.ring{width:150px;height:150px;border-radius:50%;flex:none;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--v)*1%),#e8e8ed 0)}
+.ring span{width:124px;height:124px;border-radius:50%;background:#fff;display:grid;place-content:center;text-align:center;font-size:42px;font-weight:800;line-height:1}
+.ring small{display:block;font-size:13px;color:var(--muted);font-weight:500;margin-top:4px}
+.mini{display:flex;gap:22px;margin-top:10px;flex-wrap:wrap}.mini b{display:block;font-size:20px}.mini span{font-size:13px;color:var(--muted)}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#e8e8ed;border-radius:14px;padding:4px;margin:18px 0}
+.seg button{border:0;background:none;border-radius:11px;min-height:46px;font-weight:700;font-size:14px}
+.seg button[aria-selected=true]{background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.item{background:#fff;border-radius:18px;margin-bottom:10px;overflow:hidden}
+.head{display:flex;gap:14px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:18px 22px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--blue)}.s-crit,.s-high{background:var(--red)}.s-mid{background:#d98300}
+.head b{display:block;font-size:16px}.head small{color:var(--muted)}.head .go{margin-left:auto;color:var(--blue);font-weight:700;font-size:14px;white-space:nowrap}
+.body{padding:0 22px 22px 46px}
+.diff{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.diff>div{min-width:0}
+pre{margin:4px 0 0;border-radius:12px;padding:14px;font:12.5px/1.65 ui-monospace,Menlo,Consolas,'Noto Sans Mono CJK KR',monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);max-height:260px;overflow:auto}
+pre.bad{background:#fff1f2}pre.ok{background:#eefaf1}
+.lab{font-size:13px;font-weight:800}
+input[type=text]{width:100%;border:1px solid #86868b;border-radius:12px;padding:12px 14px;margin-top:4px;min-height:46px}
+iframe{width:100%;height:460px;border:1px solid var(--line);border-radius:16px;background:#fff}
+.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.theme{border:2px solid var(--line);background:#fff;border-radius:16px;padding:14px;text-align:left}
+.theme[aria-pressed=true]{border-color:var(--blue)}.theme i{display:inline-block;width:20px;height:20px;border-radius:50%;border:1px solid var(--line);margin-right:4px}
+.theme b{display:block}.theme small{color:var(--muted);line-height:1.4;display:block}
+.read{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.read span:first-child{width:62px;flex:none;color:var(--muted);font-size:14px}.read.bad span:last-child{color:var(--red);font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px solid var(--line);padding:9px 6px;text-align:left}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:#fff;border-radius:980px;padding:11px 22px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;width:max-content;max-width:90vw}.toast.on{opacity:1}
+@media(max-width:680px){h1{font-size:31px;margin-top:34px}.how,.diff,.themes{grid-template-columns:1fr}.hero{flex-direction:column;text-align:center}.mini{justify-content:center}.card{padding:20px}.body{padding-left:22px}.head .go{display:none}.seg button{font-size:13px}}
+@media print{header,.noprint,.toast,.seg,.hero{display:none!important}body{background:#fff}.view{display:none!important}#result{display:block!important}.pane{display:none!important}#p-report{display:block!important}.card{padding:0}tr,.rep{break-inside:avoid}pre{max-height:none}}
+
+.badge{display:inline-block;border-radius:980px;padding:3px 10px;font-size:12px;font-weight:700}
+.b-ok{background:#e3f6e8;color:var(--green)}.b-same{background:#e8e8ed;color:var(--muted)}.b-new{background:#fff1f2;color:var(--red)}.b-lost{background:#fff1db;color:var(--amber)}
+.vgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+.vbox{background:var(--bg);border-radius:14px;padding:14px;text-align:center}.vbox b{display:block;font-size:24px;line-height:1.2}.vbox span{font-size:13px;color:var(--muted)}
+@media(max-width:680px){.vgrid{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header><div><button class="logo" data-v="home">VibeGuard</button><nav><button data-v="home">검사</button><button data-v="log">기록</button><button data-v="dict">용어 사전</button></nav></div></header>
+<main>
+
+<section class="view" id="home">
+ <h1>AI로 만든 화면,<br>올리기 전에 확인하세요.</h1>
+ <p class="lead">검사부터 AI가 제대로 고쳤는지 검증까지, 쉬운 말로 끝내세요.</p>
+ <div class="card">
+  <div class="chips" aria-label="예시 고르기"><button class="chip" data-sample="landing">AI가 만든 소개 페이지</button><button class="chip" data-sample="shop">결제 화면</button><button class="chip" data-sample="signup">회원가입</button><label class="chip" style="cursor:pointer">내 파일 열기<input type="file" id="file" accept=".html,.htm,.jsx,.tsx,.js,.ts,.vue" hidden></label></div>
+  <label class="lab" for="code">검사할 코드 <span class="muted" id="fname"></span></label>
+  <textarea id="code" spellcheck="false" placeholder="HTML, JSX, TSX 코드를 붙여넣으세요"></textarea>
+  <button class="btn p big" id="run" style="margin-top:14px">검사하기</button>
+  <p class="muted" style="text-align:center;margin:10px 0 0">코드는 이 브라우저 밖으로 보내지 않아요.</p>
+ </div>
+ <div class="how">
+  <div><span class="num">1</span><b>진단해요</b><p>위험하고 불편한 곳을 쉬운 말로 찾아요.</p></div>
+  <div><span class="num">2</span><b>고쳐요</b><p>직접 고치거나 AI에게 수정을 부탁해요.</p></div>
+  <div><span class="num">3</span><b>검증해요</b><p>AI가 고친 코드를 다시 넣어 전·후를 채점해요.</p></div>
+ </div>
+</section>
+
+<section class="view" id="result">
+ <div class="card hero" id="hero"></div>
+ <div class="seg" role="tablist">
+  <button role="tab" data-p="fix">1. 고치기</button><button role="tab" data-p="verify">2. AI 수정 검증</button><button role="tab" data-p="design">3. 디자인</button><button role="tab" data-p="report">4. 저장 · 규칙</button>
+ </div>
+ <div class="pane" id="p-fix"></div>
+ <div class="pane" id="p-verify"></div>
+ <div class="pane" id="p-design"></div>
+ <div class="pane" id="p-report"></div>
+</section>
+
+<section class="view" id="log"><h1>검사 기록</h1><p class="lead">점수가 어떻게 좋아졌는지 볼 수 있어요.</p><div class="card" id="logs"></div></section>
+<section class="view" id="dict"><h1>용어 사전</h1><p class="lead">어려운 말을 쉬운 말로 바꿨어요.</p><div id="words"></div></section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+/* ===== VibeGuard 자체 규칙 엔진 v1.2 : 외부 API·라이브러리 없이 코드 글자를 직접 분석 ===== */
+const CATS = { sec:{name:'보안',max:40}, a11y:{name:'웹 접근성',max:35}, ux:{name:'UI/UX',max:25} };
+const SEV = { crit:{name:'치명',p:20}, high:{name:'높음',p:12}, mid:{name:'보통',p:7}, low:{name:'낮음',p:3} };
+
+const RULES = {
+ SEC01:{cat:'sec',sev:'crit',title:'비밀키가 코드에 그대로 적혀 있어요',easy:'가게 금고 비밀번호를 유리창에 붙여 둔 것과 같아요. 방문자가 개발자 도구를 열면 키를 가져가 내 이름으로 요금을 쓸 수 있어요.',how:'키는 서버에만 두고 화면 코드는 내 서버 주소를 부르게 바꾸세요. 한 번 노출된 키는 지우는 것으로 끝나지 않으니 폐기하고 새로 발급받으세요.',ask:'하드코딩된 비밀값을 제거하고 서버 환경변수를 쓰는 API 경로로 옮겨 줘'},
+ SEC02:{cat:'sec',sev:'high',title:'남이 쓴 글이 프로그램처럼 실행될 수 있어요 (XSS)',easy:'방명록에 글 대신 “이 집 열쇠를 나에게 보내”라는 명령을 적으면 그대로 따라 하는 상태예요.',how:'화면에 넣기 전에 위험한 부분을 걸러내세요(DOMPurify). 글자만 보여주면 되는 곳은 HTML로 넣지 마세요.',ask:'HTML을 삽입하기 전에 DOMPurify.sanitize()로 정화해 줘'},
+ SEC03:{cat:'sec',sev:'high',title:'로그인 열쇠(토큰)를 훔치기 쉬운 곳에 보관해요',easy:'집 열쇠를 현관 앞 화분 밑에 둔 셈이에요. 나쁜 스크립트가 하나라도 들어오면 바로 읽어 갑니다.',how:'서버가 HttpOnly·Secure 쿠키로 내려주게 바꾸세요. 화면 코드는 토큰을 직접 만지지 않아야 해요.',ask:'토큰을 웹 스토리지에 저장하지 말고 HttpOnly Secure 쿠키 인증으로 바꿔 줘'},
+ SEC04:{cat:'sec',sev:'high',title:'글자를 곧바로 명령으로 실행해요 (eval)',easy:'처음 보는 사람이 건넨 쪽지에 적힌 일을 무조건 하는 것과 같아요.',how:'eval과 new Function을 없애고, 데이터는 JSON.parse로 읽으세요.',ask:'eval / new Function 사용을 제거하고 안전한 방식으로 바꿔 줘'},
+ SEC05:{cat:'sec',sev:'mid',title:'잠기지 않은 길(http)로 데이터를 주고받아요',easy:'비밀 내용을 봉투 없는 엽서로 보내는 것과 같아서, 중간에서 누가 읽거나 바꿀 수 있어요.',how:'주소를 https://로 바꾸세요. 상대 서버가 https를 지원하는지 확인하세요.',ask:'http:// 주소를 https://로 바꿔 줘'},
+ SEC06:{cat:'sec',sev:'low',title:'새 창 링크에 안전 표시(rel)가 없어요',easy:'새로 연 가게가 원래 가게 문을 만질 수 있는 상태예요. 최신 브라우저는 대부분 막지만 적어 두는 편이 안전해요.',how:'target="_blank" 링크에 rel="noopener noreferrer"를 추가하세요.',ask:'target="_blank" 링크에 rel="noopener noreferrer"를 추가해 줘'},
+ SEC07:{cat:'sec',sev:'mid',title:'비밀번호·토큰을 기록창에 찍고 있어요',easy:'비밀번호를 칠판에 적어 두는 것과 같아요. 개발자 도구를 연 사람에게 그대로 보입니다.',how:'민감한 값을 출력하는 console 코드를 지우세요.',ask:'민감정보를 출력하는 console 호출을 제거해 줘'},
+ A01:{cat:'a11y',sev:'high',title:'사진에 설명글(alt)이 없어요',easy:'눈이 안 보이는 사람은 화면을 소리로 들어요. 설명글이 없으면 무슨 사진인지 알 수 없어요.',how:'사진이 전하는 내용을 alt에 적으세요. 장식용 그림이면 alt=""로 두면 됩니다.',ask:'<img>에 내용을 설명하는 alt를 추가해 줘 (장식용이면 alt="")'},
+ A02:{cat:'a11y',sev:'high',title:'입력칸에 이름표(label)가 없어요',easy:'이름표 없는 서랍과 같아요. 흐린 안내글은 글자를 치면 사라지고, 음성 안내가 못 읽을 수 있어요.',how:'<label>을 연결하거나 aria-label을 적으세요.',ask:'입력칸에 연결된 label 또는 aria-label을 추가해 줘'},
+ A03:{cat:'a11y',sev:'high',title:'버튼·링크에 읽을 수 있는 이름이 없어요',easy:'아무 글자도 없는 초인종이에요. 음성 안내는 그냥 “버튼”이라고만 읽어요.',how:'버튼 안에 글자를 넣거나 aria-label을 적으세요.',ask:'이름 없는 버튼/링크에 aria-label을 추가해 줘'},
+ A04:{cat:'a11y',sev:'mid',title:'마우스로만 누를 수 있는 가짜 버튼이에요',easy:'손잡이 없는 문처럼, 키보드만 쓰는 사람은 열 수가 없어요.',how:'div·span 대신 <button>을 쓰세요.',ask:'onClick이 있는 div/span을 <button type="button">으로 바꿔 줘'},
+ A05:{cat:'a11y',sev:'mid',title:'글자색과 배경색이 비슷해 잘 안 보여요',easy:'흰 종이에 노란 크레용으로 쓴 것 같아요. 어르신이나 햇빛 아래에서는 거의 안 보여요.',how:'글자와 배경의 밝기 비율을 4.5 : 1 이상으로 맞추세요.',ask:'명도 대비가 4.5:1 이상이 되도록 색을 조정해 줘'},
+ A06:{cat:'a11y',sev:'low',title:'페이지 언어(lang)가 표시되지 않았어요',easy:'음성 안내가 어느 나라 말로 읽어야 할지 몰라 발음이 이상해질 수 있어요.',how:'<html lang="ko">처럼 적으세요.',ask:'<html>에 lang 속성을 추가해 줘'},
+ A07:{cat:'a11y',sev:'mid',title:'지금 어디를 선택했는지 표시를 없앴어요',easy:'키보드로 움직일 때 보이는 커서를 지운 것과 같아요.',how:'outline:none을 지우거나 대신 보이는 테두리를 만드세요.',ask:'outline:none을 제거하고 눈에 보이는 포커스 스타일을 넣어 줘'},
+ U01:{cat:'ux',sev:'mid',title:'버튼이 너무 작아 누르기 힘들어요',easy:'새끼손톱만 한 버튼이라 스마트폰에서 자꾸 옆을 누르게 돼요.',how:'가로·세로를 44px 이상으로 키우세요.',ask:'터치 영역을 최소 44x44px로 키워 줘'},
+ U02:{cat:'ux',sev:'low',title:'글씨가 너무 작아요',easy:'약 봉투 뒷면 글씨처럼 눈을 찡그려야 읽혀요.',how:'글자 크기는 최소 12px, 본문은 16px을 권장해요.',ask:'12px 미만 글자 크기를 키워 줘'},
+ U03:{cat:'ux',sev:'low',title:'입력칸 종류(type)가 맞지 않아요',easy:'전화번호를 적는데 한글 자판이 먼저 나오면 불편하죠.',how:'이메일은 type="email", 전화는 type="tel", 비밀번호는 type="password"로 적으세요.',ask:'입력 목적에 맞는 input type을 지정해 줘'},
+ U04:{cat:'ux',sev:'low',title:'버튼 글자만 보고는 무슨 일이 생길지 몰라요',easy:'“여기”라고만 적힌 문은 열기 전까지 뭐가 있는지 몰라요.',how:'“주문 확정하기”처럼 결과가 보이는 말로 바꾸세요.',ask:'모호한 버튼 문구를 행동이 드러나는 문구로 바꿔 줘'},
+ U05:{cat:'ux',sev:'mid',title:'실패했을 때 아무 안내가 없어요',easy:'전화가 끊겼는데 아무 말이 없으면 계속 기다리게 되죠.',how:'try/catch로 실패를 잡고 사용자에게 알려 주세요.',ask:'네트워크 요청에 try/catch와 사용자용 오류 안내를 추가해 줘'}
+};
+
+const SECRET_RES = [/\bsk-[A-Za-z0-9_-]{16,}/g,/\b(?:sk|rk)_live_[A-Za-z0-9]{10,}/g,/\bAKIA[0-9A-Z]{16}\b/g,/\bAIza[0-9A-Za-z_-]{30,}/g,/\bghp_[A-Za-z0-9]{30,}/g];
+const ASSIGN_SECRET = /((?:api[_-]?key|secret|password|passwd|access[_-]?token|private[_-]?key)["']?\s*[:=]\s*)(["'`])([^"'`\n$ ]{8,})\2/gi;
+
+function maskSecrets(s){
+  SECRET_RES.forEach(r=>{ s=s.replace(r,m=>m.slice(0,4)+'••••(가림)'); });
+  s=s.replace(ASSIGN_SECRET,(m,a,q,v)=>v.includes('••••')?m:a+q+'••••(가림)'+q);
+  return s.replace(/((?:token|jwt|password)[\w-]*["']\s*,\s*)(["'])[^"'\n]{6,}\2/gi,"$1$2••••(가림)$2");
+}
+
+function stripComments(src){
+  const a=src.split(''); let i=0, q=null;
+  const blank=(s,e)=>{ for(let k=s;k<e;k++) if(a[k]!=='\n') a[k]=' '; };
+  while(i<src.length){
+    const c=src[i], n=src[i+1];
+    if(q){ if(c==='\\'){i+=2;continue;} if(c===q||(c==='\n'&&q!=='`')) q=null; i++; continue; }
+    if(c==='/'&&n==='*'){ let e=src.indexOf('*/',i+2); e=e<0?src.length:e+2; blank(i,e); i=e; continue; }
+    if(c==='/'&&n==='/'&&src[i-1]!==':'){ let e=src.indexOf('\n',i); e=e<0?src.length:e; blank(i,e); i=e; continue; }
+    if(src.startsWith('<!--',i)){ let e=src.indexOf('-->',i+4); e=e<0?src.length:e+3; blank(i,e); i=e; continue; }
+    if((c==='"'||c==="'"||c==='`') && /(^|[=(\[{,:+?&|;]|\breturn|\bfrom|\bimport)\s*$/.test(src.slice(Math.max(0,i-12),i))) q=c;
+    i++;
+  }
+  return a.join('');
+}
+
+function closeBrace(s,i){
+  let d=0,q=null;
+  for(;i<s.length;i++){
+    const c=s[i];
+    if(q){ if(c==='\\') i++; else if(c===q) q=null; continue; }
+    if(c==='"'||c==="'"||c==='`') q=c;
+    else if(c==='{') d++;
+    else if(c==='}'&&--d===0) return i;
+  }
+  return -1;
+}
+
+function parseTags(s){
+  const tags=[]; const re=/<([A-Za-z][\w.-]*)/g; let m;
+  while((m=re.exec(s))){
+    if(/[\w)\]]/.test(s[m.index-1]||'')) continue;
+    let i=m.index+m[0].length; const attrs={}; let ok=false, self=false;
+    while(i<s.length){
+      while(/\s/.test(s[i]||'')) i++;
+      if(s[i]==='>'){ok=true;i++;break;}
+      if(s[i]==='/'&&s[i+1]==='>'){ok=true;self=true;i+=2;break;}
+      if(s[i]==='{'){ const e=closeBrace(s,i); if(e<0)break; attrs['{spread}']={v:s.slice(i,e+1)}; i=e+1; continue; }
+      const am=/^[^\s=\/>"'{}<]+/.exec(s.slice(i)); if(!am) break;
+      const name=am[0].toLowerCase(); const aStart=i; i+=am[0].length;
+      let v=true, expr=false, j=i; while(/\s/.test(s[j]||'')) j++;
+      if(s[j]==='='){
+        j++; while(/\s/.test(s[j]||'')) j++;
+        if(s[j]==='"'||s[j]==="'"){ const e=s.indexOf(s[j],j+1); if(e<0)break; v=s.slice(j+1,e); i=e+1; }
+        else if(s[j]==='{'){ const e=closeBrace(s,j); if(e<0)break; v=s.slice(j+1,e); expr=true; i=e+1; }
+        else { const um=/^[^\s>]+/.exec(s.slice(j)); v=um?um[0]:''; i=j+v.length; }
+      }
+      attrs[name]={v,expr,start:aStart,end:i};
+    }
+    if(!ok) continue;
+    const t={name:m[1],low:m[1].toLowerCase(),attrs,start:m.index,end:i,self,nameEnd:m.index+m[0].length,inner:'',close:-1};
+    if(!self){
+      const r=new RegExp('<(/?)'+t.name.replace('.','\\.')+'(?![\\w.-])','g'); r.lastIndex=i; let d=1,x;
+      while((x=r.exec(s))){ d+=x[1]?-1:1; if(!d){ t.close=x.index; t.inner=s.slice(i,x.index); break; } }
+    }
+    tags.push(t); re.lastIndex=i;
+  }
+  return tags;
+}
+
+const TW_HEX={white:'#ffffff',black:'#000000','slate-50':'#f8fafc','slate-100':'#f1f5f9','slate-200':'#e2e8f0','slate-300':'#cbd5e1','slate-400':'#94a3b8','slate-500':'#64748b','slate-700':'#334155','slate-900':'#0f172a','gray-100':'#f3f4f6','gray-200':'#e5e7eb','gray-300':'#d1d5db','gray-400':'#9ca3af','gray-500':'#6b7280','gray-700':'#374151','gray-900':'#111827','red-200':'#fecaca','red-300':'#fca5a5','red-500':'#ef4444','red-600':'#dc2626','amber-200':'#fde68a','yellow-200':'#fef08a','yellow-300':'#fde047','green-200':'#bbf7d0','green-300':'#86efac','green-600':'#16a34a','blue-200':'#bfdbfe','blue-300':'#93c5fd','blue-500':'#3b82f6','blue-600':'#2563eb','indigo-200':'#c7d2fe','indigo-600':'#4f46e5','purple-200':'#e9d5ff','purple-600':'#9333ea','pink-200':'#fbcfe8','pink-300':'#f9a8d4','pink-500':'#ec4899'};
+function twColors(cls){
+  const tokens=cls.split(/\s+/); let fg=null, bg=null;
+  tokens.forEach(tok=>{
+    const m=/^(text|bg)-(\[#[0-9a-fA-F]{3,6}\]|[a-z]+(?:-[0-9]{2,3})?)$/.exec(tok);
+    if(!m) return;
+    const raw=m[2].startsWith('[')?m[2].slice(1,-1):TW_HEX[m[2]];
+    const c=rgb(raw);
+    if(c){ if(m[1]==='text') fg=c; else bg=c; }
+  });
+  return {fg,bg};
+}
+
+function styleOf(tag){
+  const a=tag.attrs.style; if(!a||a.v===true) return {};
+  const o={}; const re=/([A-Za-z-]+)\s*:\s*(?:'([^']*)'|"([^"]*)"|([^;,}{]+))/g; let m;
+  while((m=re.exec(a.v))) o[m[1].replace(/-/g,'').toLowerCase()]=(m[2]??m[3]??m[4]).trim();
+  return o;
+}
+function rgb(c){
+  if(!c) return null; c=c.trim().toLowerCase();
+  if(c==='white') return [255,255,255]; if(c==='black') return [0,0,0];
+  let m=/^#([0-9a-f]{3})$/.exec(c); if(m) return [...m[1]].map(h=>parseInt(h+h,16));
+  m=/^#([0-9a-f]{6})$/.exec(c); return m?[0,2,4].map(i=>parseInt(m[1].substr(i,2),16)):null;
+}
+const lum=c=>{ const f=v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)}; return 0.2126*f(c[0])+0.7152*f(c[1])+0.0722*f(c[2]); };
+const ratio=(a,b)=>{ const x=lum(a),y=lum(b); return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05); };
+const hex=c=>'#'+c.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
+function fixColor(fg,bg){
+  const to = lum(fg)>0.18 ? 0 : 255;
+  for(let k=1;k<=100;k++){ const c=bg.map(v=>Math.round(v+(to-v)*k/100)); if(ratio(fg,c)>=4.5) return hex(c); }
+  return to?'#ffffff':'#000000';
+}
+
+const px=v=>{ const m=/^(\d+(?:\.\d+)?)(px)?$/.exec(String(v??'')); return m?+m[1]:null; };
+const val=(t,n)=>t.attrs[n]?String(t.attrs[n].v):'';
+const textOf=h=>h.replace(/<[^<>]*>/g,' ').trim();
+
+function scan(source){
+  const s=stripComments(source), tags=parseTags(s), found=[];
+  const lineOf=i=>source.slice(0,i).split('\n').length;
+  const add=(id,start,end,extra={})=>{
+    const line=lineOf(start);
+    if(found.some(f=>f.id===id&&f.start===start)) return;
+    found.push(Object.assign({id,start,end,line,snippet:source.slice(start,end),...RULES[id]},extra));
+  };
+  const lineRange=i=>{ const a=source.lastIndexOf('\n',i-1)+1; let b=source.indexOf('\n',i); if(b<0)b=source.length; return [a+source.slice(a,b).search(/\S|$/),b]; };
+  const each=(re,fn)=>{ let m; re.lastIndex=0; while((m=re.exec(s))) fn(m); };
+  const insert=(t,text)=>({start:t.nameEnd,end:t.nameEnd,text});
+
+  const secretLines=new Set();
+  const secret=i=>{ const l=lineOf(i); if(secretLines.has(l))return; secretLines.add(l); add('SEC01',...lineRange(i),{example:'// 서버 파일(api/ai)에서만 키를 읽어요\nconst key = process.env.API_KEY;\n\n// 화면 코드는 내 서버만 불러요\nconst res = await fetch("/api/ai", { method: "POST" });'}); };
+  SECRET_RES.forEach(r=>each(r,m=>secret(m.index)));
+  each(ASSIGN_SECRET,m=>secret(m.index));
+
+  each(/__html\s*:\s*/g,m=>{
+    const from=m.index+m[0].length; let d=0,i=from;
+    for(;i<s.length;i++){ const c=s[i]; if('([{'.includes(c))d++; else if(')]'.includes(c))d--; else if(c==='}'){ if(!d)break; d--; } else if(c===','&&!d)break; }
+    const raw=source.slice(from,i), e=raw.trim();
+    if(/^DOMPurify\.sanitize\(/.test(e)||/^(['"])[^'"]*\1$/.test(e)) return;
+    add('SEC02',...lineRange(m.index),{fix:{start:from,end:from+raw.trimEnd().length,text:`DOMPurify.sanitize(${e})`,dompurify:true}});
+  });
+  each(/\.innerHTML\s*\+?=\s*(?!\s*(['"])[^'"\n]*\1\s*;)(?!\s*DOMPurify)/g,m=>add('SEC02',...lineRange(m.index),{example:'el.textContent = userText;  // 글자로만 넣기'}));
+  each(/(?:local|session)Storage\.setItem\(\s*['"`][^'"`]*(?:token|jwt|auth|passw|session)[^'"`]*['"`]/gi,m=>add('SEC03',...lineRange(m.index),{example:"// 서버가 쿠키를 내려줘요: Set-Cookie: sid=...; HttpOnly; Secure; SameSite=Lax\nawait fetch('/api/login', { method: 'POST', credentials: 'include' });"}));
+  each(/\beval\s*\(|\bnew\s+Function\s*\(/g,m=>add('SEC04',...lineRange(m.index),{example:'const data = JSON.parse(text);'}));
+  each(/\bhttp:\/\/(?!localhost|127\.|0\.0\.0\.0|www\.w3\.org)[^\s'"`)<]+/g,m=>add('SEC05',...lineRange(m.index),{fix:{start:m.index,end:m.index+7,text:'https://'}}));
+  each(/console\.\w+\([^)\n]*(?:password|passwd|token|secret|apikey|api_key)[^)\n]*\)\s*;?/gi,m=>add('SEC07',...lineRange(m.index),{fix:{start:m.index,end:m.index+m[0].length,text:'/* 민감정보 출력 제거 */'}}));
+  each(/outline\s*:\s*['"]?(?:none|0)\b['"]?/g,m=>add('A07',...lineRange(m.index),{example:':focus-visible { outline: 3px solid #1d4ed8; }'}));
+
+  const labelFor=new Set(tags.filter(t=>t.low==='label').map(t=>val(t,'for')||val(t,'htmlfor')).filter(Boolean));
+  const labels=tags.filter(t=>t.low==='label'&&t.close>0);
+  tags.forEach(t=>{
+    const A=t.attrs, spread=!!A['{spread}'], st=styleOf(t), end=t.end, at=[t.start,end];
+    if(t.low==='a'&&val(t,'target')==='_blank'&&!/noopener|noreferrer/.test(val(t,'rel'))) add('SEC06',...at,{fix:A.rel?{start:A.rel.start,end:A.rel.end,text:'rel="noopener noreferrer"'}:insert(t,' rel="noopener noreferrer"')});
+    if((t.low==='img'||t.name==='Image')&&!spread&&(!A.alt||/여기에 사진 설명|TODO/i.test(val(t,'alt')))) add('A01',...at,{input:{label:'이 사진이 무엇인지 한 줄로 적어 주세요',ph:'예: 신규 회원 20% 할인 배너',make:v=>A.alt?{start:A.alt.start,end:A.alt.end,text:`alt="${v}"`}:insert(t,` alt="${v}"`)}});
+    if(['input','select','textarea'].includes(t.low)&&!spread&&!/^(hidden|submit|button|reset|image)$/.test(val(t,'type'))){
+      const id=val(t,'id'), named=A['aria-label']||A['aria-labelledby']||A.title||(id&&labelFor.has(id))||labels.some(l=>l.start<t.start&&l.close>t.start);
+      if(!named) add('A02',...at,{input:{label:'이 입력칸의 이름을 적어 주세요',ph:'예: 전화번호',make:v=>insert(t,` aria-label="${v}"`)}});
+    }
+    if(t.low==='input'&&!spread){
+      const hint=[val(t,'placeholder'),val(t,'name'),val(t,'id'),val(t,'aria-label')].join(' ').toLowerCase(), type=val(t,'type');
+      const want=/비밀번호|password/.test(hint)?'password':/이메일|e-?mail/.test(hint)?'email':/전화|휴대폰|phone/.test(hint)?'tel':null;
+      if(want&&(!type||type==='text')) add('U03',...at,{fix:A.type?{start:A.type.start,end:A.type.end,text:`type="${want}"`}:insert(t,` type="${want}"`)});
+    }
+    if((t.low==='button'||t.low==='a')&&!spread){
+      const named=A['aria-label']||A['aria-labelledby']||A.title||A.dangerouslysetinnerhtml||textOf(t.inner)||/\balt=["'{][^"'}]/.test(t.inner);
+      if(!named&&(t.self||t.close>0)) add('A03',...at,{input:{label:'이 버튼이 하는 일을 적어 주세요',ph:'예: 장바구니 열기',make:v=>insert(t,` aria-label="${v}"`)}});
+      const word=textOf(t.inner);
+      if(/^(확인|클릭|여기|click|click here|here|ok|go)$/i.test(word)){ const i=t.end+t.inner.indexOf(word); add('U04',t.start,t.close,{input:{label:'버튼에 새로 적을 글자',ph:'예: 주문 확정하기',make:v=>({start:i,end:i+word.length,text:v})}}); }
+    }
+    if((t.name==='div'||t.name==='span')&&A.onclick&&!(A.role&&A.tabindex)) add('A04',...at,{example:'<button type="button" onClick={open}>상세 보기</button>'});
+    if(t.name==='html'&&!A.lang) add('A06',...at,{fix:insert(t,' lang="ko"')});
+
+    const cls=val(t,'class')||val(t,'classname');
+    const twc=cls?twColors(cls):{fg:null,bg:null};
+    const fg=rgb(st.color)||twc.fg, bg=rgb(st.backgroundcolor||st.background)||twc.bg;
+    if(fg&&bg&&ratio(fg,bg)<4.5){
+      const key=A.style?/background(?:Color|-color)?\s*:\s*['"]?(#[0-9a-fA-F]{3,6}|white|black)/.exec(source.slice(A.style.start,A.style.end)):null;
+      const next=fixColor(fg,bg);
+      let fix; if(key){ const i=A.style.start+key.index+key[0].length-key[1].length; fix={start:i,end:i+key[1].length,text:next}; }
+      add('A05',...at,{fix,detail:`현재 대비 ${ratio(fg,bg).toFixed(2)} : 1 → 배경 ${next} 적용 시 ${ratio(fg,rgb(next)).toFixed(2)} : 1`});
+    }
+    if(['button','a','input'].includes(t.low)){
+      const small=['width','height','minwidth','minheight'].filter(k=>px(st[k])!==null&&px(st[k])<44);
+      const twSmall=cls&&/(?:^|\s)(?:w|h)-(?:[1-9]|10)(?:\s|$)/.test(cls);
+      if(small.length){
+        const raw=source.slice(A.style.start,A.style.end);
+        const next=raw.replace(/((?:min-?)?(?:width|height))(\s*:\s*)(['"]?)(\d+(?:\.\d+)?)(px)?/gi,(m,k,c,q,n,u)=>+n<44?k+c+q+'44'+(u||''):m);
+        add('U01',...at,{fix:{start:A.style.start,end:A.style.end,text:next}});
+      }else if(twSmall){
+        const cAttr=A.class||A.classname;
+        const nextCls=cls.replace(/(^|\s)(w|h)-([1-9]|10)(?=\s|$)/g,'$1$2-11');
+        add('U01',...at,{fix:{start:cAttr.start,end:cAttr.end,text:`${A.classname?'className':'class'}="${nextCls}"`}});
+      }
+    }
+    if(px(st.fontsize)!==null&&px(st.fontsize)<12){
+      const m=/(font-?size\s*:\s*['"]?)(\d+(?:\.\d+)?)/i.exec(source.slice(A.style.start,A.style.end));
+      if(m){ const i=A.style.start+m.index+m[1].length; add('U02',...at,{fix:{start:i,end:i+m[2].length,text:'14'}}); }
+    }else if(cls&&/(?:^|\s)text-\[(?:[1-9]|1[01])px\](?:\s|$)/.test(cls)){
+      const cAttr=A.class||A.classname;
+      const nextCls=cls.replace(/text-\[(?:[1-9]|1[01])px\]/g,'text-sm');
+      add('U02',...at,{fix:{start:cAttr.start,end:cAttr.end,text:`${A.classname?'className':'class'}="${nextCls}"`}});
+    }
+  });
+  const f=/\bfetch\s*\(|\baxios\b[.(]/.exec(s);
+  if(f&&!/\bcatch\b/.test(s)) add('U05',...lineRange(f.index),{example:"try {\n  const res = await fetch('/api/order');\n  if (!res.ok) throw new Error();\n} catch {\n  alert('잠시 후 다시 시도해 주세요.');\n}"});
+
+  const order={crit:0,high:1,mid:2,low:3};
+  found.sort((a,b)=>order[a.sev]-order[b.sev]||a.line-b.line);
+  return found;
+}
+
+function score(found){
+  const count={}; found.forEach(f=>count[f.id]=(count[f.id]||0)+1);
+  const rows=Object.entries(count).map(([id,n])=>{ const r=RULES[id], p=SEV[r.sev].p, mult=1+0.5*(Math.min(n,3)-1); return {id,n,cat:r.cat,sev:r.sev,p,mult,minus:Math.round(p*mult),title:r.title}; });
+  const cats={}; Object.keys(CATS).forEach(k=>{ const minus=rows.filter(r=>r.cat===k).reduce((a,r)=>a+r.minus,0); cats[k]={minus,score:Math.max(0,CATS[k].max-minus)}; });
+  const total=Object.values(cats).reduce((a,c)=>a+c.score,0);
+  const crit=found.some(f=>f.sev==='crit');
+  const verdict = crit||total<60 ? 'HOLD' : total<80 ? 'CAUTION' : 'PASS';
+  return {rows,cats,total,crit,verdict};
+}
+
+function applyFix(src,fix){
+  let out=src.slice(0,fix.start)+fix.text+src.slice(fix.end);
+  if(fix.dompurify&&!/from ['"]dompurify['"]/.test(out)){
+    const imp="import DOMPurify from 'dompurify';\n", d=/^\s*(['"])use (client|server)\1;?[ \t]*\n/.exec(out);
+    out=d?d[0]+imp+out.slice(d[0].length):imp+out;
+  }
+  return out;
+}
+
+function estTokens(s){ const wide=(s.match(/[^\x00-\x7F]/g)||[]).length; return Math.ceil((s.length-wide)/4+wide); }
+function ecoPrompt(file,list){
+  return `${file} 수정. 바뀐 줄만 출력, 설명·전체 코드 금지.\n`+list.map((f,i)=>`${i+1}) L${f.line}: ${f.ask}\n${maskSecrets(f.snippet).replace(/\s*\n\s*/g,' ').slice(0,200)}`).join('\n');
+}
+function fullPrompt(file,f,code){
+  return `너는 웹 보안·접근성 전문가야. 아래 ${file}에서 문제를 고쳐 줘.\n\n문제: ${f.title} (${f.line}번째 줄)\n이유: ${f.easy}\n원하는 방향: ${f.how}\n조건: 기존 동작은 유지하고, 무엇을 왜 바꿨는지 쉬운 말로 설명해 줘.\n\n전체 코드:\n${maskSecrets(code)}`;
+}
+if(typeof module!=='undefined') module.exports={scan,score,applyFix,maskSecrets,ecoPrompt,fullPrompt,estTokens,RULES,SEV,CATS};
+
+const uniq=a=>[...new Set(a)];
+const all=(s,re)=>[...s.matchAll(re)].map(m=>(m[1]??m[0]).toLowerCase());
+const SMELLS=[
+ {id:'D1',w:25,title:'보라·분홍 그라데이션',easy:'AI가 만든 화면에서 아주 자주 보여서, 어디서 본 듯한 느낌이 나요.',tip:'대표 색 하나를 정해 단색으로 칠하세요.',ask:'그라데이션을 없애고 단색 포인트 컬러 하나만 써 줘',
+  test:s=>/gradient\([^;"']*(#(?:7c3aed|8b5cf6|a855f7|9333ea|6366f1|667eea|764ba2|ec4899|d946ef)|purple|violet|pink)|\b(?:from|via|to)-(?:purple|violet|fuchsia|pink|indigo)-\d/i.test(s)},
+ {id:'D2',w:20,title:'이모지를 아이콘처럼 사용',easy:'기기마다 모양이 다르고, 급하게 만든 느낌을 줘요.',tip:'이모지를 빼거나 같은 두께의 선 아이콘으로 바꾸세요.',ask:'장식용 이모지를 모두 제거해 줘',
+  test:s=>(s.match(/\p{Extended_Pictographic}/gu)||[]).filter(c=>!'©®™'.includes(c)).length>=2},
+ {id:'D3',w:15,title:'색을 너무 많이 씀',easy:'모두가 소리치면 아무 말도 안 들려요. 중요한 버튼이 묻혀요.',tip:'바탕·글자·포인트 색 위주로 6개 이하만 쓰세요.',ask:'색상을 CSS 변수 6개 이하로 통일해 줘',
+  test:s=>uniq(all(s,/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b/gi)).length>6},
+ {id:'D4',w:10,title:'글자 크기가 제각각',easy:'어디부터 읽어야 할지 눈이 헤매요.',tip:'제목·소제목·본문·설명, 4단계만 정하세요.',ask:'글자 크기를 4단계 타입 스케일로 통일해 줘',
+  test:s=>uniq(all(s,/font-?size\s*:\s*['"]?(\d+)/gi)).length>4},
+ {id:'D5',w:10,title:'모서리 둥글기가 제각각',easy:'서로 다른 가게 물건을 한 진열대에 올린 것 같아요.',tip:'둥글기는 2가지만 쓰세요.',ask:'border-radius를 2가지 값으로 통일해 줘',
+  test:s=>uniq(all(s,/border-?radius\s*:\s*['"]?(\d+)/gi)).length>3},
+ {id:'D6',w:10,title:'그림자·빛 효과가 과함',easy:'모든 것이 떠 있으면 무엇이 중요한지 알 수 없어요.',tip:'그림자는 꼭 필요한 한 곳에만 쓰세요.',ask:'box-shadow와 text-shadow를 대부분 제거해 줘',
+  test:s=>(s.match(/(?:box|text)-?shadow\s*:/gi)||[]).length>=3},
+ {id:'D7',w:15,title:'뻔한 홍보 문구',easy:'“혁신적인”, “손쉽게”만으로는 무엇을 하는 서비스인지 몰라요.',tip:'누가 무엇을 할 수 있는지 구체적으로 적으세요.',ask:'추상적인 홍보 문구를 구체적인 행동 문장으로 바꿔 줘',
+  test:s=>/혁신적|손쉽게|한 차원|차세대|새로운 경험|unlock|seamless|revolutioni|elevate|supercharge/i.test(s)},
+ {id:'D8',w:10,title:'여백이 들쭉날쭉',easy:'줄이 안 맞는 책상처럼 어수선해 보여요.',tip:'여백은 8의 배수(8·16·24·32)로 맞추세요.',ask:'padding과 margin을 8px 배수 체계로 통일해 줘',
+  test:s=>[...s.matchAll(/(?:padding|margin)[a-z-]*\s*:\s*['"]?(\d+)/gi)].filter(m=>+m[1]%4).length>=3}
+];
+function designCheck(code){
+  const s=stripComments(code), hit=SMELLS.filter(r=>r.test(s)), index=Math.min(100,hit.reduce((a,r)=>a+r.w,0));
+  return {hit,index,level:index>=50?'높음':index>=20?'보통':'낮음'};
+}
+const THEMES={
+ calm:{name:'차분한',desc:'흰 바탕과 파랑 하나. 쇼핑몰·업무 도구',bg:'#ffffff',soft:'#f5f5f7',text:'#1d1d1f',acc:'#0066cc',r:12},
+ bold:{name:'또렷한',desc:'검정과 흰색의 강한 대비. 포트폴리오',bg:'#ffffff',soft:'#f2f2f2',text:'#000000',acc:'#111111',r:4},
+ warm:{name:'따뜻한',desc:'크림색과 벽돌색. 카페·동아리 소개',bg:'#fbf7f0',soft:'#f3ecdf',text:'#2b211b',acc:'#9a3f1c',r:16}
+};
+function themeCSS(k){
+  const t=THEMES[k];
+  return `:root{--bg:${t.bg};--soft:${t.soft};--text:${t.text};--accent:${t.acc};--radius:${t.r}px}
+*{box-shadow:none!important;text-shadow:none!important;background-image:none!important;-webkit-text-fill-color:currentColor!important;font-family:-apple-system,'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif!important;animation:none!important}
+body{background:var(--bg)!important;color:var(--text)!important;font-size:16px!important;line-height:1.6!important;margin:0!important;padding:24px!important;text-align:left!important}
+div,section,header,footer,main,nav,form{background-color:transparent!important;color:var(--text)!important;border:0!important;border-radius:var(--radius)!important;text-align:left!important}
+section>div,form{background-color:var(--soft)!important;padding:16px!important;margin:0 0 16px!important}
+h1{font-size:30px!important;line-height:1.25!important;margin:0 0 12px!important;color:var(--text)!important}h2,h3{font-size:19px!important;margin:0 0 8px!important;color:var(--text)!important}
+p,span,small,li,label{font-size:15px!important;color:var(--text)!important}a{color:var(--accent)!important}
+button,input,select,textarea{display:block!important;width:100%!important;box-sizing:border-box!important;min-height:48px!important;height:auto!important;margin:8px 0!important;padding:12px 16px!important;font-size:16px!important;border-radius:var(--radius)!important}
+button{background-color:var(--accent)!important;color:#fff!important;border:0!important;font-weight:700!important}
+input,select,textarea{background:#fff!important;color:var(--text)!important;border:1px solid #86868b!important}
+img{max-width:100%!important;border-radius:var(--radius)!important}
+span{background-color:transparent!important;padding:0!important}
+[class*="card"]{background-color:var(--soft)!important;padding:20px!important;margin:16px 0!important}`;
+}
+const CSP=`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">`;
+const PH="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="120"><rect width="320" height="120" fill="#d2d2d7"/><text x="160" y="65" text-anchor="middle" font-size="14" fill="#1d1d1f">사진 자리</text></svg>');
+function toHTML(code){
+  let s=stripComments(code);
+  if(!/<!doctype|<html|<body|<style/i.test(s)){ const i=s.search(/return\s*\(/); s=i>=0?s.slice(i).replace(/^return\s*\(/,'').replace(/\)\s*;?\s*\}\s*;?\s*$/,''):s; s=s.slice(Math.max(0,s.indexOf('<'))); }
+  s=s.replace(/<script[\s\S]*?<\/script>/gi,'').replace(/<(?:meta|link|base)[^>]*>/gi,'');
+  const tags=parseTags(s); let out='',at=0;
+  tags.forEach(t=>{
+    if(t.start<at) return;
+    let name=/^[A-Z]/.test(t.name)?(t.name==='Image'?'img':'div'):t.name, a='';
+    for(const [k,o] of Object.entries(t.attrs)){
+      if(k==='{spread}'||k.startsWith('on')||k==='dangerouslysetinnerhtml'||k==='src') continue;
+      let v=o.v===true?'':String(o.v);
+      if(o.expr){ if(k!=='style') continue; v=Object.entries(styleOfRaw(v)).map(([p,x])=>p+':'+x).join(';'); }
+      a+=` ${k==='classname'?'class':k==='htmlfor'?'for':k}="${v.replace(/"/g,'&quot;')}"`;
+    }
+    if(name==='img') a+=` src="${PH}"`;
+    out+=s.slice(at,t.start)+`<${name}${a}>`+(t.self&&!/^(img|input|br|hr)$/i.test(name)?`</${name}>`:''); at=t.end;
+  });
+  out=(out+s.slice(at)).replace(/<\/[A-Z][\w.]*>/g,'</div>');
+  if(!/<style/i.test(out)) out=out.replace(/\{[^{}<>]*\}/g,'');
+  return out;
+}
+function styleOfRaw(v){
+  const o={}; const re=/([A-Za-z]+)\s*:\s*(?:'([^']*)'|"([^"]*)"|(-?[\d.]+))/g; let m;
+  while((m=re.exec(v))){ const k=m[1].replace(/[A-Z]/g,c=>'-'+c.toLowerCase()); o[k]=m[4]!==undefined?(/^(opacity|font-weight|line-height|z-index|flex)$/.test(k)?m[4]:m[4]+'px'):(m[2]??m[3]); }
+  return o;
+}
+function preview(code,theme,extra=''){
+  let h=toHTML(code); if(theme) h=h.replace(/\p{Extended_Pictographic}️?/gu,'');
+  return `<!doctype html><meta charset="utf-8">${CSP}<style>body{font-family:'Noto Sans KR','Noto Sans CJK KR',sans-serif;margin:16px}img{max-width:100%}</style>${h}<style>${theme?themeCSS(theme):''}${extra}</style>`;
+}
+function readAloud(code){
+  const s=stripComments(code), out=[], labels=parseTags(s).filter(t=>t.low==='label');
+  parseTags(s).forEach(t=>{
+    const v=n=>t.attrs[n]&&!t.attrs[n].expr?String(t.attrs[n].v):'', txt=textOf(t.inner).replace(/\{[^}]*\}/g,'').replace(/\s+/g,' ').trim();
+    if(/^h[1-6]$/.test(t.low)) out.push(['제목',txt]);
+    else if(t.low==='img') { if(!(t.attrs.alt&&t.attrs.alt.v==='')) out.push(['이미지',v('alt'),!t.attrs.alt]); }
+    else if(t.low==='button') out.push(['버튼',v('aria-label')||txt,!(v('aria-label')||txt)]);
+    else if(t.low==='a') out.push(['링크',v('aria-label')||txt,!(v('aria-label')||txt)]);
+    else if(['input','textarea','select'].includes(t.low)){ const l=labels.find(l=>(v('id')&&[l.attrs.for?.v,l.attrs.htmlfor?.v].includes(v('id')))||(l.start<t.start&&l.close>t.start)); const n=v('aria-label')||(l?textOf(l.inner):''); out.push(['입력칸',n,!n]); }
+    else if(t.low==='p') out.push(['글',txt]);
+  });
+  return out.filter(x=>x[1]||x[2]).map(([kind,name,bad])=>({kind,name:name||'이름 없음',bad:!!bad}));
+}
+</script>
+<script>
+const SAMPLES={
+landing:{file:'landing.html',code:`<!doctype html>
+<html>
+<head>
+<style>
+  body { background: linear-gradient(135deg, #667eea, #764ba2); text-align: center; color: #fff; }
+  h1 { font-size: 42px; text-shadow: 0 0 20px #f0abfc; }
+  .card { background: #ffffff; color: #6b7280; border-radius: 28px; padding: 23px; margin: 13px; box-shadow: 0 20px 50px #0006; }
+  .card h3 { color: #ec4899; font-size: 21px; }
+  .tag { background: #fde047; color: #7c3aed; border-radius: 99px; font-size: 11px; padding: 5px; box-shadow: 0 0 9px #fde047; }
+  .cta { border-radius: 14px; font-size: 13px; margin: 9px; }
+</style>
+</head>
+<body>
+  <span class="tag">✨ NEW</span>
+  <h1>🚀 혁신적인 AI 메모</h1>
+  <p>한 차원 높은 새로운 경험을 손쉽게 시작하세요</p>
+  <img src="hero.png">
+  <div class="card">
+    <h3>⚡ 빠른 정리</h3>
+    <p>메모를 넣으면 알아서 정리해요</p>
+  </div>
+  <input placeholder="이메일 입력">
+  <button class="cta" style="height: 30px; background: #f9a8d4; color: #ffffff">확인</button>
+  <script>
+    const apiKey = "sk-proj-EXAMPLE0000000000abcd";
+  <\/script>
+</body>
+</html>`},
+shop:{file:'CheckoutPage.tsx',code:`export function CheckoutPage({ review }) {
+  const order = async () => {
+    await fetch('http://api.myshop.example/order', { method: 'POST' });
+  };
+  return (
+    <div>
+      <h1>주문하기</h1>
+      <img src="/sale-banner.png" />
+      <div dangerouslySetInnerHTML={{ __html: review }} />
+      <input placeholder="전화번호" />
+      <button onClick={order} style={{ width: 80, height: 28, background: '#93c5fd', color: '#ffffff' }}>
+        결제
+      </button>
+      <a href="https://example.com/terms" target="_blank">이용약관</a>
+    </div>
+  );
+}`},
+signup:{file:'SignupModal.tsx',code:`export function SignupModal({ close }) {
+  const save = (token, password) => {
+    console.log('가입 정보', password);
+    localStorage.setItem('user_token', token);
+  };
+  return (
+    <form>
+      <h2>회원가입</h2>
+      <div onClick={close}>닫기</div>
+      <input placeholder="이메일 입력" />
+      <input placeholder="비밀번호 입력" />
+      <p style={{ fontSize: 10 }}>가입하면 약관에 동의한 것으로 봅니다.</p>
+      <button onClick={save}>확인</button>
+    </form>
+  );
+}`}};
+const WORDS=[['API 비밀키','유료 서비스를 쓰는 내 비밀번호. 화면 코드에 적으면 누구나 볼 수 있어요.'],['XSS','남이 쓴 글에 명령을 숨겨 다른 사람 화면에서 실행시키는 공격이에요.'],['토큰 (로그인)','“이 사람은 로그인했어요”를 증명하는 출입증이에요.'],['토큰 (AI)','AI가 글을 세는 단위예요. 많이 보낼수록 비용이나 사용량이 늘어요.'],['웹 접근성','눈·손·귀가 불편해도 누구나 웹을 쓸 수 있게 만드는 거예요.'],['대체 텍스트 (alt)','사진을 못 보는 사람에게 대신 읽어주는 설명글이에요.'],['명도 대비','글자와 바탕의 밝기 차이예요. 클수록 잘 보여요.'],['스크린리더','화면의 글자를 소리로 읽어주는 도구예요.'],['UI / UX','UI는 보이는 모습, UX는 써 보는 느낌이에요.']];
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safe=s=>esc(maskSecrets(s));
+const VERDICT={PASS:['통과','var(--green)','큰 문제는 보이지 않아요.'],CAUTION:['주의','#d98300','몇 가지만 더 고치면 돼요.'],HOLD:['아직 올리지 마세요','var(--red)','먼저 고쳐야 할 것이 있어요.']};
+const LIMIT='HTML·JSX 인라인 스타일과 주요 Tailwind 클래스를 규칙으로 살펴본 결과예요. 서버 설정과 실제 동작은 검사하지 않으며 안전을 보증하지 않아요.';
+let file='', origCode='', origFound=[], origResult=null, found=[], result, design, first=0, open=0, pane='fix', theme='calm', undo=[], runId=0, verifyCode='', verifyReport=null;
+
+function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),2000); }
+function view(v){ document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id===v)); document.querySelectorAll('header nav button').forEach(b=>b.dataset.v===v||(v==='result'&&b.dataset.v==='home')?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')); if(v==='log') renderLog(); window.scrollTo(0,0); }
+const store={get(){ try{return JSON.parse(localStorage.getItem('vg-log'))||[]}catch{return []} },set(v){ try{localStorage.setItem('vg-log',JSON.stringify(v.slice(0,12)))}catch{} }};
+function save(){ const l=store.get().filter(x=>x.id!==runId); l.unshift({id:runId,file,first,now:result.total,at:new Date(runId).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}); store.set(l); }
+
+function extractElements(code){
+  const s=stripComments(code), tags=parseTags(s), list=[];
+  tags.forEach(t=>{
+    const v=n=>t.attrs[n]&&!t.attrs[n].expr?String(t.attrs[n].v):'';
+    const txt=textOf(t.inner).replace(/\{[^}]*\}/g,'').replace(/\s+/g,' ').trim();
+    if(t.low==='button'){
+      const label=v('aria-label')||txt||'이름 없는 버튼';
+      list.push({key:'btn:'+label,kind:'버튼',name:label});
+    }else if(t.low==='input'||t.low==='textarea'||t.low==='select'){
+      const type=v('type')||'text';
+      if(type==='hidden') return;
+      const label=v('aria-label')||v('placeholder')||v('name')||v('id')||type;
+      list.push({key:'inp:'+label,kind:'입력칸',name:label});
+    }else if(t.low==='form'){
+      list.push({key:'form:'+(v('id')||v('name')||'기본'),kind:'입력 폼',name:v('id')||v('name')||'회원/주문 폼'});
+    }else if(t.low==='a'){
+      const label=v('aria-label')||txt||v('href')||'링크';
+      list.push({key:'link:'+label,kind:'링크',name:label});
+    }
+  });
+  return list;
+}
+
+function compareCodes(beforeCode, afterCode){
+  const bFound=scan(beforeCode), bScore=score(bFound);
+  const aFound=scan(afterCode), aScore=score(aFound);
+  const sig=f=>f.id+'::'+f.snippet.replace(/\s+/g,' ').trim().slice(0,60);
+
+  const aPool=[...aFound];
+  const resolved=[], remained=[];
+  bFound.forEach(bf=>{
+    let idx=aPool.findIndex(af=>sig(af)===sig(bf));
+    if(idx<0) idx=aPool.findIndex(af=>af.id===bf.id);
+    if(idx>=0){
+      remained.push(aPool[idx]);
+      aPool.splice(idx,1);
+    }else{
+      resolved.push(bf);
+    }
+  });
+  const newlyAdded=aPool;
+
+  const bEls=extractElements(beforeCode), aEls=extractElements(afterCode);
+  const aKeys=new Set(aEls.map(x=>x.key));
+  const lost=[];
+  const seenLost=new Set();
+  bEls.forEach(el=>{
+    if(!aKeys.has(el.key)&&!seenLost.has(el.key)){
+      seenLost.add(el.key);
+      lost.push(el);
+    }
+  });
+
+  return {bScore,aScore,resolved,remained,newlyAdded,lost,afterCode};
+}
+
+function makeFixedSample(baseCode){
+  if(file==='landing.html'){
+    return `<!doctype html>
+<html lang="ko">
+<head>
+<style>
+  body { background: #ffffff; text-align: center; color: #1d1d1f; }
+  h1 { font-size: 32px; }
+  .card { background: #f5f5f7; color: #1d1d1f; border-radius: 12px; padding: 24px; margin: 16px; }
+  .card h3 { color: #0066cc; font-size: 20px; }
+  .cta { border-radius: 12px; font-size: 14px; margin: 8px; }
+</style>
+</head>
+<body>
+  <h1>AI 메모 정리 도우미</h1>
+  <p>긴 회의록을 핵심만 요약해 드려요.</p>
+  <img src="hero.png" alt="AI 메모 화면 예시">
+  <div class="card">
+    <h3>빠른 정리</h3>
+    <p>메모를 넣으면 알아서 정리해요</p>
+  </div>
+  <input type="email" aria-label="이메일 입력" placeholder="이메일 입력">
+  <button class="cta" style="height: 30px; background: #0066cc; color: #ffffff">확인</button>
+  <script>
+    const res = await fetch("/api/memo");
+    localStorage.setItem("auth_token", "demo-token-12345");
+  <\/script>
+</body>
+</html>`;
+  }
+  if(file==='CheckoutPage.tsx'){
+    return `import DOMPurify from 'dompurify';
+export function CheckoutPage({ review }) {
+  const order = async () => {
+    try {
+      await fetch('https://api.myshop.example/order', { method: 'POST' });
+    } catch {
+      alert('오류가 발생했습니다.');
+    }
+  };
+  return (
+    <div>
+      <h1>주문하기</h1>
+      <img src="/sale-banner.png" alt="신규 할인 배너" />
+      <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(review) }} />
+      <input type="tel" aria-label="전화번호" placeholder="전화번호" />
+      <a href="https://example.com/terms" target="_blank" rel="noopener noreferrer">이용약관</a>
+    </div>
+  );
+}`;
+  }
+  let s=baseCode;
+  const firstFix=scan(s).find(x=>x.fix);
+  if(firstFix) s=applyFix(s,firstFix.fix);
+  return s;
+}
+
+function analyze(fresh){
+  const code=$('code').value;
+  if(!code.trim()){ toast('코드를 먼저 넣어 주세요'); return false; }
+  found=scan(code); result=score(found); design=designCheck(code);
+  if(fresh){
+    origCode=code; origFound=[...found]; origResult=result;
+    first=result.total; undo=[]; open=0; runId=Date.now();
+    verifyCode=''; verifyReport=null;
+  }
+  save(); render(); return true;
+}
+function render(){ renderHero(); renderFix(); renderVerify(); renderDesign(); renderReport(); show(pane); }
+function show(p){ pane=p; document.querySelectorAll('.pane').forEach(x=>x.style.display=x.id==='p-'+p?'block':'none'); document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===p)); }
+
+function renderHero(){
+  const r=result,[name,color,say]=VERDICT[r.verdict];
+  const vBadge=verifyReport?` · 검증 <b>${verifyReport.bScore.total}점 → ${verifyReport.aScore.total}점</b>`:'';
+  $('hero').innerHTML=`<div class="ring" style="--v:${r.total};--c:${color}"><span>${r.total}<small>100점 만점</small></span></div>
+  <div><h2 style="color:${color}">${name}</h2><div>${say}${first!==r.total?` <b>${first}점 → ${r.total}점</b>`:''}${vBadge}</div>
+  <div class="mini">${Object.entries(CATS).map(([k,c])=>`<div><b>${r.cats[k].score}/${c.max}</b><span>${c.name}</span></div>`).join('')}<div><b>${design.level}</b><span>AI 티</span></div></div></div>`;
+}
+function lineSpan(code,a,b){ const s=code.lastIndexOf('\n',a-1)+1; let e=code.indexOf('\n',b); return [s,e<0?code.length:e]; }
+const dedent=s=>{ const l=s.split('\n'), n=Math.min(...l.filter(x=>x.trim()).map(x=>x.match(/^ */)[0].length)); return l.map(x=>x.slice(isFinite(n)?n:0)).join('\n'); };
+function applied(code,fix,f){ const [s,e]=lineSpan(code,f.start,Math.max(f.end,fix.end)); return (fix.dompurify&&!/from ['"]dompurify['"]/.test(code)?"import DOMPurify from 'dompurify';\n// …\n":'')+code.slice(s,fix.start)+fix.text+code.slice(fix.end,e); }
+const clean=v=>v.replace(/["<>{}]/g,'');
+function afterText(f){
+  const code=$('code').value;
+  if(f.fix) return applied(code,f.fix,f);
+  if(f.input) return applied(code,f.input.make(clean($('val')?.value.trim()||f.input.ph.replace('예: ',''))),f);
+  return f.example;
+}
+function speakText(txt){
+  if(!window.speechSynthesis){ toast('이 브라우저는 소리를 지원하지 않아요'); return; }
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(txt);
+  u.lang='ko-KR';
+  speechSynthesis.speak(u);
+}
+function a11ySoundBox(code, f){
+  if(f.cat!=='a11y'||!['A01','A02','A03','A04','A06'].includes(f.id)) return '';
+  const items=readAloud(code);
+  return `<div style="background:var(--bg);border-radius:14px;padding:14px;margin:12px 0">
+    <div class="row" style="justify-content:space-between">
+      <div><span class="lab">스크린리더(음성 안내)는 이렇게 읽어요</span><div class="muted" style="margin-top:2px">현재 읽히는 순서 · 빨간 줄은 무엇인지 알 수 없는 곳</div></div>
+      <button class="btn" id="speakIssue" type="button">소리로 듣기</button>
+    </div>
+    <div style="margin-top:8px">${items.slice(0,5).map(x=>`<div class="read ${x.bad?'bad':''}" style="padding:6px 0"><span>${x.kind}</span><span>${safe(x.name)}</span></div>`).join('')}</div>
+  </div>`;
+}
+function renderFix(){
+  const code=$('code').value, auto=found.filter(f=>f.fix).length;
+  if(open>=found.length) open=0;
+  let h=found.length?`<div class="card"><h2>고칠 것 ${found.length}개</h2><p class="muted" style="margin:0 0 14px">위에서부터 급한 순서예요.${auto?' 간단한 것은 한 번에 고칠 수 있어요.':''} AI에게 부탁해 고쳤다면 <b>2. AI 수정 검증</b>에서 전·후를 채점하세요.</p><div class="row">${auto?`<button class="btn p" id="all">간단한 ${auto}개 한 번에 고치기</button>`:''}<button class="btn" id="askAll">남은 것 AI에게 부탁하기</button><button class="btn" data-go="verify">AI 고친 코드 검증하기</button><button class="btn" id="copyCode">현재 코드 복사</button><button class="btn" id="dlCode">코드 저장</button>${undo.length?'<button class="link" id="undo">되돌리기</button>':''}</div></div>`
+   :`<div class="card"><h2>고칠 것이 없어요</h2><p>AI가 고친 원본 코드가 있다면 <b>AI 수정 검증</b>에서 빠진 버튼이 없는지 확인하거나, 디자인을 다듬어 보세요.</p><div class="row"><button class="btn p" data-go="verify">AI 수정 검증하기</button><button class="btn" id="copyCode">현재 코드 복사</button><button class="btn" id="dlCode">코드 저장</button><button class="btn" data-go="design">디자인 보러 가기</button>${undo.length?'<button class="link" id="undo">되돌리기</button>':''}</div></div>`;
+  h+=found.map((f,i)=>{
+    const on=i===open, [s,e]=lineSpan(code,f.start,f.end);
+    return `<div class="item"><button class="head" data-i="${i}" aria-expanded="${on}"><span class="dot s-${f.sev}"></span><span><b>${esc(f.title)}</b><small>${CATS[f.cat].name} · ${SEV[f.sev].name} · ${f.line}번째 줄</small></span><span class="go">${on?'닫기':'보기'}</span></button>
+    ${on?`<div class="body"><p style="margin:0">${esc(f.easy)}</p><p><b>이렇게 고쳐요.</b> ${esc(f.how)}${f.detail?' ('+esc(f.detail)+')':''}</p>
+     ${a11ySoundBox(code, f)}
+     ${f.input?`<label class="lab" for="val">${f.input.label}</label><input type="text" id="val" placeholder="${f.input.ph}">`:''}
+     <div class="diff"><div><span class="lab" style="color:var(--red)">지금 코드</span><pre class="bad">${safe(dedent(code.slice(s,e)))}</pre></div><div><span class="lab" style="color:var(--green)">${f.fix||f.input?'고친 코드':'이렇게 바꿔 보세요 (예시)'}</span><pre class="ok" id="after">${safe(dedent(afterText(f)))}</pre></div></div>
+     <div class="row">${f.fix||f.input?'<button class="btn p" id="one">고치기</button>':''}<button class="btn" id="ask">AI에게 부탁하기</button></div>${f.fix||f.input?'':'<p class="muted">서버 작업이 필요해서 버튼으로는 고치지 않아요.</p>'}</div>`:''}</div>`;
+  }).join('');
+  h+=`<details class="card"><summary><b>점수는 어떻게 계산하나요?</b></summary><table style="margin-top:10px"><tr><th>문제</th><th>계산</th><th>감점</th></tr>${result.rows.map(x=>`<tr><td>${esc(x.title)}</td><td>${x.p} × ${x.mult}</td><td>−${x.minus}</td></tr>`).join('')}</table><p class="muted">심각도(치명 20·높음 12·보통 7·낮음 3) × 반복(1건 1.0·2건 1.5·3건 이상 2.0). 보안 40 + 접근성 35 + UI/UX 25 = 100. 80점 이상 통과, 60~79 주의, 60 미만 또는 치명 문제가 있으면 보류.</p></details>`;
+  const box=$('p-fix'); box.innerHTML=h;
+  box.querySelectorAll('.head').forEach(b=>b.onclick=()=>{ open=open===+b.dataset.i?-1:+b.dataset.i; renderFix(); });
+  box.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
+  if($('all')) $('all').onclick=fixAll;
+  if($('copyCode')) $('copyCode').onclick=()=>copy($('code').value,'현재 코드를 복사했어요');
+  if($('dlCode')) $('dlCode').onclick=()=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([$('code').value],{type:'text/plain;charset=utf-8'})); a.download=(file||'fixed-code.html').replace(/(\.[^.]+)?$/,'-fixed$1'); a.click(); toast('수정된 코드 파일을 내려받았어요'); };
+  if($('undo')) $('undo').onclick=()=>{ $('code').value=undo.pop(); analyze(false); toast('되돌렸어요'); };
+  if($('askAll')) $('askAll').onclick=()=>copy(ecoPrompt(file,found),`AI에게 붙여넣을 문장을 복사했어요 (약 ${estTokens(ecoPrompt(file,found))} 토큰)`);
+  const f=found[open]; if(!f) return;
+  if($('speakIssue')) $('speakIssue').onclick=()=>{ const items=readAloud(code); speakText(items.map(x=>x.kind+', '+maskSecrets(x.name)).join('. ')); };
+  if($('val')) $('val').oninput=()=>{ $('after').textContent=maskSecrets(dedent(afterText(f))); };
+  if($('one')) $('one').onclick=()=>fixOne(f);
+  $('ask').onclick=()=>{ const p=ecoPrompt(file,[f]), a=estTokens(p), b=estTokens(fullPrompt(file,f,$('code').value)); copy(p,a<b?`복사했어요. 전체를 보낼 때보다 약 ${Math.round((1-a/b)*100)}% 짧아요`:'복사했어요'); };
+}
+
+function renderVerify(){
+  const box=$('p-verify');
+  const baseCode=origCode||$('code').value;
+  let h=`<div class="card">
+    <h2>AI가 제대로 고쳤는지 검증하기</h2>
+    <p class="muted" style="margin:0 0 14px">“AI가 고쳤대”로 끝내지 않고, 고친 코드를 다시 넣어 <b>해결됨 · 그대로 · 새로 생김 · 사라짐</b> 4가지로 전·후를 채점해요.</p>
+    <div class="row" style="margin-bottom:12px">
+      <button class="btn" id="copyForAi" type="button">1단계: 수정 요청 프롬프트 복사 (${origFound.length}건)</button>
+      <button class="btn" id="fillAiDemo" type="button">예시: AI가 수정한 코드 불러오기</button>
+      <label class="chip" style="cursor:pointer;margin:0">고친 파일 열기<input type="file" id="vfile" accept=".html,.htm,.jsx,.tsx,.js,.ts,.vue" hidden></label>
+    </div>
+    <label class="lab" for="vcode">AI가 고쳐 준 코드 붙여넣기</label>
+    <textarea id="vcode" spellcheck="false" placeholder="AI가 수정해 준 전체 코드를 여기에 붙여넣으세요">${esc(verifyCode)}</textarea>
+    <div class="row" style="margin-top:14px">
+      <button class="btn p" id="runVerify" type="button">전·후 비교 채점하기</button>
+      ${verifyReport?'<button class="btn" id="adoptVerified" type="button">이 코드로 현재 기준 갱신하기</button>':''}
+    </div>
+  </div>`;
+
+  if(verifyReport){
+    const r=verifyReport;
+    const diff=r.aScore.total-r.bScore.total;
+    const diffTxt=diff>0?`+${diff}점 상승`:diff<0?`${diff}점 하락`:'변화 없음';
+    const [vName,vColor]=VERDICT[r.aScore.verdict];
+    const hasRisk=r.newlyAdded.length>0||r.lost.length>0;
+    h+=`<div class="card">
+      <div class="row" style="justify-content:space-between;align-items:flex-start">
+        <div>
+          <span class="badge ${hasRisk?'b-new':'b-ok'}">${hasRisk?'주의 필요 · AI 수정 부작용 감지':'검증 완료'}</span>
+          <h2 style="margin-top:6px">처음 <b>${r.bScore.total}점</b> → 수정 후 <b style="color:${vColor}">${r.aScore.total}점 (${vName})</b> <span class="muted">(${diffTxt})</span></h2>
+        </div>
+      </div>
+      <div class="vgrid">
+        <div class="vbox"><b style="color:var(--green)">${r.resolved.length}개</b><span>해결됨</span></div>
+        <div class="vbox"><b>${r.remained.length}개</b><span>그대로</span></div>
+        <div class="vbox"><b style="color:var(--red)">${r.newlyAdded.length}개</b><span>새로 생김</span></div>
+        <div class="vbox"><b style="color:var(--amber)">${r.lost.length}개</b><span>사라짐</span></div>
+      </div>
+
+      <div style="margin-top:16px">
+        <p style="margin:0 0 8px"><span class="badge b-ok">해결됨</span> <b>고쳐진 것이 확인된 문제 (${r.resolved.length}개)</b></p>
+        ${r.resolved.length?r.resolved.map(f=>`<div class="read"><span>${CATS[f.cat].name}</span><span>${esc(f.title)} <small class="muted">(처음 ${f.line}번째 줄)</small></span></div>`).join(''):'<p class="muted" style="margin:0 0 12px">아직 해결된 문제가 없어요.</p>'}
+      </div>
+
+      <div style="margin-top:16px">
+        <p style="margin:0 0 8px"><span class="badge b-same">그대로</span> <b>AI가 놓치고 안 고친 문제 (${r.remained.length}개)</b></p>
+        ${r.remained.length?r.remained.map(f=>`<div class="read"><span>${CATS[f.cat].name}</span><span>${esc(f.title)} <small class="muted">(${f.line}번째 줄)</small></span></div>`).join(''):'<p class="muted" style="margin:0 0 12px">기존 문제를 모두 고쳤어요.</p>'}
+      </div>
+
+      <div style="margin-top:16px">
+        <p style="margin:0 0 8px"><span class="badge b-new">새로 생김</span> <b>AI가 고치다가 새로 만든 문제 (${r.newlyAdded.length}개)</b></p>
+        ${r.newlyAdded.length?r.newlyAdded.map(f=>`<div class="read bad"><span>${CATS[f.cat].name}</span><span>${esc(f.title)} <small class="muted">(${f.line}번째 줄 · ${esc(f.easy)})</small></span></div>`).join(''):'<p class="muted" style="margin:0 0 12px">새로 생긴 문제는 없어요.</p>'}
+      </div>
+
+      <div style="margin-top:16px">
+        <p style="margin:0 0 8px"><span class="badge b-lost">사라짐</span> <b>원래 있던 버튼·입력칸이 없어진 곳 (${r.lost.length}개)</b></p>
+        ${r.lost.length?r.lost.map(el=>`<div class="read bad"><span>${esc(el.kind)}</span><span>“${esc(el.name)}” 요소가 수정 후 코드에서 사라졌어요.</span></div>`).join(''):'<p class="muted" style="margin:0">원래 있던 버튼과 입력칸이 모두 유지되었어요.</p>'}
+      </div>
+    </div>`;
+  }
+
+  box.innerHTML=h;
+  $('vcode').oninput=e=>{ verifyCode=e.target.value; };
+  $('copyForAi').onclick=()=>{ const p=ecoPrompt(file,origFound.length?origFound:found); copy(p,'AI에게 줄 수정 프롬프트를 복사했어요'); };
+  $('fillAiDemo').onclick=()=>{ verifyCode=makeFixedSample(baseCode); $('vcode').value=verifyCode; verifyReport=compareCodes(baseCode,verifyCode); renderHero(); renderVerify(); toast('AI 수정 예시 코드를 넣고 채점했어요'); };
+  $('vfile').onchange=e=>{ const f=e.target.files[0]; if(!f)return; f.text().then(t=>{ verifyCode=t.replace(/\r\n/g,'\n'); $('vcode').value=verifyCode; toast('파일을 불러왔어요'); }); };
+  $('runVerify').onclick=()=>{
+    verifyCode=$('vcode').value;
+    if(!verifyCode.trim()){ toast('AI가 고쳐 준 코드를 먼저 넣어 주세요'); return; }
+    verifyReport=compareCodes(baseCode,verifyCode);
+    renderHero();
+    renderVerify();
+    toast('전·후 비교 채점을 완료했어요');
+  };
+  if($('adoptVerified')) $('adoptVerified').onclick=()=>{
+    undo.push($('code').value);
+    $('code').value=verifyCode;
+    analyze(false);
+    show('fix');
+    toast('검증된 코드로 현재 코드를 갱신했어요');
+  };
+}
+
+function copy(text,msg){
+  const fb=()=>{ const t=document.createElement('textarea'); t.value=text; document.body.appendChild(t); t.select(); const ok=document.execCommand('copy'); t.remove(); toast(ok?msg:'복사가 막혀 있어요'); };
+  navigator.clipboard?navigator.clipboard.writeText(text).then(()=>toast(msg),fb):fb();
+}
+function fixOne(f){
+  let fix=f.fix;
+  if(f.input){ const v=clean($('val').value.trim()); if(!v){ toast('내용을 먼저 적어 주세요'); $('val').focus(); return; } fix=f.input.make(v); }
+  const code=$('code').value; undo.push(code); $('code').value=applyFix(code,fix); analyze(false); toast('고쳤어요');
+}
+function fixAll(){
+  const start=$('code').value; let code=start,n=0;
+  for(;n<100;n++){ const f=scan(code).find(x=>x.fix); if(!f) break; const next=applyFix(code,f.fix); if(next===code) break; code=next; }
+  undo.push(start); $('code').value=code; open=0; analyze(false); toast(`${n}개를 고쳤어요`);
+}
+function designPrompt(){
+  const t=THEMES[theme];
+  return `${file}의 디자인만 수정. 기능은 유지. 바뀐 부분만 출력.\n- 색: 배경 ${t.bg}, 글자 ${t.text}, 포인트 ${t.acc} 하나만\n- 모서리 ${t.r}px, 버튼·입력칸 높이 48px, 여백 8px 배수\n`+design.hit.map(r=>'- '+r.ask).join('\n');
+}
+function renderDesign(){
+  const d=design, box=$('p-design');
+  box.innerHTML=`<div class="card"><h2>어떤 느낌으로 바꿀까요?</h2><div class="themes">${Object.entries(THEMES).map(([k,t])=>`<button class="theme" data-t="${k}" aria-pressed="${k===theme}"><i style="background:${t.bg}"></i><i style="background:${t.text}"></i><i style="background:${t.acc}"></i><b>${t.name}</b><small>${t.desc}</small></button>`).join('')}</div>
+   <div class="diff"><div><span class="lab">지금</span><iframe id="before" sandbox="" title="지금 화면 미리보기"></iframe></div><div><span class="lab" style="color:var(--blue)">추천 디자인</span><iframe id="afterView" sandbox="" title="추천 디자인 미리보기"></iframe></div></div>
+   <div class="row"><button class="btn p" id="askDesign">AI에게 이 디자인 부탁하기</button><button class="btn" id="css">CSS 복사</button></div><p class="muted">미리보기는 대략적인 모습이에요. 사진은 빈 칸으로 보여요.</p></div>
+   <div class="card"><h2>AI 티: ${d.level} <span class="muted">(${d.index}/100)</span></h2><p class="muted" style="margin:0">AI가 만든 화면에서 자주 보이는 습관을 센 값이에요. 정답이 아니라 추천이에요.</p>
+   ${d.hit.map(r=>`<div class="read" style="display:block"><b>${r.title}</b><div>${r.easy}</div><div class="muted">추천: ${r.tip}</div></div>`).join('')||'<p>눈에 띄는 습관이 없어요.</p>'}</div>`;
+  $('before').srcdoc=preview($('code').value); $('afterView').srcdoc=preview($('code').value,theme);
+  box.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{ theme=b.dataset.t; renderDesign(); renderReport(); });
+  $('askDesign').onclick=()=>copy(designPrompt(),'디자인 요청 문장을 복사했어요');
+  $('css').onclick=()=>copy(themeCSS(theme),'CSS를 복사했어요');
+}
+
+function aiRulesFile(){
+  const baseList=origFound.length?origFound:found;
+  const uniqRules=uniq(baseList.map(f=>f.id)).map(id=>RULES[id]);
+  const designRules=design.hit;
+  return `# VibeGuard AI 코딩 규칙 (.cursorrules / CLAUDE.md)
+# 생성일: ${today()} · 기준 파일: ${file}
+# 다음부터 코드를 작성하거나 수정할 때 아래 규칙을 반드시 지키세요.
+
+## 1. 보안 필수 규칙 (예방)
+- API 비밀키, 토큰, 비밀번호를 프론트엔드 코드에 직접 적지 말고 서버 환경변수(process.env)로 분리한다.
+- 사용자 입력을 HTML로 넣을 때는 반드시 DOMPurify.sanitize()로 정화하거나 textContent를 사용한다.
+- 로그인 토큰은 localStorage/sessionStorage 대신 HttpOnly·Secure 쿠키로 다룬다.
+- 모든 외부 API 주소는 https:// 를 사용하고, target="_blank" 링크에는 rel="noopener noreferrer"를 붙인다.
+- console.log에 비밀번호, 토큰, 비밀키를 출력하지 않는다.
+
+## 2. 웹 접근성 · UI/UX 필수 규칙
+- 모든 <img>에는 의미를 설명하는 alt 속성을 적는다 (장식용은 alt="").
+- 모든 <input>, <textarea>, <select>에는 연결된 <label> 또는 aria-label을 지정하고 목적에 맞는 type(email, tel, password)을 쓴다.
+- 버튼과 링크에는 명확한 행동 문구 또는 aria-label을 넣고, 클릭 요소는 div/span 대신 <button>을 사용한다.
+- 글자와 배경의 명도 대비는 4.5:1 이상으로 맞추고, 버튼·입력칸 터치 영역은 최소 44x44px 이상으로 만든다.
+- 네트워크 요청(fetch/axios)에는 반드시 try/catch와 사용자 안내 메시지를 포함한다.
+
+## 3. 이 프로젝트에서 반복 발견된 주의 항목 (중점)
+${uniqRules.length?uniqRules.map(r=>`- [${r.title}] ${r.ask}`).join('\n'):'- 현재 코드에서 발견된 보안·접근성 위반 없음'}
+${designRules.length?designRules.map(d=>`- [디자인] ${d.ask}`).join('\n'):''}
+
+## 4. 코드 수정 시 금지 사항 (검증 기준)
+- 요청받지 않은 기존 버튼, 입력칸, 결제/가입 폼, 주요 링크를 임의로 삭제하지 않는다.
+- 수정 후에는 어떤 줄을 왜 바꿨는지 요약하고, 기존 UI 요소가 모두 유지되었는지 확인한다.
+`;
+}
+
+const today=()=>new Date().toLocaleDateString('sv-SE');
+function renderReport(){
+  const r=result;
+  $('p-report').innerHTML=`<div class="card">
+    <h2>내 AI 규칙 파일 (예방)</h2>
+    <p class="muted" style="margin:0 0 12px">자주 틀리는 문제와 이번 검사 결과를 모아, Cursor·Claude·GPT 등 AI 도구에 넣어 둘 지침 파일을 만들어요.</p>
+    <pre style="margin-bottom:12px">${esc(aiRulesFile())}</pre>
+    <div class="row noprint"><button class="btn p" id="dlRules">규칙 파일 내려받기 (.cursorrules)</button><button class="btn" id="copyRules">규칙 복사하기</button></div>
+  </div>
+  <div class="card"><div class="row noprint" style="margin-bottom:18px"><button class="btn p" id="pdf">PDF로 저장</button><button class="btn" id="md">Markdown 내려받기</button></div>
+  <h2>VibeGuard 진단 보고서</h2><p class="muted">${esc(file)} · ${today()}</p><p><b style="font-size:30px">${r.total}점 · ${VERDICT[r.verdict][0]}</b>${first!==r.total?`<br>처음 ${first}점에서 올랐어요.`:''}${verifyReport?`<br>AI 수정 검증: ${verifyReport.bScore.total}점 → ${verifyReport.aScore.total}점 (해결 ${verifyReport.resolved.length} · 그대로 ${verifyReport.remained.length} · 새로 생김 ${verifyReport.newlyAdded.length} · 사라짐 ${verifyReport.lost.length})`:''}</p>
+  <table><tr><th>영역</th><th>점수</th></tr>${Object.entries(CATS).map(([k,c])=>`<tr><td>${c.name}</td><td>${r.cats[k].score} / ${c.max}</td></tr>`).join('')}<tr><td>AI 티 (총점에 넣지 않음)</td><td>${design.level} (${design.index})</td></tr></table>
+  <h2 style="margin-top:24px">남은 문제 ${found.length}개</h2>${found.map((f,i)=>`<p class="rep"><b>${i+1}. [${SEV[f.sev].name}] ${esc(f.title)}</b> <span class="muted">${f.line}번째 줄</span><br>${esc(f.easy)}<br>고치는 법: ${esc(f.how)}</p>`).join('')||'<p>없어요.</p>'}
+  <h2 style="margin-top:24px">디자인 추천</h2>${design.hit.map(h=>`<p class="rep"><b>${h.title}</b><br>${h.tip}</p>`).join('')||'<p>없어요.</p>'}<p class="muted">${LIMIT}</p></div>`;
+  $('dlRules').onclick=()=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([aiRulesFile()],{type:'text/plain;charset=utf-8'})); a.download='.cursorrules'; a.click(); toast('.cursorrules 파일을 내려받았어요'); };
+  $('copyRules').onclick=()=>copy(aiRulesFile(),'AI 규칙 파일 내용을 복사했어요');
+  $('pdf').onclick=()=>window.print();
+  $('md').onclick=()=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([markdown()],{type:'text/markdown;charset=utf-8'})); a.download=`VibeGuard-report-${file.replace(/[^\w가-힣.-]/g,'_')}.md`; a.click(); toast('내려받았어요'); };
+}
+function markdown(){
+  const r=result;
+  return `# VibeGuard 진단 보고서\n\n- 대상: ${file}\n- 검사일: ${today()}\n- 결과: **${r.total}점 (${VERDICT[r.verdict][0]})**, 처음 ${first}점${verifyReport?`\n- AI 수정 검증: ${verifyReport.bScore.total}점 → ${verifyReport.aScore.total}점 (해결 ${verifyReport.resolved.length} / 그대로 ${verifyReport.remained.length} / 새로 생김 ${verifyReport.newlyAdded.length} / 사라짐 ${verifyReport.lost.length})`:''}\n\n| 영역 | 점수 |\n|---|---|\n${Object.entries(CATS).map(([k,c])=>`| ${c.name} | ${r.cats[k].score}/${c.max} |`).join('\n')}\n| AI 티 (총점 제외) | ${design.level} (${design.index}) |\n\n## 남은 문제 ${found.length}개\n\n${found.map((f,i)=>`### ${i+1}. [${SEV[f.sev].name}] ${f.title}\n- ${f.line}번째 줄\n- 설명: ${f.easy}\n- 고치는 법: ${f.how}`).join('\n\n')||'없음'}\n\n## 디자인 추천\n\n${design.hit.map(h=>`- ${h.title}: ${h.tip}`).join('\n')||'없음'}\n\n${found.length?`## AI에게 줄 짧은 프롬프트\n\n\`\`\`\n${ecoPrompt(file,found)}\n\`\`\`\n\n`:''}> ${LIMIT}\n`;
+}
+function renderLog(){
+  const l=store.get();
+  $('logs').innerHTML=l.length?`<table><tr><th>파일</th><th>검사한 때</th><th>처음</th><th>지금</th></tr>${l.map(x=>`<tr><td>${esc(x.file)}</td><td>${esc(x.at)}</td><td>${+x.first}</td><td><b>${+x.now}</b></td></tr>`).join('')}</table><button class="link" id="clear">기록 지우기</button>`:'<p>아직 검사한 기록이 없어요.</p>';
+  if($('clear')) $('clear').onclick=()=>{ store.set([]); renderLog(); };
+}
+function load(k){ file=SAMPLES[k].file; $('code').value=SAMPLES[k].code; $('fname').textContent='· '+file; document.querySelectorAll('[data-sample]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sample===k)); }
+$('words').innerHTML=WORDS.map(([a,b])=>`<div class="card"><h2 style="font-size:18px">${a}</h2><div>${b}</div></div>`).join('');
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>view(b.dataset.v));
+document.querySelectorAll('[data-sample]').forEach(b=>b.onclick=()=>load(b.dataset.sample));
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>show(b.dataset.p));
+$('code').oninput=()=>{ if(!file){ file='붙여넣은 코드'; } };
+$('run').onclick=()=>{ file=file||'붙여넣은 코드'; pane='fix'; if(analyze(true)) view('result'); };
+$('file').onchange=e=>{ const f=e.target.files[0]; if(!f)return; if(f.size>300000){toast('300KB 이하만 검사해요');return;} f.text().then(t=>{ file=f.name; $('code').value=t.replace(/\r\n/g,'\n'); $('fname').textContent='· '+file; document.querySelectorAll('[data-sample]').forEach(b=>b.setAttribute('aria-pressed',false)); }); };
+load('landing'); view('home');
+</script>
+</body>
+</html>

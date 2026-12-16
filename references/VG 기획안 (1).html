@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VibeGuard — AI 웹 서비스 배포 전 품질 검증 플랫폼 (최종 기획안)</title>
+<style>
+:root{
+  --bg:#f8fafc;--white:#ffffff;--surface:#f1f5f9;--border:#e2e8f0;--border-s:#cbd5e1;
+  --text:#0f172a;--sec:#334155;--muted:#64748b;--primary:#2563eb;--primary-h:#1d4ed8;
+  --primary-soft:#eff6ff;--emerald:#059669;--emerald-soft:#ecfdf5;--amber:#d97706;
+  --amber-soft:#fffbeb;--rose:#e11d48;--rose-soft:#fff1f2;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 'Pretendard',-apple-system,BlinkMacSystemFont,'Malgun Gothic',sans-serif}
+
+header{background:var(--white);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20}
+.nav{max-width:1180px;margin:0 auto;padding:12px 24px;display:flex;justify-content:space-between;align-items:center}
+.brand{font-weight:900;font-size:19px;display:flex;align-items:center;gap:9px;color:var(--text);text-decoration:none}
+.mark{width:28px;height:28px;border-radius:7px;background:var(--primary);color:#fff;display:grid;place-items:center;font-size:13px}
+.links{display:flex;gap:18px;font-size:13.5px;font-weight:600}
+.links a{text-decoration:none;color:var(--sec)}
+.links a:hover{color:var(--primary)}
+
+.wrap{max-width:1180px;margin:0 auto;padding:28px 24px 76px}
+
+/* Hero */
+.hero{background:var(--white);border:1px solid var(--border);border-radius:16px;padding:28px 32px;margin-bottom:32px}
+.tag{display:inline-block;background:var(--primary-soft);color:var(--primary);font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px}
+h1{font-size:clamp(24px,3vw,32px);line-height:1.25;margin:10px 0 8px;letter-spacing:-0.02em}
+.lead{color:var(--sec);margin:0;font-size:15.5px}
+
+section{margin-bottom:38px}
+h2{font-size:19px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+h2 span.num{background:var(--primary);color:#fff;font-size:11px;padding:2px 8px;border-radius:5px}
+
+/* Simple 3-Card Grid */
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.card{background:var(--white);border:1px solid var(--border);border-radius:14px;padding:18px 20px}
+.card h3{margin:0 0 6px;font-size:16px}
+.card p{margin:0;font-size:14px;color:var(--sec)}
+.price{font-size:21px;font-weight:900;color:var(--primary);margin:6px 0}
+.price small{font-size:13px;font-weight:500;color:var(--muted)}
+
+/* Sitero-Style 2-Column Interactive Workbench */
+.demo-shell{background:var(--white);border:1px solid var(--border-s);border-radius:18px;overflow:hidden;box-shadow:0 10px 25px -12px rgba(15,23,42,0.08)}
+.demo-bar{background:var(--white);border-bottom:1px solid var(--border);padding:10px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.mode-pill{display:flex;align-items:center;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:4px}
+.m-btn{border:none;background:transparent;padding:6px 14px;border-radius:999px;font-size:13px;font-weight:700;color:var(--sec);cursor:pointer;transition:all .15s}
+.m-btn.active{background:var(--white);color:var(--primary);box-shadow:0 1px 3px rgba(0,0,0,0.08)}
+
+.btn{border:1px solid var(--border-s);background:var(--white);color:var(--text);padding:7px 12px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer}
+.btn:hover{background:var(--surface)}
+.btn-blue{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:700}
+.btn-blue:hover{background:var(--primary-h)}
+.btn-green{background:var(--emerald);border-color:var(--emerald);color:#fff;font-weight:700}
+
+.shell-grid{display:grid;grid-template-columns:315px 1fr}
+.left-panel{background:var(--white);border-right:1px solid var(--border);padding:18px 16px;display:flex;flex-direction:column;gap:14px}
+.field-label{font-size:12px;font-weight:800;color:var(--muted);margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+.file-select{display:flex;flex-direction:column;gap:6px}
+.f-item{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--border);background:var(--white);padding:9px 11px;border-radius:10px;font-family:Consolas,monospace;font-size:12.5px;color:var(--sec);cursor:pointer}
+.f-item.active{border:1.5px solid var(--primary);background:var(--primary-soft);color:var(--primary);font-weight:700}
+.badge{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px}
+.b-err{background:var(--rose-soft);color:var(--rose)}
+.b-warn{background:var(--amber-soft);color:var(--amber)}
+.b-ok{background:var(--emerald-soft);color:var(--emerald)}
+
+.code-input-wrap{border:1px solid var(--border-s);border-radius:10px;overflow:hidden}
+.code-input-h{background:var(--surface);border-bottom:1px solid var(--border);padding:5px 10px;font-size:11.5px;font-weight:700;color:var(--sec);display:flex;justify-content:space-between}
+textarea.mini-ed{width:100%;height:190px;border:none;padding:10px;font-family:Consolas,monospace;font-size:12px;line-height:1.55;color:var(--text);resize:vertical;outline:none;white-space:pre;overflow:auto}
+.url-input{width:100%;border:1px solid var(--border-s);border-radius:10px;padding:9px 12px;font-size:13.5px}
+
+.progress-box{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-top:auto}
+.bar-bg{height:7px;background:var(--border);border-radius:999px;overflow:hidden;margin-top:6px}
+.bar-fill{height:100%;background:var(--primary);width:0%;transition:width .25s}
+
+.right-stage{background:linear-gradient(180deg,#eff6ff 0%,#f8fafc 100%);padding:20px;display:flex;flex-direction:column;gap:14px}
+.result-card{background:var(--white);border:1px solid var(--border);border-radius:16px;padding:20px 22px;display:flex;flex-direction:column;gap:14px}
+.rc-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.rc-head h3{margin:0;font-size:16px;font-weight:900}
+
+.score-hero{background:var(--surface);border-radius:13px;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.score-big{font-size:32px;font-weight:900;letter-spacing:-0.02em;line-height:1.1}
+.score-sub{font-size:13px;color:var(--sec);margin-top:4px}
+
+.check-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.check-pill{background:var(--surface);border-radius:11px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;border:1.5px solid transparent}
+.check-pill:hover{border-color:var(--border-s)}
+.check-pill.active{background:var(--primary-soft);border-color:var(--primary)}
+.cp-left{display:flex;align-items:center;gap:9px}
+.cp-icon{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:900;flex-shrink:0}
+.ic-ok{border:2px solid var(--emerald);color:var(--emerald);background:#fff}
+.ic-err{border:2px solid var(--rose);color:var(--rose);background:#fff}
+.ic-warn{border:2px solid var(--amber);color:var(--amber);background:#fff}
+.cp-name{font-weight:800;font-size:13.5px}
+.cp-score{font-size:12.5px;font-weight:700;color:var(--muted)}
+
+.prompt-box{background:var(--primary-soft);border:1px solid #bfdbfe;border-radius:11px;padding:12px 14px}
+.pb-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.pb-text{background:var(--white);border:1px solid var(--border);border-radius:8px;padding:9px 11px;font-size:13px;color:var(--text);white-space:pre-wrap}
+
+.diff-box{background:#0f172a;color:#e2e8f0;border-radius:11px;padding:12px;font-family:Consolas,monospace;font-size:12px;line-height:1.6;max-height:185px;overflow:auto;white-space:pre}
+.diff-add{color:#34d399;font-weight:700}
+
+/* Official Summary Report Sheet (WebWatch Style) */
+.report-sheet{background:var(--white);border:1px solid var(--border-s);border-radius:14px;padding:26px 30px}
+.rs-top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:16px;font-size:12.5px;color:var(--muted);flex-wrap:wrap;gap:8px}
+.rs-title{text-align:center;font-size:22px;font-weight:900;margin:6px 0}
+.rs-brand{text-align:right;font-weight:900;font-size:14px;color:var(--primary);margin-bottom:10px}
+.meta-table,.audit-table{width:100%;border-collapse:collapse;font-size:13.5px;margin-bottom:18px}
+.meta-table th,.meta-table td,.audit-table th,.audit-table td{border:1px solid var(--border-s);padding:9px 12px}
+.meta-table th{background:var(--surface);width:17%;text-align:center;font-weight:700;color:var(--sec)}
+.meta-table td{width:33%}
+.rs-sub{text-align:center;font-size:15.5px;font-weight:800;letter-spacing:0.2em;margin:16px 0 12px}
+.audit-table th{background:var(--surface);text-align:center;font-weight:800}
+.audit-table td.num-c{text-align:center;font-variant-numeric:tabular-nums}
+.cat-row td{background:#f8fafc;font-weight:800}
+.sub-row td:first-child{padding-left:24px;color:var(--sec)}
+
+/* Team Table */
+.team-table{width:100%;border-collapse:collapse;background:var(--white);border:1px solid var(--border);border-radius:12px;overflow:hidden;font-size:14px}
+.team-table th,.team-table td{padding:11px 14px;border-bottom:1px solid var(--border);text-align:left}
+.team-table th{background:var(--surface);font-weight:800}
+.team-table tr:last-child td{border-bottom:none}
+
+.banner{background:linear-gradient(135deg,#1e3a8a,#2563eb);color:#fff;border-radius:16px;padding:24px;text-align:center}
+.banner .q{font-size:clamp(18px,2.3vw,23px);font-weight:900;margin-bottom:6px}
+.banner .s{font-size:14px;color:#dbeafe;margin:0}
+
+@media print{
+  header,.hero,#features,#bm,#team,#core,.demo-bar,.left-panel,#stageView,.rs-top,h2{display:none!important}
+  body{background:#fff}
+  .wrap{padding:0;max-width:100%}
+  .demo-shell{border:none;box-shadow:none}
+  .shell-grid{display:block}
+  .right-stage{background:#fff;padding:0}
+  .report-sheet{border:none;padding:0;display:block!important}
+}
+@media(max-width:920px){
+  .shell-grid,.grid-3,.check-grid{grid-template-columns:1fr}
+  .left-panel{border-right:none;border-bottom:1px solid var(--border)}
+  .links{display:none}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="nav">
+    <a href="#" class="brand"><span class="mark">VG</span>VibeGuard</a>
+    <div class="links">
+      <a href="#features">핵심 기능</a>
+      <a href="#demo">실시간 검증 &amp; 보고서</a>
+      <a href="#bm">비즈니스 모델</a>
+      <a href="#team">팀 구성</a>
+      <a href="#core">핵심 요약</a>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- HERO -->
+  <div class="hero">
+    <span class="tag">한성대학교 컴퓨터공학부 웹공학트랙 캡스톤디자인</span>
+    <h1>VibeGuard: AI 웹 서비스 배포 전 품질 검증 플랫폼</h1>
+    <p class="lead">AI로 만든 웹 서비스를 배포하기 전, <b>보안 취약점과 버튼 오류를 10초 만에 진단·수정하고 공식 품질 요약 보고서(PDF)까지 발급</b>하는 배포 게이트 서비스입니다.</p>
+  </div>
+
+  <!-- 01. CORE FEATURES -->
+  <section id="features">
+    <h2><span class="num">01</span>핵심 기능</h2>
+    <div class="grid-3">
+      <div class="card">
+        <h3>① 코드 보안·오류 진단</h3>
+        <p>API 키 유출, XSS 취약점, 예외 처리 누락, 무한 API 호출을 자동 탐지합니다.</p>
+      </div>
+      <div class="card">
+        <h3>② 배포 URL 클릭 테스트</h3>
+        <p>가상 브라우저가 실제 버튼을 눌러 404 먹통, 비로그인 크래시, 로딩 지연을 확인합니다.</p>
+      </div>
+      <div class="card">
+        <h3>③ 자동 패치 &amp; 요약 보고서(PDF)</h3>
+        <p>수정 코드, AI 교정 프롬프트, GitHub PR과 공식 품질 요약 보고서를 즉시 출력합니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02. INTERACTIVE WORKBENCH + INTEGRATED REPORT -->
+  <section id="demo">
+    <h2><span class="num">02</span>실시간 검증 워크벤치 &amp; 품질 요약 보고서</h2>
+    <div class="demo-shell">
+      <div class="demo-bar">
+        <div class="mode-pill">
+          <button class="m-btn active" id="m-code" onclick="switchMode('code')">① 코드 정밀 진단</button>
+          <button class="m-btn" id="m-url" onclick="switchMode('url')">② 배포 URL 테스트</button>
+          <button class="m-btn" id="m-report" onclick="switchMode('report')">③ 품질 요약 보고서 (PDF 출력)</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span id="toast" style="font-size:12.5px;font-weight:700;color:var(--emerald)"></span>
+          <button class="btn btn-blue" onclick="switchMode('report')">📄 보고서 · PDF 출력</button>
+          <button class="btn" onclick="location.reload()">초기화</button>
+        </div>
+      </div>
+
+      <div class="shell-grid">
+        <aside class="left-panel">
+          <div id="ctrl-code" style="display:flex;flex-direction:column;gap:13px">
+            <div>
+              <div class="field-label"><span>검증 대상 파일 선택</span><span>3개 파일</span></div>
+              <div class="file-select">
+                <div class="f-item active" id="fi-checkout" onclick="selectFile('checkout')">
+                  <span>CheckoutPage.tsx</span><span class="badge b-err" id="fb-checkout">결함 3</span>
+                </div>
+                <div class="f-item" id="fi-chat" onclick="selectFile('chat')">
+                  <span>AiChatWidget.tsx</span><span class="badge b-err" id="fb-chat">결함 2</span>
+                </div>
+                <div class="f-item" id="fi-auth" onclick="selectFile('auth')">
+                  <span>useAuthGuard.ts</span><span class="badge b-warn" id="fb-auth">결함 1</span>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="field-label"><span>원본 코드 (수정 가능)</span><span style="color:var(--primary);cursor:pointer" onclick="runCodeScan()">▶ 재검사</span></div>
+              <div class="code-input-wrap">
+                <div class="code-input-h"><span id="curFileName">CheckoutPage.tsx</span><span>TSX / TS</span></div>
+                <textarea id="codeEd" class="mini-ed" spellcheck="false"></textarea>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-blue" style="flex:1" onclick="runCodeScan()">진단 실행</button>
+              <button class="btn btn-green" style="flex:1" onclick="applyAutoPatch()">✨ 자동 패치</button>
+            </div>
+          </div>
+
+          <div id="ctrl-url" style="display:none;flex-direction:column;gap:12px">
+            <div>
+              <div class="field-label"><span>배포 URL 입력</span></div>
+              <input type="text" id="urlInput" class="url-input" value="https://vibe-shop-mvp.vercel.app">
+            </div>
+            <div style="display:flex;gap:6px">
+              <button class="btn" style="flex:1;font-size:12px" onclick="quickUrl('https://vibe-shop-mvp.vercel.app')">쇼핑몰 예시</button>
+              <button class="btn" style="flex:1;font-size:12px" onclick="quickUrl('https://ai-portfolio-gen.netlify.app')">포트폴리오 예시</button>
+            </div>
+            <button class="btn btn-blue" onclick="runE2E()">▶ 가상 브라우저 실행</button>
+          </div>
+
+          <div id="ctrl-report" style="display:none;flex-direction:column;gap:11px">
+            <div class="field-label"><span>공식 품질 요약 보고서 출력</span></div>
+            <p style="margin:0;font-size:13px;color:var(--sec)">현재까지 검증·패치된 결과를 공식 요약 보고서 양식으로 즉시 출력합니다.</p>
+            <button class="btn btn-blue" onclick="window.print()">🖨️ PDF로 인쇄 / 저장</button>
+            <button class="btn btn-green" onclick="downloadReport()">📥 HTML 보고서 파일 저장</button>
+            <button class="btn" onclick="toast('✓ GitHub 저장소에 PR(#14)과 보고서가 첨부되었습니다!')">GitHub PR + 보고서 첨부</button>
+          </div>
+
+          <div class="progress-box">
+            <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800">
+              <span>전체 프로젝트 통과율</span>
+              <span id="passPct" style="color:var(--primary)">0% (0/3)</span>
+            </div>
+            <div class="bar-bg"><div class="bar-fill" id="passBar"></div></div>
+          </div>
+        </aside>
+
+        <main class="right-stage">
+          <!-- DIAGNOSTIC STAGE -->
+          <div class="result-card" id="stageView">
+            <div class="rc-head">
+              <h3 id="reportHeading">배포 게이트 판정</h3>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn" onclick="copyAll()">전체 프롬프트 복사</button>
+                <button class="btn btn-blue" onclick="switchMode('report')">📄 요약 보고서(PDF) 보기 →</button>
+              </div>
+            </div>
+
+            <div class="score-hero">
+              <div>
+                <div class="score-big" id="bigStatus" style="color:var(--rose)">HOLD · 55점</div>
+                <div class="score-sub" id="bigDesc">결함 수정 후 배포 승인으로 전환됩니다.</div>
+              </div>
+              <button class="btn btn-green" id="heroFixBtn" onclick="applyAutoPatch()">✨ 원클릭 자동 수정</button>
+            </div>
+
+            <div class="check-grid" id="metricGrid"></div>
+
+            <div>
+              <div class="field-label"><span>탐지된 결함 (클릭 시 AI 프롬프트 변경)</span></div>
+              <div class="check-grid" id="issueGrid"></div>
+            </div>
+
+            <div class="prompt-box">
+              <div class="pb-top">
+                <span style="font-size:13px;font-weight:800;color:var(--primary)" id="promptLabel">AI 교정 프롬프트</span>
+                <button class="btn btn-blue" style="padding:4px 10px;font-size:12px" onclick="copySingle()">📋 복사</button>
+              </div>
+              <div class="pb-text" id="promptOut"></div>
+            </div>
+
+            <div>
+              <div class="field-label"><span id="codeBoxTitle">자동 패치 미리보기</span></div>
+              <div class="diff-box" id="patchOut"></div>
+            </div>
+          </div>
+
+          <!-- OFFICIAL SUMMARY REPORT & PDF PRINT -->
+          <div class="report-sheet" id="reportView" style="display:none">
+            <div class="rs-top">
+              <span>파일(F) &nbsp;|&nbsp; 미리보기 · 저장 · 인쇄</span>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn" onclick="switchMode('code')">← 검증 화면으로 돌아가기</button>
+                <button class="btn btn-blue" onclick="window.print()">🖨️ PDF로 인쇄 / 저장</button>
+                <button class="btn btn-green" onclick="downloadReport()">📥 HTML 보고서 저장</button>
+              </div>
+            </div>
+
+            <div class="rs-title">웹 서비스 품질 요약 보고서</div>
+            <div class="rs-brand">VibeGuard Audit</div>
+
+            <table class="meta-table">
+              <tr>
+                <th>대상 서비스</th>
+                <td id="repTarget">https://vibe-shop-mvp.vercel.app</td>
+                <th>수집 파일</th>
+                <td>3개 컴포넌트</td>
+              </tr>
+              <tr>
+                <th>진단 기준</th>
+                <td>VibeGuard 웹 품질·보안 기준 1.0</td>
+                <th>진단 일자</th>
+                <td>2026년 12월 06일</td>
+              </tr>
+            </table>
+
+            <div class="rs-sub">자 동 진 단 결 과</div>
+
+            <table class="audit-table">
+              <thead>
+                <tr>
+                  <th style="width:52%">진단 항목</th>
+                  <th style="width:16%">항목수</th>
+                  <th style="width:16%">오류수</th>
+                  <th style="width:16%">준수율(%)</th>
+                </tr>
+              </thead>
+              <tbody id="auditBody"></tbody>
+            </table>
+          </div>
+        </main>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03. BUSINESS MODEL -->
+  <section id="bm">
+    <h2><span class="num">03</span>비즈니스 모델</h2>
+    <div class="grid-3">
+      <div class="card">
+        <h3>Free (무료)</h3>
+        <div class="price">0원 <small>/ 월</small></div>
+        <p>단일 파일 진단 월 15회 및 AI 교정 프롬프트 제공</p>
+      </div>
+      <div class="card" style="border:2px solid var(--primary)">
+        <h3>Launch Pass (주력)</h3>
+        <div class="price">1,900원 <small>/ 1회 배포패스</small></div>
+        <p>전체 파일 자동 패치, 브라우저 E2E 테스트, GitHub PR 연동</p>
+      </div>
+      <div class="card">
+        <h3>Team (기관·외주사)</h3>
+        <div class="price">79,000원 <small>/ 월</small></div>
+        <p>납품·제출용 공식 요약 보고서(PDF) 발급 및 배포 게이트 자동화</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04. TEAM -->
+  <section id="team">
+    <h2><span class="num">04</span>팀 역할 분담 (5인 1팀)</h2>
+    <table class="team-table">
+      <tr><th style="width:24%">담당</th><th>핵심 구현</th><th style="width:24%">기술 스택</th></tr>
+      <tr><td>1. 팀장 · 프론트엔드</td><td>검증 워크벤치 UI, 패치 Diff 뷰어, 품질 요약 보고서(PDF) 출력</td><td>React, TypeScript</td></tr>
+      <tr><td>2. 백엔드 · 인프라</td><td>비동기 분석 API, 작업 큐, 샌드박스 실행 환경</td><td>Spring Boot / FastAPI</td></tr>
+      <tr><td>3. 정적 분석 엔진</td><td>AST 파서 기반 키 유출·XSS·예외 누락 탐지</td><td>Node.js, Babel AST</td></tr>
+      <tr><td>4. E2E 테스트 엔진</td><td>배포 URL 자동 클릭 검증 및 로딩 속도 측정</td><td>Playwright</td></tr>
+      <tr><td>5. 자동 패치 · GitHub</td><td>수정 코드 생성, GitHub PR 연동 및 품질 검증</td><td>OpenAI API, GitHub App</td></tr>
+    </table>
+  </section>
+
+  <!-- 05. SUMMARY -->
+  <section id="core" style="margin-bottom:0">
+    <div class="banner">
+      <div class="q">“AI가 짠 웹 서비스, 배포 전 10초 만에 검증하고 고치는 품질 게이트”</div>
+      <p class="s">진단부터 자동 패치, 공식 요약 보고서(PDF) 발급까지 한 번에 해결합니다.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+const FILES = {
+  checkout: {
+    name: "CheckoutPage.tsx",
+    code: `import React, { useState } from 'react';
+
+export default function CheckoutPage({ product, user }) {
+  const [reviews, setReviews] = useState(product.reviews || []);
+
+  const handlePayment = async () => {
+    const res = await fetch('/api/orders', {
+      method: 'POST',
+      body: JSON.stringify({ userId: user.id, itemId: product.id })
+    });
+    alert('결제가 완료되었습니다!');
+  };
+
+  return (
+    <section>
+      <img src="/promo-banner-4k.png" />
+      <button onClick={handlePayment}>바로 결제하기</button>
+      {reviews.map((rev, idx) => (
+        <div key={idx} dangerouslySetInnerHTML={{ __html: rev.html }} />
+      ))}
+    </section>
+  );
+}`
+  },
+  chat: {
+    name: "AiChatWidget.tsx",
+    code: `import React, { useState, useEffect } from 'react';
+
+const OPENAI_SECRET = "sk-proj-99a8sd7f98as7df98as7df98as7df";
+
+export default function AiChatWidget() {
+  const [messages, setMessages] = useState([]);
+
+  useEffect(() => {
+    fetch('/api/chat/history').then(r => r.json()).then(setMessages);
+  }, [messages]);
+
+  return <div>대화 기록: {messages.length}건</div>;
+}`
+  },
+  auth: {
+    name: "useAuthGuard.ts",
+    code: `export function saveUserSession(token, userProfile) {
+  localStorage.setItem('access_token', token);
+  localStorage.setItem('user_phone', userProfile.phone);
+  return true;
+}`
+  }
+};
+
+const solved = { checkout: false, chat: false, auth: false };
+let curFile = 'checkout';
+let patchedCode = '';
+let issues = [];
+let selectedIssue = 0;
+
+function toast(m) {
+  const el = document.getElementById('toast');
+  el.textContent = m;
+  setTimeout(() => { if (el.textContent === m) el.textContent = ''; }, 2500);
+}
+function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+function switchMode(m) {
+  ['code', 'url', 'report'].forEach(k => {
+    document.getElementById('m-' + k).className = 'm-btn' + (k === m ? ' active' : '');
+    document.getElementById('ctrl-' + k).style.display = k === m ? 'flex' : 'none';
+  });
+  document.getElementById('stageView').style.display = m === 'report' ? 'none' : 'flex';
+  document.getElementById('reportView').style.display = m === 'report' ? 'block' : 'none';
+  document.getElementById('heroFixBtn').style.display = m === 'code' ? 'inline-block' : 'none';
+
+  if (m === 'code') runCodeScan();
+  if (m === 'url') runE2E();
+  if (m === 'report') updateSummaryReport();
+}
+
+function selectFile(k) {
+  curFile = k;
+  ['checkout', 'chat', 'auth'].forEach(x => {
+    document.getElementById('fi-' + x).className = 'f-item' + (x === k ? ' active' : '');
+  });
+  document.getElementById('curFileName').textContent = FILES[k].name;
+  document.getElementById('codeEd').value = FILES[k].code;
+  runCodeScan();
+}
+
+function inspectAllFiles() {
+  const allSrc = Object.values(FILES).map(f => f.code).join('\n');
+  return {
+    keyLeak: /sk-[a-zA-Z0-9_-]{8,}/.test(allSrc) ? 1 : 0,
+    xss: /dangerouslySetInnerHTML/.test(allSrc) ? 1 : 0,
+    tokenStore: /localStorage\.setItem/.test(allSrc) ? 1 : 0,
+    noGuard: (/await\s+fetch\(/.test(FILES.checkout.code) && !/try\s*\{/.test(FILES.checkout.code)) ? 1 : 0,
+    loopErr: /useEffect\([\s\S]*?\[messages\]/.test(FILES.chat.code) ? 1 : 0,
+    imgOpt: /\.png"/.test(FILES.checkout.code) ? 1 : 0
+  };
+}
+
+function updateSummaryReport() {
+  const e = inspectAllFiles();
+  const secErr = e.keyLeak + e.xss + e.tokenStore;
+  const relErr = e.noGuard + e.loopErr;
+  const perfErr = e.imgOpt;
+  const pct = (tot, err) => (((tot - err) / tot) * 100).toFixed(1);
+
+  const rows = [
+    { cat: true, name: '1. 보안 안전성 검증', tot: 3, err: secErr },
+    { cat: false, name: 'API 비밀키 클라이언트 평문 노출', tot: 1, err: e.keyLeak },
+    { cat: false, name: '사용자 입력 HTML XSS 필터링', tot: 1, err: e.xss },
+    { cat: false, name: '인증 토큰 브라우저 평문 저장', tot: 1, err: e.tokenStore },
+    { cat: true, name: '2. 동작 신뢰도 검증', tot: 2, err: relErr },
+    { cat: false, name: '비로그인 가드 및 예외 처리(try-catch)', tot: 1, err: e.noGuard },
+    { cat: false, name: '상태 의존성 API 무한 루프 방지', tot: 1, err: e.loopErr },
+    { cat: true, name: '3. 성능·접근성 최적화', tot: 1, err: perfErr },
+    { cat: false, name: '이미지 경량화(WebP) 및 대체 텍스트(alt)', tot: 1, err: e.imgOpt }
+  ];
+
+  document.getElementById('auditBody').innerHTML = rows.map(r => `
+    <tr class="${r.cat ? 'cat-row' : 'sub-row'}">
+      <td>${r.name}</td>
+      <td class="num-c">${r.tot}</td>
+      <td class="num-c" style="color:${r.err > 0 ? 'var(--rose)' : 'var(--emerald)'};font-weight:700">${r.err}</td>
+      <td class="num-c">${pct(r.tot, r.err)}</td>
+    </tr>
+  `).join('');
+}
+
+function runCodeScan() {
+  const src = document.getElementById('codeEd').value;
+  FILES[curFile].code = src;
+  let p = src;
+  const list = [];
+  let sec = 100, rel = 100, perf = 100;
+
+  if (/sk-[a-zA-Z0-9_-]{8,}/.test(src)) {
+    sec -= 45;
+    list.push({ type: 'err', title: 'API 비밀키 평문 노출', score: '치명적', prompt: '프론트엔드 코드의 OpenAI 비밀키를 제거하고 백엔드 환경변수(process.env.OPENAI_API_KEY)로 호출하도록 수정해줘.' });
+    p = p.replace(/const\s+OPENAI_SECRET\s*=\s*["'`][^"'`]+["'`];?/g, '// [VibeGuard 패치] 클라이언트 비밀키 제거 -> 서버 환경변수 연동');
+  }
+  if (/dangerouslySetInnerHTML/.test(src)) {
+    sec -= 30;
+    list.push({ type: 'err', title: 'XSS 악성 스크립트 취약점', score: '위험', prompt: 'dangerouslySetInnerHTML 부분에 DOMPurify.sanitize()를 적용해 악성 스크립트 실행을 차단해줘.' });
+    if (!p.includes('dompurify')) p = "import DOMPurify from 'dompurify';\n" + p;
+    p = p.replace(/dangerouslySetInnerHTML=\{\{\s*__html:\s*([^}]+)\s*\}\}/g, 'dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize($1) }}');
+  }
+  if (/localStorage\.setItem/.test(src)) {
+    sec -= 28;
+    list.push({ type: 'warn', title: '토큰 localStorage 저장', score: '주의', prompt: 'localStorage에 토큰과 전화번호를 저장하지 말고 HttpOnly + Secure 쿠키 세션으로 변경해줘.' });
+    p = p.replace(/localStorage\.setItem\(['"`]access_token['"`],\s*token\);?/g, "// [VibeGuard 패치] HttpOnly Secure 쿠키 세션 전환\n  await fetch('/api/auth/session', { method: 'POST', credentials: 'include' });");
+    p = p.replace(/localStorage\.setItem\(['"`]user_phone['"`],[^\n]+/g, "// [VibeGuard 패치] 개인정보 브라우저 저장 제거");
+  }
+  if (/await\s+fetch\(/.test(src) && !/try\s*\{/.test(src)) {
+    rel -= 28;
+    list.push({ type: 'warn', title: '비로그인 가드·예외 누락', score: '주의', prompt: 'handlePayment 시작에 비로그인 확인(!user?.id)을 추가하고 fetch를 try-catch로 감싸줘.' });
+    p = p.replace(/const\s+(\w+)\s*=\s*async\s*\(([^)]*)\)\s*=>\s*\{([\s\S]*?)\};/, `const $1 = async ($2) => {\n    if (!user?.id) {\n      alert('로그인이 필요합니다.');\n      return;\n    }\n    try {$3\n    } catch (err) {\n      alert('결제 요청 중 오류가 발생했습니다.');\n    }\n  };`);
+  }
+  if (/useEffect\([\s\S]*?\[messages\]/.test(src)) {
+    perf -= 32; rel -= 15;
+    list.push({ type: 'warn', title: 'useEffect API 무한 호출', score: '주의', prompt: 'useEffect 의존성 배열의 [messages]를 빈 배열([])로 고쳐 무한 호출을 막아줘.' });
+    p = p.replace(/\[\s*messages\s*\]/, '[] // [VibeGuard 패치] 무한 루프 차단');
+  }
+  if (/\.png"/.test(src)) {
+    perf -= 15;
+    list.push({ type: 'warn', title: '무압축 PNG · alt 누락', score: '주의', prompt: '배너 이미지를 WebP로 바꾸고 loading="lazy"와 alt 속성을 추가해줘.' });
+    p = p.replace(/<img\s+src="([^"]+)\.png"\s*\/?>/gi, '<img src="$1.webp" loading="lazy" alt="프로모션 배너" />');
+  }
+
+  if (list.length === 0) {
+    list.push({ type: 'ok', title: '모든 보안·동작·성능 기준 통과', score: 'PASS', prompt: '추가 수정이 필요하지 않습니다.' });
+  }
+
+  patchedCode = p;
+  issues = list;
+  selectedIssue = 0;
+
+  const badge = document.getElementById('fb-' + curFile);
+  if (list[0].type === 'ok') {
+    badge.className = 'badge b-ok'; badge.textContent = 'PASS';
+    solved[curFile] = true;
+  } else {
+    badge.className = 'badge ' + (sec < 70 ? 'b-err' : 'b-warn');
+    badge.textContent = '결함 ' + list.length;
+    solved[curFile] = false;
+  }
+
+  const okCnt = Object.values(solved).filter(Boolean).length;
+  const pct = Math.round((okCnt / 3) * 100);
+  document.getElementById('passPct').textContent = `${pct}% (${okCnt}/3)`;
+  document.getElementById('passBar').style.width = pct + '%';
+
+  const origSet = new Set(src.split('\n').map(l => l.trim()));
+  document.getElementById('codeBoxTitle').textContent = '자동 패치 미리보기 (초록색 줄이 수정된 코드)';
+  document.getElementById('patchOut').innerHTML = p.split('\n').map(l => {
+    const e = esc(l);
+    return (l.trim() && !origSet.has(l.trim())) ? `<span class="diff-add">+ ${e}</span>` : `  ${e}`;
+  }).join('\n');
+
+  renderStage(sec, rel, perf, `${FILES[curFile].name} 검증 결과`);
+  updateSummaryReport();
+}
+
+function applyAutoPatch() {
+  if (!patchedCode) return;
+  document.getElementById('codeEd').value = patchedCode;
+  runCodeScan();
+  toast('✨ 자동 패치 완료! [요약 보고서(PDF) 보기]를 눌러 출력하세요.');
+}
+
+function quickUrl(u) { document.getElementById('urlInput').value = u; runE2E(); }
+
+function runE2E() {
+  const url = document.getElementById('urlInput').value.trim();
+  document.getElementById('repTarget').textContent = url;
+  const isPort = url.includes('portfolio');
+  if (isPort) {
+    issues = [
+      { type: 'err', title: '"PDF 다운로드" 버튼 404 오류', score: '실패', prompt: '/api/pdf 백엔드 라우트를 생성하고 오류 시 안내 메시지를 띄워줘.' },
+      { type: 'warn', title: 'CORS 전체 도메인 허용(*)', score: '주의', prompt: 'Access-Control-Allow-Origin을 운영 도메인으로 제한해줘.' }
+    ];
+    selectedIssue = 0;
+    document.getElementById('codeBoxTitle').textContent = '가상 브라우저 실행 로그';
+    document.getElementById('patchOut').innerHTML = `<span class="diff-add">[Playwright] ${esc(url)} 접속 (280ms)</span>\n⚠ CORS 전체 허용 감지\n✖ "PDF 다운로드" 클릭 -> HTTP 404`;
+    renderStage(70, 50, 88, `배포 URL 테스트 (${url})`);
+  } else {
+    issues = [
+      { type: 'err', title: '배포 JS 내 DB 비밀키 노출', score: '치명적', prompt: '클라이언트 번들에 노출된 DB 키를 폐기하고 서버 환경변수로 분리해줘.' },
+      { type: 'err', title: '비로그인 결제 클릭 시 크래시', score: '실패', prompt: '비로그인 사용자 결제 클릭 시 로그인 페이지로 안내해줘.' }
+    ];
+    selectedIssue = 0;
+    document.getElementById('codeBoxTitle').textContent = '가상 브라우저 실행 로그';
+    document.getElementById('patchOut').innerHTML = `<span class="diff-add">[Playwright] ${esc(url)} 접속 (310ms)</span>\n✖ 번들 내 비밀키 노출\n✖ 비로그인 "바로 결제하기" 클릭 -> TypeError 멈춤`;
+    renderStage(35, 52, 65, `배포 URL 테스트 (${url})`);
+  }
+}
+
+function renderStage(sec, rel, perf, heading) {
+  document.getElementById('reportHeading').textContent = heading;
+  const avg = Math.round((sec + rel + perf) / 3);
+  const pass = sec >= 80 && rel >= 80 && perf >= 75;
+
+  const big = document.getElementById('bigStatus');
+  big.textContent = pass ? `PASS · ${avg}점` : `HOLD · ${avg}점`;
+  big.style.color = pass ? 'var(--emerald)' : 'var(--rose)';
+  document.getElementById('bigDesc').textContent = pass
+    ? '배포 승인: 모든 품질 기준을 충족했습니다.'
+    : `배포 보류: ${issues.length}건의 결함을 수정해야 합니다.`;
+
+  const metrics = [
+    { name: '보안 안전성', val: `${sec}점`, ok: sec >= 80 },
+    { name: '동작 신뢰도', val: `${rel}점`, ok: rel >= 80 },
+    { name: '성능 최적화', val: `${perf}점`, ok: perf >= 75 },
+    { name: '배포 게이트', val: pass ? 'PASS' : 'HOLD', ok: pass }
+  ];
+  document.getElementById('metricGrid').innerHTML = metrics.map(m => `
+    <div class="check-pill" style="cursor:default">
+      <div class="cp-left">
+        <span class="cp-icon ${m.ok ? 'ic-ok' : 'ic-err'}">${m.ok ? '✓' : '✕'}</span>
+        <span class="cp-name">${m.name}</span>
+      </div>
+      <span class="cp-score">${m.val}</span>
+    </div>
+  `).join('');
+
+  const ig = document.getElementById('issueGrid');
+  ig.innerHTML = '';
+  issues.forEach((it, idx) => {
+    const div = document.createElement('div');
+    div.className = 'check-pill' + (idx === selectedIssue ? ' active' : '');
+    div.onclick = () => { selectedIssue = idx; renderStage(sec, rel, perf, heading); };
+    const ic = it.type === 'ok' ? 'ic-ok' : (it.type === 'err' ? 'ic-err' : 'ic-warn');
+    const sym = it.type === 'ok' ? '✓' : (it.type === 'err' ? '✕' : '!');
+    div.innerHTML = `
+      <div class="cp-left">
+        <span class="cp-icon ${ic}">${sym}</span>
+        <span class="cp-name">${it.title}</span>
+      </div>
+      <span class="cp-score">${it.score}</span>
+    `;
+    ig.appendChild(div);
+  });
+
+  document.getElementById('promptLabel').textContent = `AI 교정 프롬프트 — ${issues[selectedIssue].title}`;
+  document.getElementById('promptOut').textContent = issues[selectedIssue].prompt;
+}
+
+function copySingle() {
+  navigator.clipboard.writeText(document.getElementById('promptOut').textContent);
+  toast('✓ 프롬프트가 복사되었습니다.');
+}
+function copyAll() {
+  const all = issues.map((it, i) => `${i + 1}. [${it.title}] ${it.prompt}`).join('\n');
+  navigator.clipboard.writeText(all);
+  toast('✓ 전체 프롬프트가 복사되었습니다.');
+}
+function downloadReport() {
+  const clone = document.getElementById('reportView').cloneNode(true);
+  clone.querySelector('.rs-top').remove();
+  const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>웹 서비스 품질 요약 보고서</title>
+  <style>body{font-family:sans-serif;padding:40px;max-width:820px;margin:auto;color:#0f172a}
+  .rs-title{text-align:center;font-size:24px;font-weight:900;margin-bottom:8px}
+  .rs-brand{text-align:right;font-weight:900;color:#2563eb;margin-bottom:12px}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:22px}
+  th,td{border:1px solid #cbd5e1;padding:10px 12px}
+  th{background:#f1f5f9}.rs-sub{text-align:center;font-weight:800;letter-spacing:.2em;margin:20px 0 12px}
+  .num-c{text-align:center}.cat-row td{background:#f8fafc;font-weight:800}.sub-row td:first-child{padding-left:24px}</style></head>
+  <body>${clone.innerHTML}</body></html>`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+  a.download = 'VibeGuard-품질요약보고서.html';
+  a.click();
+  toast('✓ 품질 요약 보고서 파일이 저장되었습니다.');
+}
+
+selectFile('checkout');
+</script>
+</body>
+</html>
