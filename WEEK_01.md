@@ -2,6 +2,16 @@
 
 기간은 2026-12-16부터 2026-12-22까지다. 8주 안에 개발 완료하는 계획의 첫 주다. 담당자는 원광 백엔드, 태환 프론트엔드, 민우 DB, 기훈 QA·브라우저 검사, 선한 기획으로 확정됐다.
 
+## 등록된 GitHub 과제
+
+| 담당 | 과제 |
+|---|---|
+| 선한 · 기획 | [W01-PM-01](https://github.com/sunhan2002-cyber/vibeguard/issues/1) |
+| 원광 · 백엔드 | [W01-BE-01](https://github.com/sunhan2002-cyber/vibeguard/issues/2) |
+| 태환 · 프론트엔드 | [W01-FE-01](https://github.com/sunhan2002-cyber/vibeguard/issues/3) |
+| 민우 · DB | [W01-DB-01](https://github.com/sunhan2002-cyber/vibeguard/issues/4) |
+| 기훈 · QA·브라우저 검사 | [W01-QA-01](https://github.com/sunhan2002-cyber/vibeguard/issues/5) |
+
 ## 현재 상태와 자료 해석
 
 GitHub 저장소 `sunhan2002-cyber/vibeguard`는 과제 발행 전 비어 있었고 PR도 없다. `references/VG 기획안 (1).html`과 `references/VG(VibeGuard) 목업.html`은 실행 가능한 화면 예시지만 제품의 백엔드·DB·외부 브라우저 검사가 완성되었다는 증거는 아니다.
