@@ -1,0 +1,277 @@
+{
+  "note": "목업 엔진 v1.2 관측값. 제품 기대값·실측값이 아니다.",
+  "run_at": "2026-12-17T07:10:05.534Z",
+  "node": "v24.15.0",
+  "mockup_sha256_12": "6fbecd3b1d77",
+  "fixtures": [
+    {
+      "fixture": "C01-has-issues.html",
+      "bytes": 626,
+      "sha256_12": "ad5c0022d5b3",
+      "utf8": true,
+      "has_nul": false,
+      "mockup": {
+        "scanned": true,
+        "findings": [
+          {
+            "rule_id": "SEC01",
+            "line": 15,
+            "severity": "crit",
+            "category": "sec"
+          },
+          {
+            "rule_id": "A01",
+            "line": 9,
+            "severity": "high",
+            "category": "a11y"
+          },
+          {
+            "rule_id": "A02",
+            "line": 10,
+            "severity": "high",
+            "category": "a11y"
+          },
+          {
+            "rule_id": "SEC02",
+            "line": 18,
+            "severity": "high",
+            "category": "sec"
+          },
+          {
+            "rule_id": "SEC05",
+            "line": 17,
+            "severity": "mid",
+            "category": "sec"
+          },
+          {
+            "rule_id": "U05",
+            "line": 17,
+            "severity": "mid",
+            "category": "ux"
+          },
+          {
+            "rule_id": "SEC06",
+            "line": 12,
+            "severity": "low",
+            "category": "sec"
+          }
+        ],
+        "total": 29,
+        "verdict": "HOLD"
+      }
+    },
+    {
+      "fixture": "C02-clean.html",
+      "bytes": 844,
+      "sha256_12": "fce8829c58fa",
+      "utf8": true,
+      "has_nul": false,
+      "mockup": {
+        "scanned": true,
+        "findings": [],
+        "total": 100,
+        "verdict": "PASS"
+      }
+    },
+    {
+      "fixture": "C03-has-issues-fixed.html",
+      "bytes": 770,
+      "sha256_12": "c7a40ea99839",
+      "utf8": true,
+      "has_nul": false,
+      "mockup": {
+        "scanned": true,
+        "findings": [
+          {
+            "rule_id": "A02",
+            "line": 10,
+            "severity": "high",
+            "category": "a11y"
+          },
+          {
+            "rule_id": "SEC03",
+            "line": 18,
+            "severity": "high",
+            "category": "sec"
+          },
+          {
+            "rule_id": "SEC05",
+            "line": 16,
+            "severity": "mid",
+            "category": "sec"
+          }
+        ],
+        "total": 69,
+        "verdict": "CAUTION"
+      }
+    },
+    {
+      "fixture": "C04-not-applicable.py",
+      "bytes": 168,
+      "sha256_12": "839ed1bb7361",
+      "utf8": true,
+      "has_nul": false,
+      "mockup": {
+        "scanned": true,
+        "findings": [],
+        "total": 100,
+        "verdict": "PASS"
+      }
+    },
+    {
+      "fixture": "C05-empty.txt",
+      "bytes": 0,
+      "sha256_12": "e3b0c44298fc",
+      "utf8": true,
+      "has_nul": false,
+      "mockup": {
+        "scanned": false,
+        "shown": "코드를 먼저 넣어 주세요 (검사 안 함)"
+      }
+    },
+    {
+      "fixture": "C06-whitespace-only.txt",
+      "bytes": 13,
+      "sha256_12": "517837da0a83",
+      "utf8": true,
+      "has_nul": false,
+      "mockup": {
+        "scanned": false,
+        "shown": "코드를 먼저 넣어 주세요 (검사 안 함)"
+      }
+    },
+    {
+      "fixture": "C07-unreadable.bin",
+      "bytes": 26,
+      "sha256_12": "eddee7da943c",
+      "utf8": false,
+      "has_nul": true,
+      "mockup": {
+        "scanned": true,
+        "findings": [],
+        "total": 100,
+        "verdict": "PASS"
+      }
+    },
+    {
+      "fixture": "C08-html-in-txt.txt",
+      "bytes": 193,
+      "sha256_12": "9e6085827e5a",
+      "utf8": true,
+      "has_nul": false,
+      "mockup": {
+        "scanned": true,
+        "findings": [
+          {
+            "rule_id": "A01",
+            "line": 4,
+            "severity": "high",
+            "category": "a11y"
+          },
+          {
+            "rule_id": "A03",
+            "line": 5,
+            "severity": "high",
+            "category": "a11y"
+          }
+        ],
+        "total": 76,
+        "verdict": "CAUTION"
+      }
+    },
+    {
+      "fixture": "C09-component.tsx",
+      "bytes": 341,
+      "sha256_12": "d76a15010e5a",
+      "utf8": true,
+      "has_nul": false,
+      "mockup": {
+        "scanned": true,
+        "findings": [
+          {
+            "rule_id": "SEC03",
+            "line": 3,
+            "severity": "high",
+            "category": "sec"
+          },
+          {
+            "rule_id": "SEC02",
+            "line": 7,
+            "severity": "high",
+            "category": "sec"
+          }
+        ],
+        "total": 76,
+        "verdict": "CAUTION"
+      }
+    },
+    {
+      "fixture": "C10-log-canary.js",
+      "bytes": 435,
+      "sha256_12": "c76d3eea52a0",
+      "utf8": true,
+      "has_nul": false,
+      "mockup": {
+        "scanned": true,
+        "findings": [
+          {
+            "rule_id": "SEC01",
+            "line": 3,
+            "severity": "crit",
+            "category": "sec"
+          },
+          {
+            "rule_id": "U05",
+            "line": 5,
+            "severity": "mid",
+            "category": "ux"
+          }
+        ],
+        "total": 73,
+        "verdict": "HOLD"
+      }
+    },
+    {
+      "fixture": "C11-python-secret.py",
+      "bytes": 251,
+      "sha256_12": "fc480c207a8d",
+      "utf8": true,
+      "has_nul": false,
+      "mockup": {
+        "scanned": true,
+        "findings": [
+          {
+            "rule_id": "SEC01",
+            "line": 4,
+            "severity": "crit",
+            "category": "sec"
+          }
+        ],
+        "total": 80,
+        "verdict": "HOLD"
+      }
+    }
+  ],
+  "recheck": {
+    "before": "C01-has-issues.html",
+    "after": "C03-has-issues-fixed.html",
+    "score": "29 -> 69 (CAUTION)",
+    "resolved": [
+      "SEC01",
+      "A01",
+      "SEC02",
+      "U05",
+      "SEC06"
+    ],
+    "remained": [
+      "A02",
+      "SEC05"
+    ],
+    "newly_added": [
+      "SEC03"
+    ],
+    "lost_elements": [
+      "버튼:주문하기"
+    ]
+  }
+}

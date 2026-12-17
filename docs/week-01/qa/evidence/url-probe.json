@@ -1,0 +1,66 @@
+{
+  "run_at": "2026-12-17T07:10:27.802Z",
+  "node": "v24.15.0",
+  "rows": [
+    {
+      "id": "P1",
+      "url": "http://127.0.0.1:5300/",
+      "expect": "ok",
+      "timeout_ms": 3000,
+      "status": 200,
+      "outcome": "ok",
+      "ms": 27,
+      "result": "기대와 같음"
+    },
+    {
+      "id": "P2",
+      "url": "http://127.0.0.1:5300/terms",
+      "expect": "http_error",
+      "timeout_ms": 3000,
+      "status": 404,
+      "outcome": "http_error",
+      "ms": 3,
+      "result": "기대와 같음"
+    },
+    {
+      "id": "P3",
+      "url": "http://127.0.0.1:5300/api/pdf",
+      "expect": "http_error",
+      "timeout_ms": 3000,
+      "status": 404,
+      "outcome": "http_error",
+      "ms": 1,
+      "result": "기대와 같음"
+    },
+    {
+      "id": "P4",
+      "url": "http://127.0.0.1:5300/api/server-error",
+      "expect": "http_error",
+      "timeout_ms": 3000,
+      "status": 500,
+      "outcome": "http_error",
+      "ms": 1,
+      "result": "기대와 같음"
+    },
+    {
+      "id": "P5",
+      "url": "http://127.0.0.1:5300/slow?ms=8000",
+      "expect": "timeout",
+      "timeout_ms": 3000,
+      "error": "TimeoutError",
+      "outcome": "timeout",
+      "ms": 3004,
+      "result": "기대와 같음"
+    },
+    {
+      "id": "P6",
+      "url": "http://127.0.0.1:5399/",
+      "expect": "unreachable",
+      "timeout_ms": 3000,
+      "error": "ECONNREFUSED",
+      "outcome": "unreachable",
+      "ms": 2,
+      "result": "기대와 같음"
+    }
+  ]
+}

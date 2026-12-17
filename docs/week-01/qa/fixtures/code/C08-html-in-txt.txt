@@ -1,0 +1,6 @@
+<!-- QA 합성 예제 C08 - 확장자는 .txt지만 내용은 HTML (D2 확인용) -->
+<section>
+  <h2>이벤트 안내</h2>
+  <img src="event.png">
+  <button type="button"></button>
+</section>

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>QA 합성 예제 C01 - 문제 있음</title>
+</head>
+<body>
+  <h1>주문하기</h1>
+  <img src="banner.png">
+  <input placeholder="배송 메모">
+  <button type="button" id="order">주문하기</button>
+  <a href="https://example.com/terms" target="_blank">이용약관</a>
+  <div id="review"></div>
+  <script>
+    const apiKey = "sk-qa-FAKE0000000000000000";
+    async function loadReview(text) {
+      const res = await fetch("http://api.example.com/reviews");
+      document.getElementById("review").innerHTML = text;
+    }
+  </script>
+</body>
+</html>

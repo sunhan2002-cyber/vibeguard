@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>QA 합성 예제 C03 - C01을 AI가 고쳤다고 가정한 재검사용</title>
+</head>
+<body>
+  <h1>주문하기</h1>
+  <img src="banner.png" alt="겨울 할인 안내 배너">
+  <input placeholder="배송 메모">
+  <a href="https://example.com/terms" target="_blank" rel="noopener noreferrer">이용약관</a>
+  <div id="review"></div>
+  <script>
+    async function loadReview(text, token) {
+      try {
+        const res = await fetch("http://api.example.com/reviews");
+        document.getElementById("review").textContent = text;
+        localStorage.setItem("auth_token", token);
+      } catch {
+        alert("후기를 불러오지 못했어요.");
+      }
+    }
+  </script>
+</body>
+</html>
