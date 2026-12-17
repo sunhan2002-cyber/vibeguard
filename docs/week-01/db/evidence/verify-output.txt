@@ -1,0 +1,77 @@
+# 실행 명령: python docs/week-01/db/verify.py
+# 실행 시각: 2026-12-17T13:37:49Z · Windows 11 · Git Bash
+SQLite 3.50.4 · Python 3.14.0 · DB :memory:
+적용: schema.sql
+적용: seed.sql
+
+[DB-1] 검사 실행 1건과 발견 여러 건
+    scan_run_id | status | finding_id | rule_id | severity | line_start
+    run_w01_ex_01 | completed | fnd_w01_ex_01_a | SEC01 | critical | 15
+    run_w01_ex_01 | completed | fnd_w01_ex_01_b | A01 | high | 9
+  [OK] run_w01_ex_01에 발견 2건이 연결됨 -> 2건
+
+[DB-2] 재검사는 새 실행 ID를 갖고 이전 실행을 가리킨다
+    scan_run_id | previous_scan_run_id | input_vs_previous
+    run_w01_ex_02 | run_w01_ex_01 | modified_input
+    run_w01_ex_03 | run_w01_ex_01 | same_input
+  [OK] run_w01_ex_02는 run_w01_ex_01의 수정 입력 재검사
+  [OK] run_w01_ex_03은 run_w01_ex_01의 같은 입력 재검사
+  재검사 비교 (run_w01_ex_02)
+    outcome | previous_finding_id | finding_id | rule_id
+    resolved | fnd_w01_ex_01_a | NULL | SEC01
+    remained | fnd_w01_ex_01_b | fnd_w01_ex_02_a | A01
+    new | NULL | fnd_w01_ex_02_b | SEC03
+  [OK] 해결 1 · 그대로 1 · 새로 생김 1
+  [OK] 비교 행이 올바른 이전 실행·현재 실행의 발견만 가리킴
+  run_w01_ex_01에서 이어진 재검사 이력
+    depth | scan_run_id | previous_scan_run_id | requested_at
+    0 | run_w01_ex_01 | NULL | 2026-12-17T07:00:00Z
+    1 | run_w01_ex_02 | run_w01_ex_01 | 2026-12-17T07:10:00Z
+    1 | run_w01_ex_03 | run_w01_ex_01 | 2026-12-17T07:20:00Z
+
+[DB-3] 문제 없음 · 검사하지 못함 · 실패 · 진행 중도 상태로 표현됨
+    scan_run_id | status | error_code | finding_count | executed_rule_count | skipped_rule_count | display_state
+    run_w01_ex_01 | completed | NULL | 2 | 4 | 0 | 결과 있음
+    run_w01_ex_02 | completed | NULL | 2 | 4 | 0 | 결과 있음
+    run_w01_ex_03 | completed | NULL | 2 | 4 | 0 | 결과 있음
+    run_w01_ex_04 | completed | NULL | 0 | 4 | 0 | 문제 없음
+    run_w01_ex_05 | not_applicable | NULL | 0 | 0 | 4 | 검사하지 못함
+    run_w01_ex_06 | failed | engine_timeout | 0 | 1 | 0 | 오류
+    run_w01_ex_07 | running | NULL | 0 | 0 | 0 | 진행 중
+  [OK] run_w01_ex_04 = 문제 없음
+  [OK] run_w01_ex_05 = 검사하지 못함
+  [OK] run_w01_ex_06 = 오류(engine_timeout)
+  [OK] run_w01_ex_07 = 진행 중
+  [OK] 완료가 아닌 실행에는 발견 항목이 없음 (애플리케이션 규칙)
+  [OK] 완료 실행은 실행한 규칙이 1개 이상 (애플리케이션 규칙)
+  run_w01_ex_05에서 건너뛴 규칙과 이유
+    rule_id | outcome | skip_reason
+    A01 | skipped | format_not_detected
+    A02 | skipped | format_not_detected
+    SEC01 | skipped | format_not_detected
+    SEC03 | skipped | format_not_detected
+
+[DB-4] 원문 비저장(D3): 원문·코드 조각을 담을 칼럼이 없음
+    finding.finding_id, finding.scan_run_id, finding.rule_id, finding.severity, finding.file_path, finding.line_start, finding.line_end, finding_comparison.comparison_id, finding_comparison.scan_run_id, finding_comparison.previous_finding_id, finding_comparison.finding_id, finding_comparison.outcome, scan_run.scan_run_id, scan_run.target_id, scan_run.previous_scan_run_id, scan_run.status, scan_run.error_code, scan_run.input_format, scan_run.input_ext, scan_run.input_size_bytes, scan_run.input_line_count, scan_run.input_fingerprint, scan_run.engine_version, scan_run.ruleset_version, scan_run.score_total, scan_run.score_formula_version, scan_run.requested_at, scan_run.finished_at, scan_run_rule.scan_run_id, scan_run_rule.rule_id, scan_run_rule.outcome, scan_run_rule.skip_reason, scan_target.target_id, scan_target.label, scan_target.created_at
+  [OK] 금지어(code/source/snippet/content/raw/patch/body/text)가 들어간 칼럼 없음 (error_code 제외)
+
+[제약] 잘못된 데이터가 거부되는지
+  [OK] 실패인데 error_code 없음 -> 거부됨: CHECK constraint failed: ck_run_error
+  [OK] 완료인데 error_code 있음 -> 거부됨: CHECK constraint failed: ck_run_error
+  [OK] 정의되지 않은 상태값 -> 거부됨: CHECK constraint failed: ck_run_status
+  [OK] 산식 버전 없이 점수 저장(D4) -> 거부됨: CHECK constraint failed: ck_run_score
+  [OK] 자기 자신을 이전 실행으로 지정 -> 거부됨: CHECK constraint failed: ck_run_prev
+  [OK] 없는 이전 실행을 가리킴 -> 거부됨: FOREIGN KEY constraint failed
+  [OK] 진행 중인데 종료 시각 있음 -> 거부됨: CHECK constraint failed: ck_run_finish
+  [OK] 없는 실행에 발견 추가 -> 거부됨: FOREIGN KEY constraint failed
+  [OK] 정의되지 않은 심각도 -> 거부됨: CHECK constraint failed: ck_finding_sev
+  [OK] 줄 범위 역전 -> 거부됨: CHECK constraint failed: ck_finding_range
+  [OK] 건너뛰었는데 이유 없음 -> 거부됨: CHECK constraint failed: ck_rule_reason
+  [OK] 해결(resolved)인데 현재 발견을 가리킴 -> 거부됨: CHECK constraint failed: ck_cmp_shape
+
+[삭제] 삭제 연쇄(D6 대비): 실행 하나를 지우면 하위 기록도 함께 지워짐
+  [OK] 재검사 실행 2건 삭제 후 남은 발견·규칙 기록 0건 -> 발견 0 · 규칙 0
+  [OK] 시험 후 되돌려 예시 실행 7건 유지 -> 7건
+
+결과: 실패 0건 · 모든 확인 통과
+# 종료 코드: 0
