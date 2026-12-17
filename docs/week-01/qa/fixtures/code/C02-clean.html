@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>QA 합성 예제 C02 - 문제 없음</title>
+</head>
+<body>
+  <h1>주문하기</h1>
+  <img src="banner.png" alt="겨울 할인 안내 배너">
+  <label for="memo">배송 메모</label>
+  <input id="memo" type="text">
+  <button type="button" id="order">주문하기</button>
+  <a href="https://example.com/terms" target="_blank" rel="noopener noreferrer">이용약관</a>
+  <div id="review"></div>
+  <script>
+    async function loadReview(text) {
+      try {
+        const res = await fetch("/api/reviews");
+        if (!res.ok) throw new Error("load failed");
+        document.getElementById("review").textContent = text;
+      } catch {
+        alert("후기를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");
+      }
+    }
+  </script>
+</body>
+</html>

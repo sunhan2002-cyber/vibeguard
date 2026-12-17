@@ -1,0 +1,295 @@
+{
+  "note": "로컬 합성 대상에 대한 실제 브라우저 관측 기록. 제품 기능의 실측 결과가 아니다.",
+  "run_at": "2026-12-17T07:12:30.282Z",
+  "node": "v24.15.0",
+  "browser": "Edg/159.0.4402.55",
+  "browser_path": "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  "base": "http://127.0.0.1:5300",
+  "timeout_ms": 3000,
+  "results": [
+    {
+      "id": "U1",
+      "title": "첫 화면 200 정상",
+      "observed": {
+        "load_event": true,
+        "ms": 127,
+        "screenshot": "browser-U1-home.png",
+        "responses": [
+          {
+            "url": "/",
+            "status": 200,
+            "type": "Document"
+          },
+          {
+            "url": "/favicon.ico",
+            "status": 404,
+            "type": "Other"
+          }
+        ],
+        "failures": [],
+        "console_errors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        ],
+        "exceptions": []
+      },
+      "checks": [
+        {
+          "label": "문서 상태 200",
+          "pass": true
+        },
+        {
+          "label": "load 이벤트 발생",
+          "pass": true
+        },
+        {
+          "label": "스크립트 예외 없음",
+          "pass": true
+        }
+      ],
+      "result": "기대와 같음"
+    },
+    {
+      "id": "U2",
+      "title": "버튼 클릭 → API 200 → 화면 안내",
+      "observed": {
+        "clicked": true,
+        "label": "상품 목록 불러오기",
+        "status_text": "상품 2개를 불러왔습니다.",
+        "responses": [
+          {
+            "url": "/api/products",
+            "status": 200,
+            "type": "Fetch"
+          }
+        ],
+        "failures": [],
+        "console_errors": [],
+        "exceptions": []
+      },
+      "checks": [
+        {
+          "label": "/api/products 200",
+          "pass": true
+        },
+        {
+          "label": "화면 안내 문구 바뀜",
+          "pass": true
+        }
+      ],
+      "result": "기대와 같음"
+    },
+    {
+      "id": "U3",
+      "title": "버튼 클릭 → 없는 API 404 → 사용자 안내 없음(먹통)",
+      "observed": {
+        "clicked": true,
+        "label": "PDF 다운로드",
+        "status_text": "상품 2개를 불러왔습니다.",
+        "responses": [
+          {
+            "url": "/api/pdf",
+            "status": 404,
+            "type": "Fetch"
+          }
+        ],
+        "failures": [],
+        "console_errors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        ],
+        "exceptions": []
+      },
+      "checks": [
+        {
+          "label": "/api/pdf 404 관측",
+          "pass": true
+        },
+        {
+          "label": "화면 안내가 직전과 같음(먹통)",
+          "pass": true
+        }
+      ],
+      "result": "기대와 같음"
+    },
+    {
+      "id": "U4",
+      "title": "비로그인 결제 클릭 → 스크립트 예외(크래시)",
+      "observed": {
+        "clicked": true,
+        "label": "바로 결제하기",
+        "status_text": "상품 2개를 불러왔습니다.",
+        "screenshot": "browser-U4-after-pay-click.png",
+        "responses": [],
+        "failures": [],
+        "console_errors": [],
+        "exceptions": [
+          "TypeError: Cannot read properties of null (reading 'id')"
+        ]
+      },
+      "checks": [
+        {
+          "label": "TypeError 관측",
+          "pass": true
+        }
+      ],
+      "result": "기대와 같음"
+    },
+    {
+      "id": "U5",
+      "title": "서버 500 → 사용자 안내 있음(처리된 실패)",
+      "observed": {
+        "clicked": true,
+        "label": "주문 내역 보기",
+        "status_text": "주문 내역을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
+        "responses": [
+          {
+            "url": "/api/server-error",
+            "status": 500,
+            "type": "Fetch"
+          }
+        ],
+        "failures": [],
+        "console_errors": [
+          "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+        ],
+        "exceptions": []
+      },
+      "checks": [
+        {
+          "label": "/api/server-error 500",
+          "pass": true
+        },
+        {
+          "label": "오류 안내 문구 표시",
+          "pass": true
+        }
+      ],
+      "result": "기대와 같음"
+    },
+    {
+      "id": "U6",
+      "title": "없는 경로 이동 → 문서 404",
+      "observed": {
+        "load_event": true,
+        "ms": 20,
+        "screenshot": "browser-U6-terms-404.png",
+        "responses": [
+          {
+            "url": "/terms",
+            "status": 404,
+            "type": "Document"
+          }
+        ],
+        "failures": [],
+        "console_errors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        ],
+        "exceptions": []
+      },
+      "checks": [
+        {
+          "label": "문서 상태 404",
+          "pass": true
+        }
+      ],
+      "result": "기대와 같음"
+    },
+    {
+      "id": "U7",
+      "title": "문서 200이지만 필요한 파일 404(부분 로딩 실패)",
+      "observed": {
+        "load_event": true,
+        "ms": 20,
+        "responses": [
+          {
+            "url": "/broken-asset",
+            "status": 200,
+            "type": "Document"
+          },
+          {
+            "url": "/assets/missing.png",
+            "status": 404,
+            "type": "Image"
+          },
+          {
+            "url": "/assets/missing.js",
+            "status": 404,
+            "type": "Script"
+          }
+        ],
+        "failures": [
+          {
+            "url": "/assets/missing.js",
+            "error": "net::ERR_ABORTED",
+            "canceled": true
+          }
+        ],
+        "console_errors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found)",
+          "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        ],
+        "exceptions": []
+      },
+      "checks": [
+        {
+          "label": "문서 상태 200",
+          "pass": true
+        },
+        {
+          "label": "하위 파일 404 관측",
+          "pass": true
+        }
+      ],
+      "result": "기대와 같음"
+    },
+    {
+      "id": "U8",
+      "title": "느린 페이지 → 3000ms 안에 load 없음(시간 초과)",
+      "observed": {
+        "load_event": false,
+        "ms": 3001,
+        "responses": [
+          {
+            "url": "/slow?ms=8000",
+            "status": 200,
+            "type": "Document"
+          }
+        ],
+        "failures": [],
+        "console_errors": [],
+        "exceptions": []
+      },
+      "checks": [
+        {
+          "label": "제한 시간 안에 load 이벤트 없음",
+          "pass": true
+        }
+      ],
+      "result": "기대와 같음"
+    },
+    {
+      "id": "U9",
+      "title": "닫힌 포트 → 연결 실패(접근 불가)",
+      "observed": {
+        "nav_error": "net::ERR_CONNECTION_REFUSED",
+        "ms": 32,
+        "responses": [],
+        "failures": [
+          {
+            "url": "http://127.0.0.1:5399/",
+            "error": "net::ERR_CONNECTION_REFUSED",
+            "canceled": false
+          }
+        ],
+        "console_errors": [],
+        "exceptions": []
+      },
+      "checks": [
+        {
+          "label": "연결 거부 오류",
+          "pass": true
+        }
+      ],
+      "result": "기대와 같음"
+    }
+  ]
+}
