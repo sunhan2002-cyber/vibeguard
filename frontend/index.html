@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VibeGuard · 코드 검사 (W01-FE-01)</title>
+</head>
+<body>
+  <a class="skip" href="#code">입력칸으로 건너뛰기</a>
+  <header>
+    <h1>VibeGuard</h1>
+    <p class="muted">코드를 붙여넣고 검사 결과를 확인하세요. <strong>1주차 최소 화면</strong>이며 백엔드는 아직 연결되지 않았어요.</p>
+  </header>
+  <main>
+    <form id="scan-form" novalidate>
+      <fieldset>
+        <legend>결과를 가져올 방식</legend>
+        <label><input type="radio" name="mode" value="sample" checked> 예시 응답 (실제 검사 아님)</label>
+        <label><input type="radio" name="mode" value="api"> 실제 API</label>
+      </fieldset>
+      <div id="mode-note" class="note" aria-live="polite"></div>
+
+      <div class="field" id="scenario-field">
+        <label for="scenario">보여 줄 예시 상태</label>
+        <select id="scenario"></select>
+      </div>
+      <div class="field" id="api-field" hidden>
+        <label for="api-url">API 주소</label>
+        <input id="api-url" type="url" inputmode="url" placeholder="예: http://127.0.0.1:8000" autocomplete="off">
+      </div>
+
+      <div class="field">
+        <label for="code">검사할 코드</label>
+        <textarea id="code" rows="12" spellcheck="false" autocomplete="off" aria-describedby="code-hint code-help" placeholder="코드를 붙여넣으세요. 파일 종류는 가리지 않아요."></textarea>
+        <p id="code-help" class="muted small">비밀번호·키·실제 고객 정보가 든 코드는 붙여넣지 마세요. 합성 예제를 쓰세요.</p>
+        <p id="code-hint" class="error" role="alert" hidden></p>
+      </div>
+      <button id="submit" type="submit">검사하기</button>
+    </form>
+
+    <section id="result" aria-live="polite" aria-label="검사 결과"></section>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
