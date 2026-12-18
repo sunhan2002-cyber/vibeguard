@@ -1,0 +1,201 @@
+import './style.css';
+import { apiAdapter, sampleAdapter, ScanFailure, SAMPLE_SCENARIOS } from './adapters.js';
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') n.className = v;
+    else if (v !== null && v !== undefined) n.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k !== null && k !== undefined) n.append(k);
+  return n;
+};
+
+const SEVERITY = { critical: '심각', high: '높음', medium: '보통', low: '낮음' };
+const SKIP_REASON = {
+  format_not_detected: '입력 형식을 알아보지 못해 적용하지 않았어요',
+  sample_not_implemented: '예시 데이터 — 구현되지 않은 규칙',
+};
+const ERROR_TEXT = {
+  engine_timeout: '검사가 너무 오래 걸려 중단됐어요.',
+};
+
+const form = $('scan-form');
+const codeEl = $('code');
+const modeEls = form.elements.mode;
+const apiUrlEl = $('api-url');
+const scenarioEl = $('scenario');
+const submitEl = $('submit');
+const hintEl = $('code-hint');
+const resultEl = $('result');
+const notesEl = $('mode-note');
+
+for (const [key, s] of Object.entries(SAMPLE_SCENARIOS)) {
+  scenarioEl.append(el('option', { value: key }, s.label));
+}
+
+let running = false;
+let currentCtl = null;
+const mode = () => modeEls.value;
+
+function syncMode() {
+  const sample = mode() === 'sample';
+  $('api-field').hidden = sample;
+  $('scenario-field').hidden = !sample;
+  notesEl.replaceChildren(
+    sample
+      ? el('p', {}, '예시 응답 모드: 입력한 코드는 읽지도, 어디로 보내지도 않아요. 고른 예시 상태를 보여 주기만 하며 실제 검사 결과가 아니에요.')
+      : el('p', {}, '실제 API 모드: 검사를 위해 입력한 코드를 위 주소의 서버로 전송합니다. 이 화면은 코드를 브라우저 저장소에 남기지 않아요. (서버가 원본을 저장하지 않는 정책은 D3로 확정됐지만, 실제 서버 구현은 아직 확인되지 않았어요.)')
+  );
+}
+modeEls.forEach((r) => r.addEventListener('change', syncMode));
+syncMode();
+
+function setHint(msg) {
+  if (msg) {
+    hintEl.textContent = msg;
+    hintEl.hidden = false;
+    codeEl.setAttribute('aria-invalid', 'true');
+  } else {
+    hintEl.textContent = '';
+    hintEl.hidden = true;
+    codeEl.removeAttribute('aria-invalid');
+  }
+}
+codeEl.addEventListener('input', () => setHint(''));
+
+function showResult(...nodes) {
+  resultEl.replaceChildren(...nodes.filter(Boolean));
+  const h = resultEl.querySelector('h2');
+  if (h) {
+    h.tabIndex = -1;
+    h.focus({ preventScroll: false });
+  }
+}
+
+function sampleBanner() {
+  return mode() === 'sample'
+    ? el('p', { class: 'banner' }, '예시 응답입니다. 실제 검사 결과가 아니에요.')
+    : null;
+}
+
+function locationText(loc) {
+  if (!loc || loc.lineStart === null) return '위치 알 수 없음';
+  const file = loc.filePath ? `${loc.filePath} · ` : '';
+  return loc.lineEnd !== loc.lineStart ? `${file}${loc.lineStart}–${loc.lineEnd}번째 줄` : `${file}${loc.lineStart}번째 줄`;
+}
+
+function scopeSection(run) {
+  const executed = run.executedRules.length
+    ? el('ul', { class: 'chips' }, run.executedRules.map((r) => el('li', {}, r.ruleId || '(ID 없음)')))
+    : el('p', { class: 'muted' }, '실행한 규칙이 없어요.');
+  const skipped = run.skippedRules.length
+    ? el('ul', { class: 'plain' }, run.skippedRules.map((r) =>
+        el('li', {}, el('b', {}, r.ruleId || '(ID 없음)'), ` — ${(r.reason && SKIP_REASON[r.reason]) || (r.reason ? `이유 코드: ${r.reason}` : '이유 정보 없음')}`)))
+    : el('p', { class: 'muted' }, '서버가 알려 준 미적용 규칙이 없어요.');
+  return el('section', { 'aria-labelledby': 'scope-h' },
+    el('h3', { id: 'scope-h' }, '검사 범위'),
+    el('p', { class: 'muted' }, `규칙 버전: ${run.rulesetVersion || '알 수 없음'}`),
+    el('h4', {}, `실행한 규칙 ${run.executedRules.length}개`), executed,
+    el('h4', {}, `적용하지 못한 영역 ${run.skippedRules.length}개`), skipped);
+}
+
+const footnote = () =>
+  el('p', { class: 'muted small' }, 'VibeGuard 점검 결과예요. 위 검사 범위 안에서만 확인했고, 안전을 보증하지 않아요. 점수는 산식이 정해진 뒤에 표시해요.');
+
+function renderRun(run) {
+  if (run.status === 'running') {
+    return showResult(el('h2', {}, '검사가 진행 중이에요'), el('p', {}, '서버가 아직 끝나지 않았다고 응답했어요. 결과를 다시 받아오는 방식은 아직 정해지지 않았어요.'), el('p', { class: 'muted small' }, `실행 ID: ${run.runId || '없음'}`));
+  }
+  if (run.status === 'failed') {
+    return renderError({ title: '검사하지 못했어요', body: ERROR_TEXT[run.errorCode] || '검사 중 서버에서 문제가 생겼어요.', code: run.errorCode, runId: run.runId });
+  }
+  if (run.status === 'not_applicable') {
+    return showResult(sampleBanner(),
+      el('h2', {}, '검사하지 못했어요 (적용된 규칙 0개)'),
+      el('p', {}, '이 입력에 적용할 수 있는 검사 규칙이 없었어요. 문제가 없다는 뜻이 아니에요.'),
+      scopeSection(run), footnote());
+  }
+  if (run.findings.length === 0) {
+    return showResult(sampleBanner(),
+      el('h2', {}, '문제 없음'),
+      el('p', {}, `아래 ${run.executedRules.length}개 규칙으로 확인했을 때 발견된 문제가 없어요. 적용하지 못한 영역은 확인하지 못했어요.`),
+      scopeSection(run), footnote());
+  }
+  const items = run.findings.map((f) =>
+    el('li', { class: `finding sev-${f.severity || 'unknown'}` },
+      el('div', { class: 'row' },
+        el('span', { class: 'badge' }, SEVERITY[f.severity] || '심각도 정보 없음'),
+        el('strong', {}, f.ruleId), el('span', { class: 'muted' }, locationText(f.location))),
+      el('p', {}, f.explanation || '쉬운 설명이 응답에 없어요. 규칙 ID로 확인해야 해요.'),
+      f.action ? el('p', {}, el('b', {}, '고치는 법: '), f.action) : null,
+      f.excerpt ? el('pre', { 'aria-label': '민감정보를 가린 코드 조각' }, f.excerpt) : null,
+      el('p', { class: 'muted small' }, `문제 ID: ${f.findingId}`)));
+  showResult(sampleBanner(),
+    el('h2', {}, `문제 ${run.findings.length}개 발견`),
+    el('p', { class: 'muted small' }, `실행 ID: ${run.runId || '없음'}`),
+    el('ol', { class: 'findings' }, items),
+    scopeSection(run), footnote());
+}
+
+function renderError({ title, body, code, runId, retry = true }) {
+  const retryBtn = retry ? el('button', { type: 'button', class: 'secondary', id: 'retry' }, '다시 시도') : null;
+  showResult(el('h2', {}, title), el('p', { role: 'alert' }, body),
+    code ? el('p', { class: 'muted small' }, `오류 코드: ${code}`) : null,
+    runId ? el('p', { class: 'muted small' }, `실행 ID: ${runId}`) : null,
+    retryBtn);
+  if (retryBtn) retryBtn.addEventListener('click', () => form.requestSubmit());
+}
+
+function failureView(e) {
+  if (!(e instanceof ScanFailure)) throw e;
+  const d = e.detail || {};
+  switch (e.kind) {
+    case 'no_endpoint':
+      return renderError({ title: '검사 API 주소가 없어요', body: '실제 API 모드에서는 서버 주소가 필요해요. 백엔드 API는 아직 이 화면과 연결되지 않았어요.', retry: false });
+    case 'network':
+      return renderError({ title: '서버에 연결하지 못했어요', body: '주소가 맞는지, 서버가 켜져 있는지 확인한 뒤 다시 시도해 주세요.' });
+    case 'timeout':
+      return renderError({ title: '응답이 너무 늦어요', body: '15초 안에 서버 응답이 오지 않았어요. 다시 시도해 주세요.' });
+    case 'http':
+      return renderError({ title: '서버가 요청을 받아들이지 않았어요', body: `HTTP ${d.status}${d.errorCode ? ` · ${ERROR_TEXT[d.errorCode] || ''}` : ''}`, code: d.errorCode });
+    case 'contract':
+      return renderError({ title: '서버 응답을 이해하지 못했어요', body: `화면이 가정한 응답 형식과 달라요. (${d.reason}) 문제 없음으로 표시하지 않았어요.` });
+    default:
+      throw e;
+  }
+}
+
+form.addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  if (running) return; // 중복 전송 방지
+  // FE-4: 빈 입력·공백만 → 요청을 보내지 않고 안내
+  if (codeEl.value.trim() === '') {
+    resultEl.replaceChildren();
+    setHint('검사할 코드를 먼저 붙여넣어 주세요. 비어 있거나 공백만 있으면 검사를 시작하지 않아요.');
+    codeEl.focus();
+    return;
+  }
+  setHint('');
+  running = true;
+  submitEl.disabled = true;
+  submitEl.textContent = '검사 중…';
+  form.setAttribute('aria-busy', 'true');
+  showResult(el('h2', {}, '검사 중이에요'), el('p', {}, mode() === 'sample' ? '예시 응답을 불러오는 중이에요.' : '서버 응답을 기다리는 중이에요.'));
+  currentCtl = new AbortController();
+  try {
+    const run = mode() === 'sample'
+      ? await sampleAdapter({ scenario: scenarioEl.value })
+      : await apiAdapter({ baseUrl: apiUrlEl.value.trim(), code: codeEl.value, signal: currentCtl.signal });
+    renderRun(run);
+  } catch (e) {
+    failureView(e);
+  } finally {
+    running = false;
+    currentCtl = null;
+    submitEl.disabled = false;
+    submitEl.textContent = '검사하기';
+    form.removeAttribute('aria-busy');
+  }
+});
