@@ -16,7 +16,22 @@ import sqlite3
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from fingerprint import fingerprint  # noqa: E402
+
 FAILS = []
+
+# 시험 전용 키. 실제 서버 키가 아니며 제품에 쓰지 않는다.
+TEST_KEY = b"vg-w01-test-key-not-for-production"
+TEST_KEY_ID = "t1"
+FINGERPRINT_VECTORS = [
+    ("벡터 1: <img src=\"x.png\">", '<img src="x.png">',
+     "hmac-sha256:t1:ec0ffa77ed66c542cc010990fb5b9e683e4139d1e048d678a611a3e1c02426d9"),
+    ("벡터 2: BOM + CRLF + CR 입력은 정규화됨", "\ufeffa\r\nb\rc",
+     "hmac-sha256:t1:370c4294a90e3be38216ae318ca163fad7bbf363a40bfa970083782362ed0f69"),
+    ("벡터 3: 정규화된 a\\nb\\nc는 벡터 2와 같음", "a\nb\nc",
+     "hmac-sha256:t1:370c4294a90e3be38216ae318ca163fad7bbf363a40bfa970083782362ed0f69"),
+]
 
 
 def check(label, ok, detail=""):
@@ -161,16 +176,54 @@ def main():
     expect_reject(con, "자기 자신을 이전 실행으로 지정", base + "('neg_5','completed',NULL,NULL,NULL,'neg_5','t','t')")
     expect_reject(con, "없는 이전 실행을 가리킴", base + "('neg_6','completed',NULL,NULL,NULL,'run_missing','t','t')")
     expect_reject(con, "진행 중인데 종료 시각 있음", base + "('neg_7','running',NULL,NULL,NULL,NULL,'t','t')")
-    expect_reject(con, "없는 실행에 발견 추가",
-                  "INSERT INTO finding VALUES ('neg_f1','run_missing','SEC01','high',NULL,1,1)")
-    expect_reject(con, "정의되지 않은 심각도",
-                  "INSERT INTO finding VALUES ('neg_f2','run_w01_ex_01','SEC01','urgent',NULL,1,1)")
-    expect_reject(con, "줄 범위 역전",
-                  "INSERT INTO finding VALUES ('neg_f3','run_w01_ex_01','SEC01','high',NULL,9,3)")
+    expect_reject(con, "일반 SHA-256 등 HMAC 형식이 아닌 지문(Q-DB2 B)",
+                  "INSERT INTO scan_run (scan_run_id, status, input_fingerprint, requested_at, finished_at) "
+                  "VALUES ('neg_8','completed','sha256:" + "0" * 64 + "','t','t')")
+    fnd = "INSERT INTO finding (finding_id, scan_run_id, rule_id, severity, file_path, line_start, line_end, column_start) VALUES "
+    expect_reject(con, "없는 실행에 발견 추가", fnd + "('neg_f1','run_missing','SEC01','high',NULL,1,1,NULL)")
+    expect_reject(con, "정의되지 않은 심각도", fnd + "('neg_f2','run_w01_ex_01','SEC01','urgent',NULL,1,1,NULL)")
+    expect_reject(con, "줄 범위 역전", fnd + "('neg_f3','run_w01_ex_01','SEC01','high',NULL,9,3,NULL)")
+    expect_reject(con, "줄 없이 열만 있음", fnd + "('neg_f4','run_w01_ex_01','SEC01','high',NULL,NULL,NULL,3)")
     expect_reject(con, "건너뛰었는데 이유 없음",
-                  "INSERT INTO scan_run_rule VALUES ('run_w01_ex_01','U01','skipped',NULL)")
+                  "INSERT INTO scan_run_rule (scan_run_id, rule_id, outcome, skip_reason) "
+                  "VALUES ('run_w01_ex_01','U01','skipped',NULL)")
+    cmp = ("INSERT INTO finding_comparison (comparison_id, scan_run_id, previous_scan_run_id, "
+           "previous_finding_id, finding_id, outcome) VALUES ")
     expect_reject(con, "해결(resolved)인데 현재 발견을 가리킴",
-                  "INSERT INTO finding_comparison VALUES ('neg_c1','run_w01_ex_02','fnd_w01_ex_01_a','fnd_w01_ex_02_a','resolved')")
+                  cmp + "('neg_c1','run_w01_ex_02','run_w01_ex_01','fnd_w01_ex_01_a','fnd_w01_ex_02_a','resolved')")
+
+    print("\n[DB-2 보완] 비교 행이 다른 실행의 발견을 가리키면 거부되는지 (2026-12-18 검수 요청)")
+    expect_reject(con, "검수 재현: 이전·현재 발견 ID를 뒤바꿈",
+                  cmp + "('neg_c2','run_w01_ex_02','run_w01_ex_01','fnd_w01_ex_02_a','fnd_w01_ex_01_a','remained')")
+    expect_reject(con, "이전 발견이 이전 실행이 아닌 다른 재검사(run_03)에 속함",
+                  cmp + "('neg_c3','run_w01_ex_02','run_w01_ex_01','fnd_w01_ex_03_a',NULL,'resolved')")
+    expect_reject(con, "현재 발견이 현재 실행이 아닌 이전 실행에 속함",
+                  cmp + "('neg_c4','run_w01_ex_02','run_w01_ex_01',NULL,'fnd_w01_ex_01_b','new')")
+    expect_reject(con, "현재 발견이 다른 재검사(run_03)에 속함",
+                  cmp + "('neg_c5','run_w01_ex_02','run_w01_ex_01',NULL,'fnd_w01_ex_03_a','new')")
+    expect_reject(con, "비교 행의 이전 실행이 재검사의 previous_scan_run_id와 다름",
+                  cmp + "('neg_c6','run_w01_ex_02','run_w01_ex_03','fnd_w01_ex_03_a',NULL,'resolved')")
+    expect_reject(con, "이전 실행이 없는 첫 검사(run_04)에 비교 행 추가",
+                  cmp + "('neg_c7','run_w01_ex_04','run_w01_ex_01','fnd_w01_ex_01_a',NULL,'resolved')")
+    expect_reject(con, "같은 이전 발견을 한 재검사에서 두 번 짝지음",
+                  cmp + "('neg_c8','run_w01_ex_02','run_w01_ex_01','fnd_w01_ex_01_a',NULL,'resolved')")
+    expect_reject(con, "같은 현재 발견을 한 재검사에서 두 번 짝지음",
+                  cmp + "('neg_c9','run_w01_ex_02','run_w01_ex_01',NULL,'fnd_w01_ex_02_b','new')")
+    con.execute("SAVEPOINT pos")
+    con.execute(fnd + "('fnd_pos_1','run_w01_ex_02','U01','medium',NULL,20,20,5)")
+    con.execute(cmp + "('cmp_pos_1','run_w01_ex_02','run_w01_ex_01',NULL,'fnd_pos_1','new')")
+    check("올바른 실행의 발견을 가리키는 비교 행은 저장됨", True)
+    con.execute("ROLLBACK TO pos")
+    con.execute("RELEASE pos")
+
+    print("\n[지문] HMAC-SHA256 지문 계약안의 시험 벡터 (data-contract.md 10절)")
+    for label, code, want in FINGERPRINT_VECTORS:
+        got = fingerprint(TEST_KEY, TEST_KEY_ID, code)
+        check(label, got == want, got)
+    same = fingerprint(TEST_KEY, TEST_KEY_ID, "a\r\nb") == fingerprint(TEST_KEY, TEST_KEY_ID, "a\nb")
+    check("줄바꿈만 다른 입력(CRLF/LF)은 같은 지문", same)
+    other = fingerprint(b"another-test-key", TEST_KEY_ID, "a\nb") != fingerprint(TEST_KEY, TEST_KEY_ID, "a\nb")
+    check("키가 다르면 같은 입력도 다른 지문", other)
 
     print("\n[삭제] 삭제 연쇄(D6 대비): 실행 하나를 지우면 하위 기록도 함께 지워짐")
     con.execute("SAVEPOINT del")

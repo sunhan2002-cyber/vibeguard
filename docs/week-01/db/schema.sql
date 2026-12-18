@@ -29,7 +29,7 @@ CREATE TABLE scan_run (
     input_ext             VARCHAR(20),                         -- 사용자가 준 확장자. 거부 기준이 아님(D2)
     input_size_bytes      INTEGER,
     input_line_count      INTEGER,
-    input_fingerprint     VARCHAR(80),                         -- 같은 입력 판별용 지문. 저장 여부는 질문 Q-DB2
+    input_fingerprint     VARCHAR(100),                        -- 같은 입력 판별용 HMAC-SHA256 지문(Q-DB2 B 확정). 형식은 data-contract.md 10절
     engine_version        VARCHAR(30),
     ruleset_version       VARCHAR(30),
     score_total           INTEGER,                             -- D4 산식 확정 전에는 비워 둔다
@@ -42,7 +42,10 @@ CREATE TABLE scan_run (
     CONSTRAINT ck_run_prev   CHECK (previous_scan_run_id IS NULL OR previous_scan_run_id <> scan_run_id),
     CONSTRAINT ck_run_score  CHECK (score_total IS NULL OR score_formula_version IS NOT NULL),
     CONSTRAINT ck_run_size   CHECK (input_size_bytes IS NULL OR input_size_bytes >= 0),
-    CONSTRAINT ck_run_lines  CHECK (input_line_count IS NULL OR input_line_count >= 0)
+    CONSTRAINT ck_run_lines  CHECK (input_line_count IS NULL OR input_line_count >= 0),
+    CONSTRAINT ck_run_fp     CHECK (input_fingerprint IS NULL OR input_fingerprint LIKE 'hmac-sha256:%'),
+    -- finding_comparison이 (재검사 실행, 그 이전 실행) 짝을 외래 키로 확인하기 위한 키
+    CONSTRAINT uq_run_prev   UNIQUE (scan_run_id, previous_scan_run_id)
 );
 
 CREATE INDEX ix_scan_run_target   ON scan_run (target_id, requested_at);
@@ -53,7 +56,7 @@ CREATE TABLE scan_run_rule (
     scan_run_id   VARCHAR(64)  NOT NULL REFERENCES scan_run(scan_run_id) ON DELETE CASCADE,
     rule_id       VARCHAR(30)  NOT NULL,
     outcome       VARCHAR(20)  NOT NULL,
-    skip_reason   VARCHAR(50),                              -- outcome이 skipped일 때만
+    skip_reason   VARCHAR(200),                             -- outcome이 skipped일 때만. 백엔드가 준 이유
     PRIMARY KEY (scan_run_id, rule_id),
     CONSTRAINT ck_rule_outcome CHECK (outcome IN ('executed', 'skipped', 'error')),
     CONSTRAINT ck_rule_reason  CHECK ((outcome = 'skipped') = (skip_reason IS NOT NULL))
@@ -68,28 +71,49 @@ CREATE TABLE finding (
     file_path     VARCHAR(300),                             -- 다중 파일 입력 대비. 단일 입력이면 비움
     line_start    INTEGER,                                  -- 위치를 알 수 없으면 비움
     line_end      INTEGER,
+    column_start  INTEGER,                                  -- 백엔드 location.column. 모르면 비움
     CONSTRAINT ck_finding_sev   CHECK (severity IN ('critical', 'high', 'medium', 'low')),
     CONSTRAINT ck_finding_line  CHECK (line_start IS NULL OR line_start >= 1),
-    CONSTRAINT ck_finding_range CHECK (line_end IS NULL OR (line_start IS NOT NULL AND line_end >= line_start))
+    CONSTRAINT ck_finding_range CHECK (line_end IS NULL OR (line_start IS NOT NULL AND line_end >= line_start)),
+    CONSTRAINT ck_finding_col   CHECK (column_start IS NULL OR (line_start IS NOT NULL AND column_start >= 1)),
+    -- finding_comparison이 (발견, 그 발견이 속한 실행) 짝을 외래 키로 확인하기 위한 키
+    CONSTRAINT uq_finding_run   UNIQUE (finding_id, scan_run_id)
 );
 
 CREATE INDEX ix_finding_run ON finding (scan_run_id);
 
 -- 재검사 비교: 재검사 실행에서 이전 실행의 발견 항목과 짝을 지은 결과.
 -- resolved = 이전에만 있음, remained = 양쪽에 있음, new = 재검사에만 있음.
--- 목업의 '사라짐'(버튼·입력칸 소실)은 QA 질문 Q2가 정해질 때까지 넣지 않는다.
+-- '사라짐'(버튼·입력칸 소실)은 QA Q2 A 결정대로 요청 처리 중에만 비교하며, 요소 목록은 저장하지 않는다.
+--
+-- DB-2 보완(2026-12-19): 비교 행이 엉뚱한 실행의 발견을 가리키지 못하게 복합 외래 키로 막는다.
+--   fk_cmp_run_prev : (scan_run_id, previous_scan_run_id)가 scan_run에 실제로 있는 짝이어야 한다.
+--                     즉 previous_scan_run_id는 이 재검사 실행이 가리키는 이전 실행이어야 한다.
+--   fk_cmp_prev_fnd : previous_finding_id는 previous_scan_run_id 실행에 속한 발견이어야 한다.
+--   fk_cmp_cur_fnd  : finding_id는 현재 scan_run_id 실행에 속한 발견이어야 한다.
+--   발견 ID가 빈 값인 쪽(resolved의 finding_id, new의 previous_finding_id)은 외래 키 검사를 건너뛴다.
+--   uq_cmp_prev, uq_cmp_cur: 한 재검사에서 같은 발견을 두 번 짝짓지 못한다.
 CREATE TABLE finding_comparison (
     comparison_id        VARCHAR(64)  NOT NULL PRIMARY KEY,
-    scan_run_id          VARCHAR(64)  NOT NULL REFERENCES scan_run(scan_run_id) ON DELETE CASCADE,
-    previous_finding_id  VARCHAR(64)  REFERENCES finding(finding_id) ON DELETE CASCADE,
-    finding_id           VARCHAR(64)  REFERENCES finding(finding_id) ON DELETE CASCADE,
+    scan_run_id          VARCHAR(64)  NOT NULL,
+    previous_scan_run_id VARCHAR(64)  NOT NULL,
+    previous_finding_id  VARCHAR(64),
+    finding_id           VARCHAR(64),
     outcome              VARCHAR(10)  NOT NULL,
     CONSTRAINT ck_cmp_outcome CHECK (outcome IN ('resolved', 'remained', 'new')),
     CONSTRAINT ck_cmp_shape CHECK (
         (outcome = 'resolved' AND previous_finding_id IS NOT NULL AND finding_id IS NULL) OR
         (outcome = 'remained' AND previous_finding_id IS NOT NULL AND finding_id IS NOT NULL) OR
         (outcome = 'new'      AND previous_finding_id IS NULL     AND finding_id IS NOT NULL)
-    )
+    ),
+    CONSTRAINT fk_cmp_run_prev FOREIGN KEY (scan_run_id, previous_scan_run_id)
+        REFERENCES scan_run (scan_run_id, previous_scan_run_id) ON DELETE CASCADE,
+    CONSTRAINT fk_cmp_prev_fnd FOREIGN KEY (previous_finding_id, previous_scan_run_id)
+        REFERENCES finding (finding_id, scan_run_id) ON DELETE CASCADE,
+    CONSTRAINT fk_cmp_cur_fnd  FOREIGN KEY (finding_id, scan_run_id)
+        REFERENCES finding (finding_id, scan_run_id) ON DELETE CASCADE,
+    CONSTRAINT uq_cmp_prev UNIQUE (scan_run_id, previous_finding_id),
+    CONSTRAINT uq_cmp_cur  UNIQUE (scan_run_id, finding_id)
 );
 
 CREATE INDEX ix_cmp_run ON finding_comparison (scan_run_id);
