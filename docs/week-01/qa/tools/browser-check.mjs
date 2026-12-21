@@ -4,7 +4,7 @@
 // 실제 마우스 클릭 이벤트로 버튼을 누른 뒤 브라우저가 관측한 것만 기록한다:
 //   문서 상태 코드, 하위 요청 상태, 요청 실패, 콘솔 오류, 잡히지 않은 스크립트 예외, 화면 안내 문구, 스크린샷.
 // 이 도구는 QA 실험이며 제품의 URL 검사 기술 선택(예: Playwright)을 확정하지 않는다.
-// D7(URL 검사 허용 대상) 전이므로 127.0.0.1 / localhost 만 연다.
+// QA Q4 A(D7): 합성 대상·소유 확인 URL만 검사. 소유 확인 방법이 결정 대기이고 이 도구엔 그 기능이 없으므로 127.0.0.1 / localhost 만 연다.
 //
 // 사용: node docs/week-01/qa/tools/browser-check.mjs [--base http://127.0.0.1:5300]
 //          [--closed-port 5399] [--timeout 3000] [--out docs/week-01/qa/evidence]
@@ -26,7 +26,7 @@ const outDir = path.resolve(arg('--out', 'docs/week-01/qa/evidence'));
 const debugPort = 9333;
 
 if (!['127.0.0.1', 'localhost'].includes(new URL(base).hostname)) {
-  console.error('D7(URL 검사 허용 대상)이 정해지기 전에는 로컬 합성 대상만 연다.');
+  console.error('QA Q4 A(D7): 소유 확인 URL만 검사할 수 있으나 이 도구에는 소유 확인 기능이 없어 로컬 합성 대상만 연다.');
   process.exit(2);
 }
 if (typeof WebSocket === 'undefined') {

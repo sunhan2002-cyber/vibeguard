@@ -2,7 +2,7 @@
 //
 // 합성 대상 서버의 각 경로에 요청을 보내 상태 코드·소요 시간·연결 실패·시간 초과를 기록한다.
 // 브라우저 화면·클릭·스크립트 오류는 보지 않는다 (그건 browser-check.mjs 담당).
-// URL 검사 허용 대상(D7)이 정해지지 않았으므로 127.0.0.1 / localhost 만 검사한다.
+// QA Q4 A(D7): 합성 대상·소유 확인 URL만 검사. 소유 확인 방법이 결정 대기이고 이 도구엔 그 기능이 없으므로 127.0.0.1 / localhost 만 검사한다.
 //
 // 사용: node docs/week-01/qa/tools/url-probe.mjs [--base http://127.0.0.1:5300] [--closed-port 5399]
 //                                                [--timeout 3000] [--json 결과.json]
@@ -20,7 +20,7 @@ const jsonOut = arg('--json', null);
 
 const isLocal = (u) => ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(u).hostname);
 if (!isLocal(base)) {
-  console.error('D7(URL 검사 허용 대상)이 정해지기 전에는 로컬 합성 대상만 검사한다.');
+  console.error('QA Q4 A(D7): 소유 확인 URL만 검사할 수 있으나 이 도구에는 소유 확인 기능이 없어 로컬 합성 대상만 검사한다.');
   process.exit(2);
 }
 
