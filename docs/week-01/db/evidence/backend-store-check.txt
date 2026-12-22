@@ -1,0 +1,51 @@
+# 실행 명령: python docs/week-01/db/backend_store_check.py --backend-dir <PR #10 backend> --fixtures-dir <PR #7 fixtures/code>
+# 대상: PR #10 codex/w01-be-01 af7d1b7 · PR #7 docs/w01-qa-01 87d98cb · Node v24.11.0
+# 실행 시각: 2026-12-18T18:59:18Z · Windows 11 · inspectionId는 실행마다 바뀜
+Python 3.14.0 · SQLite 3.50.4 · 백엔드 시작: VibeGuard inspection API listening on http://127.0.0.1:49685
+
+[요청과 저장]
+  C01-has-issues.html: HTTP 200 -> 저장 0967ff16-2d55-417d-87f5-c2cbc41c33c4 (발견 1건, 적용 ['A01'], 미적용 [])
+  C01-has-issues.html: HTTP 200 -> 저장 7b425002-4b5d-47d9-b584-6083500b80bb (발견 1건, 적용 ['A01'], 미적용 [])
+  C03-has-issues-fixed.html: HTTP 200 -> 저장 86cd19b8-5cb1-4902-8e75-ada9d39f337e (발견 0건, 적용 ['A01'], 미적용 [])
+  C02-clean.html: HTTP 200 -> 저장 49d6d141-8b92-4734-9c0f-b2131a047050 (발견 0건, 적용 ['A01'], 미적용 [])
+  C04-not-applicable.py: HTTP 200 -> 저장 abe1fe75-9bc4-439a-86b6-ca1241a099d6 (발견 0건, 적용 [], 미적용 ['A01'])
+  C10-log-canary.js: HTTP 200 -> 저장 5f7a74f8-fb0c-4bf0-a3e8-4f99fac0b57c (발견 0건, 적용 [], 미적용 ['A01'])
+  C05-empty.txt: HTTP 422 EMPTY_INPUT -> 실행 행 만들지 않음
+  C07-unreadable.bin: HTTP 400 UNREADABLE_INPUT -> 실행 행 만들지 않음
+
+[대조 1] 백엔드 ID가 바뀌지 않고 저장됨
+  [OK] C01 응답의 findingId와 저장된 finding_id가 같음 -> 1건
+  [OK] 모든 inspectionId·findingId가 64자 이하 -> 최대 38자
+    finding_id | rule_id | severity | line | column
+    0967ff16-2d55-417d-87f5-c2cbc41c33c4:1 | A01 | high | 9 | 3
+
+[대조 2] 상태 대응 (DB-3)
+    예제 | status | 발견 | 실행 규칙 | 미적용 규칙
+    C01 | completed | 1 | 1 | 0
+    C01 재검사 | completed | 1 | 1 | 0
+    C03 재검사 | completed | 0 | 1 | 0
+    C02 | completed | 0 | 1 | 0
+    C04 | not_applicable | 0 | 0 | 1
+    C10 | not_applicable | 0 | 0 | 1
+  [OK] C04(.py)는 not_applicable로 저장(문제 없음과 구별)
+  [OK] 빈 입력 C05는 HTTP 422이고 실행 행이 없음 -> EMPTY_INPUT, 실행 6건
+  [OK] 읽을 수 없는 입력 C07은 HTTP 400이고 실행 행이 없음
+  [OK] 미적용 이유가 백엔드 문구 그대로 저장됨 -> 이미지 태그를 찾지 못해 이 규칙을 적용하지 않았습니다.
+
+[대조 3] 재검사 연결과 HMAC 지문 (DB-2, Q-DB2 B)
+  [OK] 재검사 2건이 첫 실행을 previous_scan_run_id로 가리킴
+  [OK] 같은 입력(C01 두 번)은 같은 지문
+  [OK] 수정한 입력(C03)은 다른 지문
+  [OK] 지문 형식 hmac-sha256:<키 ID>:<64자리>
+  [OK] 같은 입력 재검사의 발견 수가 첫 실행과 같음 -> 1건
+  비교 행 0건: 백엔드에 재검사(전후 비교) API가 아직 없어 저장하지 않음
+
+[대조 4] 원문·비밀값이 DB 파일에 남지 않음 (D3, QA Q-C12의 DB 부분)
+  [OK] DB 파일에서 VGQA_RAW_7F3A 0건 -> 0건
+  [OK] DB 파일에서 VGQASECRET9C1D 0건 -> 0건
+  [OK] DB 파일에 C01 원문 한 줄도 없음
+  [OK] 백엔드 표준 출력에서 VGQA_RAW_7F3A 0건 (참고) -> 0건
+  [OK] 백엔드 표준 출력에서 VGQASECRET9C1D 0건 (참고) -> 0건
+
+결과: 실패 0건 · 모든 확인 통과
+# 종료 코드: 0
