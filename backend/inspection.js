@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-export const MAX_BYTES = 300_000;
+export const MAX_BYTES = 2_500_000;
 export const RULE_ID = 'A01';
 
 export function inspect(code, scan = scanImages) {

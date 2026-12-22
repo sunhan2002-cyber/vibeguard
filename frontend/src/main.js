@@ -24,7 +24,7 @@ const ERROR_TEXT = {
   OPENAI_RATE_LIMITED: 'OpenAI 사용 한도에 도달했어요. 잠시 후 다시 시도해 주세요.',
   OPENAI_UNAVAILABLE: 'OpenAI에 연결하지 못했어요. 다시 시도해 주세요.',
   OPENAI_BAD_RESPONSE: 'AI 응답을 결과로 읽을 수 없어요. 다시 시도해 주세요.',
-  AI_INPUT_TOO_LARGE: 'AI 검사 입력은 UTF-8 기준 40KB 이하여야 해요.',
+  AI_INPUT_TOO_LARGE: '현재 시연에서는 AI 검사 입력을 1MB까지 받을 수 있어요.',
   AI_PLAIN_LANGUAGE_FAILED: '검사 설명이 너무 어려운 말로 작성돼 다시 시도했지만 고치지 못했어요. 잠시 후 다시 검사해 주세요.',
 };
 
@@ -59,7 +59,7 @@ function syncMode() {
     sample
       ? el('p', {}, '예시 응답 모드: 입력한 코드는 읽지도, 어디로 보내지도 않아요. 고른 예시 상태를 보여 주기만 하며 실제 검사 결과가 아니에요.')
       : el('p', {}, mode() === 'ai'
-        ? 'OpenAI 검사: 입력한 코드가 로컬 서버를 거쳐 OpenAI로 전송됩니다. A01 규칙 결과와 AI 제안을 함께 보여줍니다. API 키는 서버에서만 사용해요.'
+        ? 'OpenAI 검사: 큰 코드는 여러 부분으로 나눠 검사합니다. A01 규칙 결과와 AI 제안을 함께 보여줍니다. 입력한 코드는 OpenAI로 전송되고 API 키는 서버에서만 사용해요.'
         : '기본 규칙 모드: 입력한 코드를 로컬 서버로 전송해 A01 규칙을 검사합니다. 화면은 코드를 브라우저 저장소에 남기지 않아요. 현재 서버는 검사 기록과 재검사 비교를 저장하지 않습니다.')
   );
 }
@@ -88,9 +88,9 @@ fileEl.addEventListener('change', async () => {
   const file = fileEl.files?.[0];
   if (!file) return;
   setHint('');
-  if (file.size > 300_000) {
+  if (file.size > 1_000_000) {
     codeEl.value = '';
-    setHint('파일은 300KB 이하의 텍스트만 불러올 수 있습니다.');
+    setHint('현재 시연에서는 UTF-8 텍스트 파일을 1MB까지 불러올 수 있어요.');
     fileStateEl.textContent = `${file.name} · 크기 초과`;
     return;
   }
@@ -165,6 +165,7 @@ function aiReport(run) {
   return run.aiSummary ? el('section', { class: 'ai-report', 'aria-label': 'OpenAI 코드 검토' },
     el('span', { class: 'reply-label' }, `OPENAI CODE REVIEW / ${run.aiModel || 'AI01'}`),
     el('h3', {}, 'AI 검사 설명'), el('p', {}, run.aiSummary),
+    run.aiCoverage?.note ? el('p', { class: 'muted small' }, run.aiCoverage.note) : null,
     el('p', { class: 'muted small' }, '입력한 코드에서 확인한 내용에 한정한 제안입니다. 실제 동작과 안전을 보증하지 않습니다.')) : null;
 }
 
@@ -252,8 +253,8 @@ form.addEventListener('submit', async (ev) => {
     codeEl.focus();
     return;
   }
-  if (mode() === 'ai' && new TextEncoder().encode(codeEl.value).length > 40_000) {
-    setHint('OpenAI 검사는 UTF-8 기준 40KB 이하의 코드만 받을 수 있습니다. 기본 규칙 모드는 더 큰 파일을 검사할 수 있습니다.');
+  if (mode() === 'ai' && new TextEncoder().encode(codeEl.value).length > 1_000_000) {
+    setHint('현재 시연에서는 AI 검사를 UTF-8 기준 1MB까지 받을 수 있어요. 더 큰 프로젝트는 파일별 검사 방식이 필요합니다.');
     codeEl.focus();
     return;
   }
@@ -275,7 +276,7 @@ form.addEventListener('submit', async (ev) => {
     running = false;
     currentCtl = null;
     submitEl.disabled = false;
-    submitEl.textContent = '검사하기';
+    submitEl.textContent = '코드 검사하기 ↗';
     form.removeAttribute('aria-busy');
   }
 });

@@ -11,7 +11,7 @@ export class ScanFailure extends Error {
   }
 }
 
-export async function apiAdapter({ baseUrl, code, signal, ai = false, timeoutMs = ai ? 105000 : 15000 }) {
+export async function apiAdapter({ baseUrl, code, signal, ai = false, timeoutMs = ai ? 300000 : 15000 }) {
   if (!baseUrl) throw new ScanFailure('no_endpoint');
   const url = baseUrl.replace(/\/+$/, '') + (ai ? '/api/ai/inspections' : ENDPOINT.path);
   const ctl = new AbortController();

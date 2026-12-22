@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { inspectWithAi, AiInspectionError } from './ai-inspection.js';
+import { inspectWithAi, AiInspectionError, splitCode } from './ai-inspection.js';
 
 const response = (value) => ({ ok: true, json: async () => ({
   status: 'completed', output: [{ content: [{ type: 'output_text', text: JSON.stringify(value) }] }],
@@ -68,4 +68,43 @@ test('키 오류와 항목 수가 달라진 설명은 거부한다', async () =>
   const fetcher = async () => response(calls++ === 0 ? draft : { summary: plain.summary, items: [] });
   await assert.rejects(inspectWithAi('one\nout.innerHTML = location.search', { apiKey: 'synthetic-key', fetcher }),
     (error) => error.code === 'OPENAI_BAD_RESPONSE');
+});
+
+test('300KB를 넘는 코드도 여러 부분으로 모두 검사하고 원래 줄 번호를 돌려준다', async () => {
+  const code = 'const visible = true;\n'.repeat(20_000);
+  const chunks = splitCode(code);
+  assert.ok(Buffer.byteLength(code, 'utf8') > 300_000);
+  assert.ok(chunks.length > 1);
+  assert.ok(chunks.every((chunk) => Buffer.byteLength(chunk.text, 'utf8') <= 28_000));
+  let analysisCalls = 0;
+  let rewriteCalls = 0;
+  const fetcher = async (_url, options) => {
+    const request = JSON.parse(options.body);
+    if (request.text.format.name === 'vibeguard_findings') {
+      analysisCalls++;
+      const coreStart = Number(request.instructions.match(/between (\d+) and/)[1]);
+      return response({ summary: 'One issue.', findings: [{ line: coreStart, severity: 'low', explanation: 'Issue.', recommendation: 'Fix.' }] });
+    }
+    rewriteCalls++;
+    return response({ summary: '이 부분을 살펴봤어요.', items: [{ explanation: '이 부분에서 문제가 생길 수 있어요.', recommendation: '이 부분을 고쳐 달라고 요청하세요.' }] });
+  };
+  const result = await inspectWithAi(code, { apiKey: 'synthetic-key', fetcher });
+  assert.equal(analysisCalls, chunks.length);
+  assert.equal(rewriteCalls, chunks.length);
+  assert.equal(result.aiCoverage.analyzedParts, chunks.length);
+  assert.deepEqual(result.findings.filter((f) => f.ruleId === 'AI01').map((f) => f.location.line), chunks.map((chunk) => chunk.startLine));
+});
+
+test('긴 한 줄도 바이트 한도에 맞게 나누고 원래 줄 위치를 유지한다', () => {
+  const chunks = splitCode('가'.repeat(25_000));
+  assert.ok(chunks.length > 1);
+  assert.ok(chunks.every((chunk) => Buffer.byteLength(chunk.text, 'utf8') <= 28_000 && chunk.startLine === 1));
+});
+
+test('시연 한도를 넘는 입력은 모델 호출 전에 거부한다', async () => {
+  let called = false;
+  await assert.rejects(inspectWithAi('x'.repeat(1_000_001), {
+    apiKey: 'synthetic-key', fetcher: async () => { called = true; throw new Error('unexpected'); },
+  }), (error) => error instanceof AiInspectionError && error.code === 'AI_INPUT_TOO_LARGE');
+  assert.equal(called, false);
 });

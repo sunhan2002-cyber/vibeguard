@@ -46,3 +46,11 @@ test('execution failure is generic and synthetic secret is absent from response'
   assert.equal(result.data.error.code, 'INSPECTION_FAILED');
   assert.ok(!JSON.stringify(result.data).includes(secret));
 });
+
+test('기존 300KB 요청 한도를 넘는 코드도 서버가 받는다', async () => {
+  const code = '<img src="x" alt="사진">\n'.repeat(16_000);
+  assert.ok(Buffer.byteLength(code, 'utf8') > 300_000);
+  const result = await request(makeServer(() => ({ inspectionId: 'large-run', status: 'completed', findings: [], appliedRules: ['A01'], skippedRules: [] })), JSON.stringify({ code }));
+  assert.equal(result.status, 200);
+  assert.equal(result.data.inspectionId, 'large-run');
+});

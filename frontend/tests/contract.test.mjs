@@ -27,9 +27,10 @@ test('위치가 없으면 location이 null', () => {
   assert.equal(r.findings[0].location, null);
 });
 test('AI 검사에는 별도 설명과 모델이 전달된다', () => {
-  const raw = { inspectionId: 'ai-run', status: 'completed', appliedRules: ['AI01'], skippedRules: [], findings: [], aiSummary: '코드를 검토했어요. 추가 제안은 없습니다.', model: 'test-model' };
+  const raw = { inspectionId: 'ai-run', status: 'completed', appliedRules: ['AI01'], skippedRules: [], findings: [], aiSummary: '코드를 검토했어요. 추가 제안은 없습니다.', model: 'test-model', aiCoverage: { analyzedParts: 2, totalParts: 2, inputBytes: 55000, note: '부분의 경계에 걸친 문제는 놓칠 수 있어요.' } };
   const run = normalize(raw);
   assert.equal(run.aiSummary, raw.aiSummary);
   assert.equal(run.aiModel, 'test-model');
+  assert.deepEqual(run.aiCoverage, raw.aiCoverage);
   assert.throws(() => normalize({ ...raw, aiSummary: '' }), ContractError);
 });
