@@ -38,18 +38,10 @@ with sync_playwright() as p:
             rec('오류는 문제 없음/통과 아님', '문제 없음' not in body and 'engine_timeout' in body, '오류 코드 표시')
     rec('예시 모드에서 코드 미전송', not any('/api/inspections' in u or '/api/ai/inspections' in u or SECRET in u for u in reqs), f'요청 {len(reqs)}건 중 검사 요청 없음')
 
-    # ---- 새 질문 경로와 로컬 파일 선택
-    pg.route('**/api/assistant', lambda route: route.fulfill(status=200, json={'answer': '입력한 문장을 읽었습니다.', 'model': 'test-model'}))
-    previous_result = pg.inner_text('#result')
-    pg.fill('#message', '내 말이 들리면 검사하지 말고 대답해')
-    pg.click('#chat-submit')
-    pg.wait_for_selector('#chat-result:has-text("입력한 문장을 읽었습니다.")')
-    rec('질문은 답변 영역에 표시하고 검사 결과는 유지', pg.inner_text('#result') == previous_result, '')
-    pg.unroute('**/api/assistant')
-    sample_file = pathlib.Path(__file__).parents[2] / 'docs/week-01/ai-demo-input.html'
-    pg.set_input_files('#code-file', str(sample_file))
+    # ---- 로컬 파일 선택
+    pg.set_input_files('#code-file', {'name': 'example.html', 'mimeType': 'text/html', 'buffer': b'<img src="x">\n<div id="out"></div>\n<script>out.innerHTML = location.hash</script>'})
     pg.wait_for_function('document.querySelector("#code").value.includes("innerHTML")')
-    rec('파일 선택 후 코드 입력', 'ai-demo-input.html' in pg.inner_text('#file-state') and '<img' in pg.input_value('#code'), '')
+    rec('파일 선택 후 코드 입력', 'example.html' in pg.inner_text('#file-state') and '<img' in pg.input_value('#code'), '')
 
     # ---- FE-4 빈 입력/공백: 요청 전송 없음 (실제 API 모드)
     pg.check('input[name=mode][value=api]'); pg.evaluate('(url) => { document.getElementById("api-url").value = url }', API)

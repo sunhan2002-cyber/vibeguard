@@ -38,10 +38,6 @@ const resultEl = $('result');
 const notesEl = $('mode-note');
 const fileEl = $('code-file');
 const fileStateEl = $('file-state');
-const chatForm = $('chat-form');
-const messageEl = $('message');
-const chatResult = $('chat-result');
-const chatSubmit = $('chat-submit');
 
 // Vite가 /api를 로컬 백엔드로 전달한다. 시연 때 별도 주소 입력이 필요 없다.
 apiUrlEl.value = window.location.origin;
@@ -111,36 +107,6 @@ fileEl.addEventListener('change', async () => {
   }
 });
 
-chatForm.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  const message = messageEl.value.trim();
-  const hint = $('message-hint');
-  hint.hidden = Boolean(message);
-  hint.textContent = message ? '' : '먼저 질문을 입력해 주세요.';
-  if (!message) return messageEl.focus();
-  chatSubmit.disabled = true;
-  chatSubmit.textContent = '답변 기다리는 중…';
-  chatResult.classList.remove('has-answer');
-  chatResult.replaceChildren(el('p', {}, 'OpenAI의 답변을 기다리고 있습니다…'));
-  try {
-    const response = await fetch('/api/assistant', {
-      method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ message }), cache: 'no-store', credentials: 'omit',
-      signal: AbortSignal.timeout(35000),
-    });
-    const data = await response.json();
-    if (!response.ok) throw new Error(ERROR_TEXT[data.error?.code] || `답변을 받지 못했습니다. (HTTP ${response.status})`);
-    if (typeof data.answer !== 'string' || !data.answer.trim()) throw new Error('답변 형식을 읽을 수 없습니다.');
-    chatResult.classList.add('has-answer');
-    chatResult.replaceChildren(el('span', { class: 'reply-label' }, `OPENAI RESPONSE / ${data.model || 'model'}`), el('p', {}, data.answer));
-  } catch (error) {
-    chatResult.replaceChildren(el('p', { role: 'alert' }, error.name === 'TimeoutError' ? '답변 시간이 초과됐습니다. 다시 시도해 주세요.' : error.message || '서버에 연결하지 못했습니다.'));
-  } finally {
-    chatSubmit.disabled = false;
-    chatSubmit.replaceChildren('대답받기 ', el('span', { 'aria-hidden': 'true' }, '↗'));
-  }
-});
-
 function setHint(msg) {
   if (msg) {
     hintEl.textContent = msg;
@@ -194,6 +160,24 @@ const footnote = (run) =>
   el('p', { class: 'muted small' },
     `VibeGuard 점검 결과예요. 위 검사 범위 안에서만 확인했고, 안전을 보증하지 않아요.${run.executedRules.some((rule) => rule.ruleId === 'AI01') ? ' AI01은 OpenAI의 검토 제안이므로 직접 확인해 주세요.' : ''} 점수는 산식이 정해진 뒤에 표시해요.`);
 
+function aiReport(run) {
+  return run.aiSummary ? el('section', { class: 'ai-report', 'aria-label': 'OpenAI 코드 검토' },
+    el('span', { class: 'reply-label' }, `OPENAI CODE REVIEW / ${run.aiModel || 'AI01'}`),
+    el('h3', {}, 'AI 검사 설명'), el('p', {}, run.aiSummary),
+    el('p', { class: 'muted small' }, '입력한 코드에서 확인한 내용에 한정한 제안입니다. 실제 동작과 안전을 보증하지 않습니다.')) : null;
+}
+
+function findingItem(f) {
+  return el('li', { class: `finding sev-${f.severity || 'unknown'}` },
+    el('div', { class: 'row' },
+      el('span', { class: 'badge' }, SEVERITY[f.severity] || '심각도 정보 없음'),
+      el('strong', {}, f.ruleId === 'AI01' ? 'AI01 · AI 제안' : f.ruleId), el('span', { class: 'muted' }, locationText(f.location))),
+    el('p', {}, f.explanation || '쉬운 설명이 응답에 없어요. 규칙 ID로 확인해야 해요.'),
+    f.action ? el('p', {}, el('b', {}, '고치는 법: '), f.action) : null,
+    f.excerpt ? el('pre', { 'aria-label': '민감정보를 가린 코드 조각' }, f.excerpt) : null,
+    el('p', { class: 'muted small' }, `문제 ID: ${f.findingId}`));
+}
+
 function renderRun(run) {
   if (run.status === 'running') {
     return showResult(el('h2', {}, '검사가 진행 중이에요'), el('p', {}, '서버가 아직 끝나지 않았다고 응답했어요. 결과를 다시 받아오는 방식은 아직 정해지지 않았어요.'), el('p', { class: 'muted small' }, `실행 ID: ${run.runId || '없음'}`));
@@ -210,24 +194,22 @@ function renderRun(run) {
   }
   if (run.findings.length === 0) {
     return showResult(sampleBanner(),
-      el('h2', {}, '문제 없음'),
+      el('h2', {}, run.aiSummary ? '이번 검사에서 발견 항목 0개' : '문제 없음'),
       el('p', { class: 'muted small' }, `실행 ID: ${run.runId || '없음'}`),
-      el('p', {}, `아래 ${run.executedRules.length}개 규칙으로 확인했을 때 발견된 문제가 없어요. 적용하지 못한 영역은 확인하지 못했어요.`),
+      aiReport(run),
+      el('p', {}, `실행된 검사 ${run.executedRules.length}개에서 발견 항목이 없어요. 적용하지 못한 영역은 확인하지 못했어요.`),
       scopeSection(run), footnote(run));
   }
-  const items = run.findings.map((f) =>
-    el('li', { class: `finding sev-${f.severity || 'unknown'}` },
-      el('div', { class: 'row' },
-        el('span', { class: 'badge' }, SEVERITY[f.severity] || '심각도 정보 없음'),
-        el('strong', {}, f.ruleId === 'AI01' ? 'AI01 · AI 제안' : f.ruleId), el('span', { class: 'muted' }, locationText(f.location))),
-      el('p', {}, f.explanation || '쉬운 설명이 응답에 없어요. 규칙 ID로 확인해야 해요.'),
-      f.action ? el('p', {}, el('b', {}, '고치는 법: '), f.action) : null,
-      f.excerpt ? el('pre', { 'aria-label': '민감정보를 가린 코드 조각' }, f.excerpt) : null,
-      el('p', { class: 'muted small' }, `문제 ID: ${f.findingId}`)));
+  const aiFindings = run.findings.filter((f) => f.ruleId === 'AI01');
+  const ruleFindings = run.findings.filter((f) => f.ruleId !== 'AI01');
   showResult(sampleBanner(),
     el('h2', {}, `문제 ${run.findings.length}개 발견`),
     el('p', { class: 'muted small' }, `실행 ID: ${run.runId || '없음'}`),
-    el('ol', { class: 'findings' }, items),
+    aiReport(run),
+    run.aiSummary ? el('h3', {}, `AI 제안 ${aiFindings.length}개`) : null,
+    aiFindings.length ? el('ol', { class: 'findings' }, aiFindings.map(findingItem)) : null,
+    run.aiSummary ? el('h3', {}, `기본 규칙 발견 ${ruleFindings.length}개`) : null,
+    ruleFindings.length ? el('ol', { class: 'findings' }, ruleFindings.map(findingItem)) : null,
     scopeSection(run), footnote(run));
 }
 

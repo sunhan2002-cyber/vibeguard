@@ -39,8 +39,13 @@ function fromBackend(raw) {
   if (raw.appliedRules.length === 0 && raw.skippedRules.length === 0) {
     throw new ContractError('검사 범위를 알 수 없습니다');
   }
+  if (raw.appliedRules.includes('AI01') && !str(raw.aiSummary)) {
+    throw new ContractError('AI 검사 설명이 없습니다');
+  }
   return {
     scan_run_id: raw.inspectionId,
+    ai_summary: raw.aiSummary,
+    ai_model: raw.model,
     status: raw.status === 'completed' && raw.appliedRules.length === 0 ? 'not_applicable' : raw.status,
     executed_rules: raw.appliedRules.map((rule_id) => ({ rule_id })),
     skipped_rules: raw.skippedRules.map((r) => ({ rule_id: r.ruleId, skip_reason: r.reason })),
@@ -73,6 +78,8 @@ export function normalize(raw) {
 
   const run = {
     runId: str(raw.scan_run_id),
+    aiSummary: str(raw.ai_summary),
+    aiModel: str(raw.ai_model),
     status,
     errorCode: str(raw.error_code),
     rulesetVersion: str(raw.ruleset_version),

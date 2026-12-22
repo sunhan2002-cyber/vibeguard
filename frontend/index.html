@@ -6,37 +6,20 @@
   <title>VibeGuard — 작업대</title>
 </head>
 <body>
-  <a class="skip" href="#message">본문으로 건너뛰기</a>
+  <a class="skip" href="#code">코드 입력으로 건너뛰기</a>
   <div class="app-shell">
     <header class="topbar">
       <div class="brand"><span class="brand-mark" aria-hidden="true">V<span>G</span></span><span>VibeGuard</span></div>
-      <div class="topbar-right"><span class="topbar-caption">코드를 이해하는 첫 작업대</span><span id="ai-status" class="status-pill" aria-live="polite">연결 확인 중</span></div>
+      <div class="topbar-right"><span id="ai-status" class="status-pill" aria-live="polite">연결 확인 중</span></div>
     </header>
 
     <main>
-      <section class="intro" aria-labelledby="page-title">
-        <div class="eyebrow"><span class="eyebrow-line"></span> VIBEGUARD / WORKSPACE 01</div>
-        <h1 id="page-title">질문은 대답하고,<br><em>코드는 검사합니다.</em></h1>
-        <p>궁금한 말을 입력하면 OpenAI가 대답합니다. 코드를 붙여넣거나 파일을 고르면 문제 위치와 수정 방향을 살펴볼 수 있습니다.</p>
-        <div class="step-line"><span>01&nbsp; 질문하기</span><span>02&nbsp; 코드 가져오기</span><span>03&nbsp; 결과 확인</span></div>
-      </section>
+      <section class="intro" aria-labelledby="page-title"><h1 id="page-title">VibeGuard</h1></section>
 
       <div class="workspace">
         <div class="work-column">
-          <section class="panel ask-panel" aria-labelledby="ask-title">
-            <div class="panel-head"><div><p class="section-index">01 / ASK</p><h2 id="ask-title">먼저 물어보세요</h2></div><span class="panel-symbol" aria-hidden="true">↗</span></div>
-            <p class="panel-lead">코드가 아닌 문장도 괜찮습니다. 여기서는 검사를 시작하지 않고 질문에 답합니다.</p>
-            <form id="chat-form" novalidate>
-              <label class="field-label" for="message">OpenAI에게 보낼 말</label>
-              <textarea id="message" rows="3" maxlength="4000" placeholder="예: 내 말이 들리면 검사하지 말고 대답해" aria-describedby="message-hint"></textarea>
-              <p id="message-hint" class="field-error" role="alert" hidden></p>
-              <div class="action-row"><span class="microcopy">입력한 문장은 OpenAI로 전송됩니다.</span><button id="chat-submit" class="primary" type="submit">대답받기 <span aria-hidden="true">↗</span></button></div>
-            </form>
-            <section id="chat-result" class="chat-result" aria-live="polite" aria-label="질문 답변"><p class="empty-state">답변이 여기에 나타납니다.</p></section>
-          </section>
-
           <section class="panel scan-panel" aria-labelledby="scan-title">
-            <div class="panel-head"><div><p class="section-index">02 / INSPECT</p><h2 id="scan-title">코드를 확인하세요</h2></div><span class="panel-symbol" aria-hidden="true">⌘</span></div>
+            <div class="panel-head"><div><p class="section-index">01 / INSPECT</p><h2 id="scan-title">코드 검사</h2></div><span class="panel-symbol" aria-hidden="true">⌘</span></div>
             <p class="panel-lead">코드를 직접 붙여넣거나 컴퓨터의 텍스트 파일을 불러오세요.</p>
             <form id="scan-form" novalidate>
               <fieldset class="mode-switch">
@@ -58,7 +41,7 @@
           </section>
         </div>
         <aside class="result-column" aria-labelledby="result-title">
-          <div class="result-heading"><p class="section-index">03 / RESULT</p><h2 id="result-title">검사 결과</h2></div>
+          <div class="result-heading"><p class="section-index">02 / RESULT</p><h2 id="result-title">검사 결과</h2></div>
           <section id="result" aria-live="polite" aria-label="검사 결과"><div class="result-placeholder"><span class="result-glyph" aria-hidden="true">{ }</span><strong>아직 검사한 코드가 없습니다</strong><p>코드를 입력하고 검사를 시작하면 이곳에 확인 결과가 나타납니다.</p></div></section>
           <p class="result-disclaimer">VibeGuard의 결과는 검사한 범위에 한정됩니다. AI 제안은 직접 확인해 주세요.</p>
         </aside>

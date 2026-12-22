@@ -26,3 +26,10 @@ test('위치가 없으면 location이 null', () => {
   const r = normalize({ ...ok, findings: [{ finding_id: 'f', rule_id: 'SEC01', severity: 'low' }] });
   assert.equal(r.findings[0].location, null);
 });
+test('AI 검사에는 별도 설명과 모델이 전달된다', () => {
+  const raw = { inspectionId: 'ai-run', status: 'completed', appliedRules: ['AI01'], skippedRules: [], findings: [], aiSummary: '코드를 검토했어요. 추가 제안은 없습니다.', model: 'test-model' };
+  const run = normalize(raw);
+  assert.equal(run.aiSummary, raw.aiSummary);
+  assert.equal(run.aiModel, 'test-model');
+  assert.throws(() => normalize({ ...raw, aiSummary: '' }), ContractError);
+});
