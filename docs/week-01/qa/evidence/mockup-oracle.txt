@@ -1,0 +1,16 @@
+C01-has-issues.html            626B utf8=Y | 29점 HOLD · SEC01@L15, A01@L9, A02@L10, SEC02@L18, SEC05@L17, U05@L17, SEC06@L12
+C02-clean.html                 844B utf8=Y | 100점 PASS · 발견 0건
+C03-has-issues-fixed.html      770B utf8=Y | 69점 CAUTION · A02@L10, SEC03@L18, SEC05@L16
+C04-not-applicable.py          168B utf8=Y | 100점 PASS · 발견 0건
+C05-empty.txt                    0B utf8=Y | 코드를 먼저 넣어 주세요 (검사 안 함)
+C06-whitespace-only.txt         13B utf8=Y | 코드를 먼저 넣어 주세요 (검사 안 함)
+C07-unreadable.bin              26B utf8=N | 100점 PASS · 발견 0건
+C08-html-in-txt.txt            193B utf8=Y | 76점 CAUTION · A01@L4, A03@L5
+C09-component.tsx              341B utf8=Y | 76점 CAUTION · SEC03@L3, SEC02@L7
+C10-log-canary.js              435B utf8=Y | 73점 HOLD · SEC01@L3, U05@L5
+C11-python-secret.py           251B utf8=Y | 80점 HOLD · SEC01@L4
+
+재검증 C01-has-issues.html -> C03-has-issues-fixed.html: 29 -> 69 (CAUTION)
+  해결됨 SEC01, A01, SEC02, U05, SEC06 | 그대로 A02, SEC05 | 새로 생김 SEC03 | 사라짐 버튼:주문하기
+
+JSON 저장: docs/week-01/qa/evidence/mockup-oracle.json
