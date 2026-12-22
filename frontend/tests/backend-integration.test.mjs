@@ -29,7 +29,7 @@ test('실제 백엔드 응답이 프론트 어댑터를 거쳐 화면 모델로 
   assert.equal(found.findings.length, 1);
   assert.match(found.findings[0].findingId, /:1$/);
   assert.equal(found.findings[0].location.lineStart, 1);
-  assert.match(found.findings[0].explanation, /대체 텍스트/);
+  assert.match(found.findings[0].explanation, /그림을 설명하는 글/);
 
   const clean = await apiAdapter({ baseUrl, code: '<img src="photo.png" alt="사진">' });
   assert.equal(clean.status, 'completed');

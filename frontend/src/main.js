@@ -25,6 +25,7 @@ const ERROR_TEXT = {
   OPENAI_UNAVAILABLE: 'OpenAI에 연결하지 못했어요. 다시 시도해 주세요.',
   OPENAI_BAD_RESPONSE: 'AI 응답을 결과로 읽을 수 없어요. 다시 시도해 주세요.',
   AI_INPUT_TOO_LARGE: 'AI 검사 입력은 UTF-8 기준 40KB 이하여야 해요.',
+  AI_PLAIN_LANGUAGE_FAILED: '검사 설명이 너무 어려운 말로 작성돼 다시 시도했지만 고치지 못했어요. 잠시 후 다시 검사해 주세요.',
 };
 
 const form = $('scan-form');
@@ -231,7 +232,7 @@ function failureView(e) {
     case 'network':
       return renderError({ title: '서버에 연결하지 못했어요', body: '주소가 맞는지, 서버가 켜져 있는지 확인한 뒤 다시 시도해 주세요.' });
     case 'timeout':
-      return renderError({ title: '응답이 너무 늦어요', body: '15초 안에 서버 응답이 오지 않았어요. 다시 시도해 주세요.' });
+      return renderError({ title: '응답이 너무 늦어요', body: mode() === 'ai' ? 'AI 검토가 오래 걸려 중단됐어요. 다시 시도해 주세요.' : '15초 안에 서버 응답이 오지 않았어요. 다시 시도해 주세요.' });
     case 'http':
       return renderError({ title: '서버가 요청을 받아들이지 않았어요', body: `HTTP ${d.status}${d.errorCode ? ` · ${ERROR_TEXT[d.errorCode] || ''}` : ''}`, code: d.errorCode });
     case 'contract':
