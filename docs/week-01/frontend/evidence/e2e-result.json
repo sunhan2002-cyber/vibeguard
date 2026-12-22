@@ -1,0 +1,132 @@
+[
+ {
+  "id": "예시 모드: API 주소칸 숨김",
+  "pass": true,
+  "note": ""
+ },
+ {
+  "id": "sample-found",
+  "pass": true,
+  "note": "h2='문제 2개 발견'"
+ },
+ {
+  "id": "FE-3 문제ID·위치·설명",
+  "pass": true,
+  "note": "ID/위치/설명 표시"
+ },
+ {
+  "id": "sample-clean",
+  "pass": true,
+  "note": "h2='문제 없음'"
+ },
+ {
+  "id": "clean은 범위 표시·점수 없음",
+  "pass": true,
+  "note": "검사 범위 있음, 점수 문구 없음"
+ },
+ {
+  "id": "sample-not_applicable",
+  "pass": true,
+  "note": "h2='검사하지 못했어요 (적용된 규칙 0개)'"
+ },
+ {
+  "id": "미적용은 문제 없음과 구별",
+  "pass": true,
+  "note": "검사하지 못했어요 (적용된 규칙 0개)"
+ },
+ {
+  "id": "sample-error",
+  "pass": true,
+  "note": "h2='검사하지 못했어요'"
+ },
+ {
+  "id": "오류는 문제 없음/통과 아님",
+  "pass": true,
+  "note": "오류 코드 표시"
+ },
+ {
+  "id": "예시 모드에서 코드 미전송",
+  "pass": true,
+  "note": "요청 3건 모두 앱 정적 자원"
+ },
+ {
+  "id": "FE-4 빈/공백 안내",
+  "pass": true,
+  "note": "val=''"
+ },
+ {
+  "id": "FE-4 빈/공백 안내",
+  "pass": true,
+  "note": "val='   \\n\\t  '"
+ },
+ {
+  "id": "api found",
+  "pass": true,
+  "note": "문제 1개 발견"
+ },
+ {
+  "id": "api clean",
+  "pass": true,
+  "note": "문제 없음"
+ },
+ {
+  "id": "api 규칙 미적용",
+  "pass": true,
+  "note": "검사하지 못했어요 (적용된 규칙 0개)"
+ },
+ {
+  "id": "api HTTP 500",
+  "pass": true,
+  "note": "서버가 요청을 받아들이지 않았어요"
+ },
+ {
+  "id": "api 계약 불일치→오류",
+  "pass": true,
+  "note": "서버 응답을 이해하지 못했어요"
+ },
+ {
+  "id": "api 연결 실패",
+  "pass": true,
+  "note": "서버에 연결하지 못했어요"
+ },
+ {
+  "id": "api 주소 없음 안내",
+  "pass": true,
+  "note": ""
+ },
+ {
+  "id": "서버 전송 모드에 \"브라우저 밖으로 보내지 않\" 문구 없음",
+  "pass": true,
+  "note": ""
+ },
+ {
+  "id": "코드가 저장소·쿠키에 남지 않음",
+  "pass": true,
+  "note": "storage 0건"
+ },
+ {
+  "id": "FE-5 키보드 입력·실행·결과",
+  "pass": true,
+  "note": "Tab순서=['skip', 'INPUT', 'scenario', 'code']→submit, 결과 제목으로 포커스 이동"
+ },
+ {
+  "id": "FE-5 라디오 키보드 전환",
+  "pass": true,
+  "note": "ArrowDown → 실제 API 모드, 예시 선택 숨김"
+ },
+ {
+  "id": "FE-2 진행 중 상태·중복 방지(버튼 비활성)",
+  "pass": true,
+  "note": "검사 중 버튼 disabled"
+ },
+ {
+  "id": "결과에 null/undefined 글자 없음",
+  "pass": true,
+  "note": ""
+ },
+ {
+  "id": "콘솔 오류(의도하지 않은 것) 없음",
+  "pass": true,
+  "note": "전체 3건 중 의도된 리소스 오류 제외 0건"
+ }
+]
