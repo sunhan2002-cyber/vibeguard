@@ -3,44 +3,69 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>VibeGuard · 코드 검사 (W01-FE-01)</title>
+  <title>VibeGuard — 작업대</title>
 </head>
 <body>
-  <a class="skip" href="#code">입력칸으로 건너뛰기</a>
-  <header>
-    <h1>VibeGuard</h1>
-    <p class="muted">코드를 붙여넣고 검사 결과를 확인하세요. A01 규칙 검사와 OpenAI 코드 검토를 선택할 수 있어요.</p>
-  </header>
-  <main>
-    <form id="scan-form" novalidate>
-      <fieldset>
-        <legend>결과를 가져올 방식</legend>
-        <label><input type="radio" name="mode" value="sample" checked> 예시 응답 (실제 검사 아님)</label>
-        <label><input type="radio" name="mode" value="api"> 실제 API</label>
-        <label><input type="radio" name="mode" value="ai"> OpenAI 검사 (A01 + AI 제안)</label>
-      </fieldset>
-      <div id="mode-note" class="note" aria-live="polite"></div>
+  <a class="skip" href="#message">본문으로 건너뛰기</a>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">V<span>G</span></span><span>VibeGuard</span></div>
+      <div class="topbar-right"><span class="topbar-caption">코드를 이해하는 첫 작업대</span><span id="ai-status" class="status-pill" aria-live="polite">연결 확인 중</span></div>
+    </header>
 
-      <div class="field" id="scenario-field">
-        <label for="scenario">보여 줄 예시 상태</label>
-        <select id="scenario"></select>
-      </div>
-      <div class="field" id="api-field" hidden>
-        <label for="api-url">API 주소</label>
-        <input id="api-url" type="url" inputmode="url" placeholder="현재 화면 주소가 자동으로 입력돼요" autocomplete="off">
-      </div>
+    <main>
+      <section class="intro" aria-labelledby="page-title">
+        <div class="eyebrow"><span class="eyebrow-line"></span> VIBEGUARD / WORKSPACE 01</div>
+        <h1 id="page-title">질문은 대답하고,<br><em>코드는 검사합니다.</em></h1>
+        <p>궁금한 말을 입력하면 OpenAI가 대답합니다. 코드를 붙여넣거나 파일을 고르면 문제 위치와 수정 방향을 살펴볼 수 있습니다.</p>
+        <div class="step-line"><span>01&nbsp; 질문하기</span><span>02&nbsp; 코드 가져오기</span><span>03&nbsp; 결과 확인</span></div>
+      </section>
 
-      <div class="field">
-        <label for="code">검사할 코드</label>
-        <textarea id="code" rows="12" spellcheck="false" autocomplete="off" aria-describedby="code-hint code-help" placeholder="코드를 붙여넣으세요. 파일 종류는 가리지 않아요."></textarea>
-        <p id="code-help" class="muted small">비밀번호·키·실제 고객 정보가 든 코드는 붙여넣지 마세요. 합성 예제를 쓰세요.</p>
-        <p id="code-hint" class="error" role="alert" hidden></p>
-      </div>
-      <button id="submit" type="submit">검사하기</button>
-    </form>
+      <div class="workspace">
+        <div class="work-column">
+          <section class="panel ask-panel" aria-labelledby="ask-title">
+            <div class="panel-head"><div><p class="section-index">01 / ASK</p><h2 id="ask-title">먼저 물어보세요</h2></div><span class="panel-symbol" aria-hidden="true">↗</span></div>
+            <p class="panel-lead">코드가 아닌 문장도 괜찮습니다. 여기서는 검사를 시작하지 않고 질문에 답합니다.</p>
+            <form id="chat-form" novalidate>
+              <label class="field-label" for="message">OpenAI에게 보낼 말</label>
+              <textarea id="message" rows="3" maxlength="4000" placeholder="예: 내 말이 들리면 검사하지 말고 대답해" aria-describedby="message-hint"></textarea>
+              <p id="message-hint" class="field-error" role="alert" hidden></p>
+              <div class="action-row"><span class="microcopy">입력한 문장은 OpenAI로 전송됩니다.</span><button id="chat-submit" class="primary" type="submit">대답받기 <span aria-hidden="true">↗</span></button></div>
+            </form>
+            <section id="chat-result" class="chat-result" aria-live="polite" aria-label="질문 답변"><p class="empty-state">답변이 여기에 나타납니다.</p></section>
+          </section>
 
-    <section id="result" aria-live="polite" aria-label="검사 결과"></section>
-  </main>
+          <section class="panel scan-panel" aria-labelledby="scan-title">
+            <div class="panel-head"><div><p class="section-index">02 / INSPECT</p><h2 id="scan-title">코드를 확인하세요</h2></div><span class="panel-symbol" aria-hidden="true">⌘</span></div>
+            <p class="panel-lead">코드를 직접 붙여넣거나 컴퓨터의 텍스트 파일을 불러오세요.</p>
+            <form id="scan-form" novalidate>
+              <fieldset class="mode-switch">
+                <legend>검사 방식</legend>
+                <label><input type="radio" name="mode" value="ai" checked><span>OpenAI + 기본 규칙</span></label>
+                <label><input type="radio" name="mode" value="api"><span>기본 규칙만</span></label>
+                <label><input type="radio" name="mode" value="sample"><span>결과 예시</span></label>
+              </fieldset>
+              <div id="mode-note" class="mode-note" aria-live="polite"></div>
+              <div class="field" id="scenario-field" hidden><label for="scenario">보여 줄 예시 상태</label><select id="scenario"></select></div>
+              <div class="field" id="api-field" hidden><label for="api-url">API 주소</label><input id="api-url" type="url" inputmode="url" autocomplete="off"></div>
+              <div class="input-head"><label class="field-label" for="code">검사할 코드</label><div class="input-tools"><label class="file-button" for="code-file">파일 선택<input id="code-file" type="file" aria-describedby="file-state"></label><button id="load-example" type="button" class="text-button">예제 불러오기</button></div></div>
+              <p id="file-state" class="file-state" aria-live="polite">선택한 파일 없음 · 로컬 파일은 선택 후 검사할 때 전송됩니다.</p>
+              <textarea id="code" rows="11" spellcheck="false" autocomplete="off" aria-describedby="code-hint code-help" placeholder="여기에 코드를 붙여넣거나 위에서 파일을 선택하세요."></textarea>
+              <p id="code-help" class="microcopy">비밀번호, API 키, 실제 고객 정보가 포함된 코드는 넣지 마세요.</p>
+              <p id="code-hint" class="field-error" role="alert" hidden></p>
+              <div class="action-row scan-actions"><span class="microcopy">파일은 브라우저에서 읽어 입력칸에 표시합니다.</span><button id="submit" class="primary" type="submit">코드 검사하기 <span aria-hidden="true">↗</span></button></div>
+            </form>
+          </section>
+        </div>
+        <aside class="result-column" aria-labelledby="result-title">
+          <div class="result-heading"><p class="section-index">03 / RESULT</p><h2 id="result-title">검사 결과</h2></div>
+          <section id="result" aria-live="polite" aria-label="검사 결과"><div class="result-placeholder"><span class="result-glyph" aria-hidden="true">{ }</span><strong>아직 검사한 코드가 없습니다</strong><p>코드를 입력하고 검사를 시작하면 이곳에 확인 결과가 나타납니다.</p></div></section>
+          <p class="result-disclaimer">VibeGuard의 결과는 검사한 범위에 한정됩니다. AI 제안은 직접 확인해 주세요.</p>
+        </aside>
+      </div>
+    </main>
+    <footer>VIBEGUARD <span>CAPSTONE / WORK IN PROGRESS</span></footer>
+  </div>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

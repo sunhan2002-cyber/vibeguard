@@ -36,6 +36,12 @@ const submitEl = $('submit');
 const hintEl = $('code-hint');
 const resultEl = $('result');
 const notesEl = $('mode-note');
+const fileEl = $('code-file');
+const fileStateEl = $('file-state');
+const chatForm = $('chat-form');
+const messageEl = $('message');
+const chatResult = $('chat-result');
+const chatSubmit = $('chat-submit');
 
 // Vite가 /api를 로컬 백엔드로 전달한다. 시연 때 별도 주소 입력이 필요 없다.
 apiUrlEl.value = window.location.origin;
@@ -50,18 +56,90 @@ const mode = () => modeEls.value;
 
 function syncMode() {
   const sample = mode() === 'sample';
-  $('api-field').hidden = sample;
+  $('api-field').hidden = true;
   $('scenario-field').hidden = !sample;
   notesEl.replaceChildren(
     sample
       ? el('p', {}, '예시 응답 모드: 입력한 코드는 읽지도, 어디로 보내지도 않아요. 고른 예시 상태를 보여 주기만 하며 실제 검사 결과가 아니에요.')
       : el('p', {}, mode() === 'ai'
         ? 'OpenAI 검사: 입력한 코드가 로컬 서버를 거쳐 OpenAI로 전송됩니다. A01 규칙 결과와 AI 제안을 함께 보여줍니다. API 키는 서버에서만 사용해요.'
-        : '실제 API 모드: 입력한 코드를 위 주소의 서버로 전송해 A01 규칙을 검사합니다. 화면은 코드를 브라우저 저장소에 남기지 않아요. 현재 서버는 검사 기록과 재검사 비교를 저장하지 않습니다.')
+        : '기본 규칙 모드: 입력한 코드를 로컬 서버로 전송해 A01 규칙을 검사합니다. 화면은 코드를 브라우저 저장소에 남기지 않아요. 현재 서버는 검사 기록과 재검사 비교를 저장하지 않습니다.')
   );
 }
 modeEls.forEach((r) => r.addEventListener('change', syncMode));
 syncMode();
+
+fetch('/api/ai/status', { cache: 'no-store' }).then((response) => response.json()).then((status) => {
+  const badge = $('ai-status');
+  badge.textContent = status.configured ? 'API 키 설정됨' : 'API 키 설정 필요';
+  badge.classList.toggle('off', !status.configured);
+}).catch(() => {
+  $('ai-status').textContent = '서버 연결 확인 필요';
+  $('ai-status').classList.add('off');
+});
+
+const exampleCode = `<main>\n  <h1>VibeGuard 예제</h1>\n  <img src="photo.png">\n  <div id="out"></div>\n</main>\n<script>\n  document.querySelector('#out').innerHTML = new URLSearchParams(location.search).get('message');\n</script>`;
+$('load-example').addEventListener('click', () => {
+  codeEl.value = exampleCode;
+  fileEl.value = '';
+  fileStateEl.textContent = '예제 코드가 입력됐습니다.';
+  setHint('');
+  codeEl.focus();
+});
+
+fileEl.addEventListener('change', async () => {
+  const file = fileEl.files?.[0];
+  if (!file) return;
+  setHint('');
+  if (file.size > 300_000) {
+    codeEl.value = '';
+    setHint('파일은 300KB 이하의 텍스트만 불러올 수 있습니다.');
+    fileStateEl.textContent = `${file.name} · 크기 초과`;
+    return;
+  }
+  try {
+    const bytes = await file.arrayBuffer();
+    if (new Uint8Array(bytes).includes(0)) throw new Error('binary');
+    const value = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    if (!value.trim()) throw new Error('empty');
+    codeEl.value = value;
+    fileStateEl.textContent = `${file.name} · ${new Intl.NumberFormat('ko-KR').format(file.size)} bytes · 입력 완료`;
+  } catch {
+    codeEl.value = '';
+    setHint('UTF-8 텍스트 파일만 읽을 수 있습니다. 비어 있거나 바이너리 파일은 사용할 수 없습니다.');
+    fileStateEl.textContent = `${file.name} · 읽지 못함`;
+  }
+});
+
+chatForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const message = messageEl.value.trim();
+  const hint = $('message-hint');
+  hint.hidden = Boolean(message);
+  hint.textContent = message ? '' : '먼저 질문을 입력해 주세요.';
+  if (!message) return messageEl.focus();
+  chatSubmit.disabled = true;
+  chatSubmit.textContent = '답변 기다리는 중…';
+  chatResult.classList.remove('has-answer');
+  chatResult.replaceChildren(el('p', {}, 'OpenAI의 답변을 기다리고 있습니다…'));
+  try {
+    const response = await fetch('/api/assistant', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ message }), cache: 'no-store', credentials: 'omit',
+      signal: AbortSignal.timeout(35000),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(ERROR_TEXT[data.error?.code] || `답변을 받지 못했습니다. (HTTP ${response.status})`);
+    if (typeof data.answer !== 'string' || !data.answer.trim()) throw new Error('답변 형식을 읽을 수 없습니다.');
+    chatResult.classList.add('has-answer');
+    chatResult.replaceChildren(el('span', { class: 'reply-label' }, `OPENAI RESPONSE / ${data.model || 'model'}`), el('p', {}, data.answer));
+  } catch (error) {
+    chatResult.replaceChildren(el('p', { role: 'alert' }, error.name === 'TimeoutError' ? '답변 시간이 초과됐습니다. 다시 시도해 주세요.' : error.message || '서버에 연결하지 못했습니다.'));
+  } finally {
+    chatSubmit.disabled = false;
+    chatSubmit.replaceChildren('대답받기 ', el('span', { 'aria-hidden': 'true' }, '↗'));
+  }
+});
 
 function setHint(msg) {
   if (msg) {
@@ -188,6 +266,11 @@ form.addEventListener('submit', async (ev) => {
   if (codeEl.value.trim() === '') {
     resultEl.replaceChildren();
     setHint('검사할 코드를 먼저 붙여넣어 주세요. 비어 있거나 공백만 있으면 검사를 시작하지 않아요.');
+    codeEl.focus();
+    return;
+  }
+  if (mode() === 'ai' && new TextEncoder().encode(codeEl.value).length > 40_000) {
+    setHint('OpenAI 검사는 UTF-8 기준 40KB 이하의 코드만 받을 수 있습니다. 기본 규칙 모드는 더 큰 파일을 검사할 수 있습니다.');
     codeEl.focus();
     return;
   }
