@@ -9,7 +9,7 @@
   <a class="skip" href="#code">입력칸으로 건너뛰기</a>
   <header>
     <h1>VibeGuard</h1>
-    <p class="muted">코드를 붙여넣고 검사 결과를 확인하세요. <strong>1주차 통합 화면</strong>에서 실제 API 모드를 선택하면 A01 규칙을 검사해요.</p>
+    <p class="muted">코드를 붙여넣고 검사 결과를 확인하세요. A01 규칙 검사와 OpenAI 코드 검토를 선택할 수 있어요.</p>
   </header>
   <main>
     <form id="scan-form" novalidate>
@@ -17,6 +17,7 @@
         <legend>결과를 가져올 방식</legend>
         <label><input type="radio" name="mode" value="sample" checked> 예시 응답 (실제 검사 아님)</label>
         <label><input type="radio" name="mode" value="api"> 실제 API</label>
+        <label><input type="radio" name="mode" value="ai"> OpenAI 검사 (A01 + AI 제안)</label>
       </fieldset>
       <div id="mode-note" class="note" aria-live="polite"></div>
 

@@ -19,6 +19,12 @@ const SKIP_REASON = {
 };
 const ERROR_TEXT = {
   engine_timeout: '검사가 너무 오래 걸려 중단됐어요.',
+  OPENAI_KEY_MISSING: '서버에 OpenAI API 키가 설정되지 않았어요. 실행 안내를 확인해 주세요.',
+  OPENAI_KEY_INVALID: 'OpenAI API 키가 거부됐어요. 키를 확인해 주세요.',
+  OPENAI_RATE_LIMITED: 'OpenAI 사용 한도에 도달했어요. 잠시 후 다시 시도해 주세요.',
+  OPENAI_UNAVAILABLE: 'OpenAI에 연결하지 못했어요. 다시 시도해 주세요.',
+  OPENAI_BAD_RESPONSE: 'AI 응답을 결과로 읽을 수 없어요. 다시 시도해 주세요.',
+  AI_INPUT_TOO_LARGE: 'AI 검사 입력은 UTF-8 기준 40KB 이하여야 해요.',
 };
 
 const form = $('scan-form');
@@ -49,7 +55,9 @@ function syncMode() {
   notesEl.replaceChildren(
     sample
       ? el('p', {}, '예시 응답 모드: 입력한 코드는 읽지도, 어디로 보내지도 않아요. 고른 예시 상태를 보여 주기만 하며 실제 검사 결과가 아니에요.')
-      : el('p', {}, '실제 API 모드: 입력한 코드를 위 주소의 서버로 전송해 A01 규칙을 검사합니다. 화면은 코드를 브라우저 저장소에 남기지 않아요. 현재 서버는 검사 기록과 재검사 비교를 저장하지 않습니다.')
+      : el('p', {}, mode() === 'ai'
+        ? 'OpenAI 검사: 입력한 코드가 로컬 서버를 거쳐 OpenAI로 전송됩니다. A01 규칙 결과와 AI 제안을 함께 보여줍니다. API 키는 서버에서만 사용해요.'
+        : '실제 API 모드: 입력한 코드를 위 주소의 서버로 전송해 A01 규칙을 검사합니다. 화면은 코드를 브라우저 저장소에 남기지 않아요. 현재 서버는 검사 기록과 재검사 비교를 저장하지 않습니다.')
   );
 }
 modeEls.forEach((r) => r.addEventListener('change', syncMode));
@@ -104,8 +112,9 @@ function scopeSection(run) {
     el('h4', {}, `적용하지 못한 영역 ${run.skippedRules.length}개`), skipped);
 }
 
-const footnote = () =>
-  el('p', { class: 'muted small' }, 'VibeGuard 점검 결과예요. 위 검사 범위 안에서만 확인했고, 안전을 보증하지 않아요. 점수는 산식이 정해진 뒤에 표시해요.');
+const footnote = (run) =>
+  el('p', { class: 'muted small' },
+    `VibeGuard 점검 결과예요. 위 검사 범위 안에서만 확인했고, 안전을 보증하지 않아요.${run.executedRules.some((rule) => rule.ruleId === 'AI01') ? ' AI01은 OpenAI의 검토 제안이므로 직접 확인해 주세요.' : ''} 점수는 산식이 정해진 뒤에 표시해요.`);
 
 function renderRun(run) {
   if (run.status === 'running') {
@@ -119,20 +128,20 @@ function renderRun(run) {
       el('h2', {}, '검사하지 못했어요 (적용된 규칙 0개)'),
       el('p', { class: 'muted small' }, `실행 ID: ${run.runId || '없음'}`),
       el('p', {}, '이 입력에 적용할 수 있는 검사 규칙이 없었어요. 문제가 없다는 뜻이 아니에요.'),
-      scopeSection(run), footnote());
+      scopeSection(run), footnote(run));
   }
   if (run.findings.length === 0) {
     return showResult(sampleBanner(),
       el('h2', {}, '문제 없음'),
       el('p', { class: 'muted small' }, `실행 ID: ${run.runId || '없음'}`),
       el('p', {}, `아래 ${run.executedRules.length}개 규칙으로 확인했을 때 발견된 문제가 없어요. 적용하지 못한 영역은 확인하지 못했어요.`),
-      scopeSection(run), footnote());
+      scopeSection(run), footnote(run));
   }
   const items = run.findings.map((f) =>
     el('li', { class: `finding sev-${f.severity || 'unknown'}` },
       el('div', { class: 'row' },
         el('span', { class: 'badge' }, SEVERITY[f.severity] || '심각도 정보 없음'),
-        el('strong', {}, f.ruleId), el('span', { class: 'muted' }, locationText(f.location))),
+        el('strong', {}, f.ruleId === 'AI01' ? 'AI01 · AI 제안' : f.ruleId), el('span', { class: 'muted' }, locationText(f.location))),
       el('p', {}, f.explanation || '쉬운 설명이 응답에 없어요. 규칙 ID로 확인해야 해요.'),
       f.action ? el('p', {}, el('b', {}, '고치는 법: '), f.action) : null,
       f.excerpt ? el('pre', { 'aria-label': '민감정보를 가린 코드 조각' }, f.excerpt) : null,
@@ -141,7 +150,7 @@ function renderRun(run) {
     el('h2', {}, `문제 ${run.findings.length}개 발견`),
     el('p', { class: 'muted small' }, `실행 ID: ${run.runId || '없음'}`),
     el('ol', { class: 'findings' }, items),
-    scopeSection(run), footnote());
+    scopeSection(run), footnote(run));
 }
 
 function renderError({ title, body, code, runId, retry = true }) {
@@ -192,7 +201,7 @@ form.addEventListener('submit', async (ev) => {
   try {
     const run = mode() === 'sample'
       ? await sampleAdapter({ scenario: scenarioEl.value })
-      : await apiAdapter({ baseUrl: apiUrlEl.value.trim(), code: codeEl.value, signal: currentCtl.signal });
+      : await apiAdapter({ baseUrl: apiUrlEl.value.trim(), code: codeEl.value, ai: mode() === 'ai', signal: currentCtl.signal });
     renderRun(run);
   } catch (e) {
     failureView(e);
