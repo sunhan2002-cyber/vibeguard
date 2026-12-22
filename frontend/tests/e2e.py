@@ -42,7 +42,7 @@ with sync_playwright() as p:
     n0 = len(reqs)
     for val in ['', '   \n\t  ']:
         pg.fill('#code', val); pg.click('#submit')
-        rec('FE-4 빈/공백 안내', pg.is_visible('#code-hint') and 'scans' not in ' '.join(reqs[n0:]) and pg.evaluate('document.activeElement.id') == 'code', f'val={val!r}')
+        rec('FE-4 빈/공백 안내', pg.is_visible('#code-hint') and 'inspections' not in ' '.join(reqs[n0:]) and pg.evaluate('document.activeElement.id') == 'code', f'val={val!r}')
     shot('api-empty-input')
 
     # ---- 실제 API 경로(스텁) 상태들

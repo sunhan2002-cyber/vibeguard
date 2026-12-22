@@ -37,7 +37,7 @@
 | PDF/HTML 보고서 | 목업만 존재 | 기획안은 브라우저 인쇄와 HTML 다운로드를 제공한다. 최근 목업은 인쇄·Markdown 출력 화면이 있다. | **표현 확정 D4:** `VibeGuard 점검 결과`로 표시한다. 점수 산식과 출력 형식은 결정 대기다. |
 | GitHub PR 연동 | 목업만 존재 | 기획안 버튼은 PR 생성 알림 문구를 보여준다. 실제 PR 생성 코드는 확인되지 않았다. | **제안:** 후속 범위다. 권한·대상 파일·사용자 승인 흐름을 정해야 한다. |
 
-이 표의 `확인`은 참고 HTML의 코드·화면 확인을 뜻한다. 제품 구현은 열려 있는 PR에서 별도로 확인한다. [프론트 PR #9](https://github.com/sunhan2002-cyber/vibeguard/pull/9)는 예시·스텁 기반 입력/결과 화면과 빌드·테스트를 제출했고 실제 API 연결은 미완료다. [백엔드 PR #10](https://github.com/sunhan2002-cyber/vibeguard/pull/10)은 A01 이미지 대체 텍스트 규칙을 실행하는 로컬 API와 실제 HTTP 검증을 제출했으며 아직 초안이다. [DB PR #8](https://github.com/sunhan2002-cyber/vibeguard/pull/8)은 스키마·예시 조회와 백엔드 응답 저장 검증 스크립트를 제출했다. [QA PR #7](https://github.com/sunhan2002-cyber/vibeguard/pull/7)은 합성 대상 브라우저 실험을 제출했다. 이 제출물은 메인 브랜치에 병합되거나 하나의 제품 흐름으로 연결된 상태가 아니다. 프론트가 가정한 `/scans`·`content`·snake_case와 백엔드의 `/api/inspections`·`code`·camelCase가 달라 실제 화면→API 호출은 아직 성공하지 않는다.
+이 표의 `확인`은 참고 HTML의 코드·화면 확인을 뜻한다. 제품 제출물 [프론트 PR #9](https://github.com/sunhan2002-cyber/vibeguard/pull/9), [백엔드 PR #10](https://github.com/sunhan2002-cyber/vibeguard/pull/10), [DB PR #8](https://github.com/sunhan2002-cyber/vibeguard/pull/8), [QA PR #7](https://github.com/sunhan2002-cyber/vibeguard/pull/7)은 메인 브랜치에 병합됐다. 이후 화면의 요청·응답을 백엔드 A01 검사와 맞춰 로컬 브라우저에서 **문제 있음 → 코드 수정 후 문제 없음 → 규칙 미적용**을 실제 API로 확인했다. 이 시연은 [1주차 통합 시연 방법](integration-demo.md)의 범위에 한정된다. DB 이력 저장, 수정 전후 자동 비교, URL 자동 검사까지 연결된 제품 흐름은 아직 아니다.
 
 ## 1주차 최소 사용자 흐름
 
@@ -107,4 +107,4 @@
 
 질문에 답이 들어오면 Issue에 결정과 영향 범위를 기록하고 이 문서를 갱신한다. 팀 합의와 실제 통합 완료는 아직 확인되지 않았다.
 
-**후속 제출 확인:** 민우 PR #8, 기훈 PR #7, 태환 PR #9, 원광 PR #10을 확인했다. Q-DB2 B와 QA Q2·Q3·Q4 A는 팀장이 확정했다. 원광의 추가 계약 질문과 아직 합의되지 않은 세부 사항은 [`docs/decisions.md`](../decisions.md)에 담당자와 함께 기록했다. 개별 과제 검수와 실제 화면·API·DB 통합 판정은 분리하며, 통합은 현재 미완료다.
+**후속 제출 확인:** 민우 PR #8, 기훈 PR #7, 태환 PR #9, 원광 PR #10을 병합하고 A01 화면→API 흐름을 로컬에서 확인했다. Q-DB2 B와 QA Q2·Q3·Q4 A는 팀장이 확정했다. 원광의 추가 계약 질문과 아직 합의되지 않은 세부 사항은 [`docs/decisions.md`](../decisions.md)에 담당자와 함께 기록했다. 개별 과제 검수, A01 화면 시연, DB·재검사·URL까지의 전체 통합은 서로 다른 판정이다.

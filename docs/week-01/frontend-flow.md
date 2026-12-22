@@ -2,6 +2,8 @@
 
 2026-12-18 · 작성 태환(프론트엔드) · 과제 [W01-FE-01 (#3)](https://github.com/sunhan2002-cyber/vibeguard/issues/3)
 
+> 아래 본문은 태환의 **최초 제출 당시 기록**이다. 이후 실제 백엔드 연결 결과와 실행 방법은 [1주차 통합 시연](integration-demo.md)을 따른다. 현재 화면은 `POST /api/inspections`에 `{ "code": "…" }`를 보내고 백엔드의 `inspectionId`·`appliedRules`·`findings` 응답을 표시한다. 예시 모드는 여전히 고정 자료이며, DB 이력과 수정 전후 자동 비교는 연결되지 않았다.
+
 **한 줄 요약.** 코드 입력 → 검사 요청 → 진행 / 결과 있음 / 문제 없음 / 검사 규칙 미적용 / 오류 화면을 만들었다. **실제 백엔드 API에는 연결하지 않았다.** 원광의 `backend-contract.md`와 API가 저장소에 없어서, 응답 필드는 `frontend/src/contract.js` 한 곳에 *가정*으로 모았다. 기본 모드의 결과는 모두 "예시 응답 — 실제 검사 아님"으로 표시된다.
 
 ## 1. 화면 흐름 (목업에서 추린 것)
