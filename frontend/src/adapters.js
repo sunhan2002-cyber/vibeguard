@@ -1,5 +1,5 @@
 // 검사 요청 어댑터 두 개. 둘 다 화면에는 normalize()된 같은 모양을 돌려준다.
-//  - apiAdapter    : 실제 API 호출. 주소를 넣어야 동작한다. 원광 API가 없으면 오류 상태가 된다.
+//  - apiAdapter    : 실제 API 호출. 주소가 없거나 서버가 꺼져 있으면 오류 상태가 된다.
 //  - sampleAdapter : 화면 상태를 보기 위한 고정 예시. 입력한 코드를 읽지도 보내지도 않는다.
 import { ENDPOINT, buildRequest, normalize, readErrorCode, ContractError } from './contract.js';
 

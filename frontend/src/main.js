@@ -31,6 +31,9 @@ const hintEl = $('code-hint');
 const resultEl = $('result');
 const notesEl = $('mode-note');
 
+// Vite가 /api를 로컬 백엔드로 전달한다. 시연 때 별도 주소 입력이 필요 없다.
+apiUrlEl.value = window.location.origin;
+
 for (const [key, s] of Object.entries(SAMPLE_SCENARIOS)) {
   scenarioEl.append(el('option', { value: key }, s.label));
 }
@@ -46,7 +49,7 @@ function syncMode() {
   notesEl.replaceChildren(
     sample
       ? el('p', {}, '예시 응답 모드: 입력한 코드는 읽지도, 어디로 보내지도 않아요. 고른 예시 상태를 보여 주기만 하며 실제 검사 결과가 아니에요.')
-      : el('p', {}, '실제 API 모드: 검사를 위해 입력한 코드를 위 주소의 서버로 전송합니다. 이 화면은 코드를 브라우저 저장소에 남기지 않아요. (서버가 원본을 저장하지 않는 정책은 D3로 확정됐지만, 실제 서버 구현은 아직 확인되지 않았어요.)')
+      : el('p', {}, '실제 API 모드: 입력한 코드를 위 주소의 서버로 전송해 A01 규칙을 검사합니다. 화면은 코드를 브라우저 저장소에 남기지 않아요. 현재 서버는 검사 기록과 재검사 비교를 저장하지 않습니다.')
   );
 }
 modeEls.forEach((r) => r.addEventListener('change', syncMode));
@@ -92,7 +95,7 @@ function scopeSection(run) {
     : el('p', { class: 'muted' }, '실행한 규칙이 없어요.');
   const skipped = run.skippedRules.length
     ? el('ul', { class: 'plain' }, run.skippedRules.map((r) =>
-        el('li', {}, el('b', {}, r.ruleId || '(ID 없음)'), ` — ${(r.reason && SKIP_REASON[r.reason]) || (r.reason ? `이유 코드: ${r.reason}` : '이유 정보 없음')}`)))
+        el('li', {}, el('b', {}, r.ruleId || '(ID 없음)'), ` — ${(r.reason && SKIP_REASON[r.reason]) || r.reason || '이유 정보 없음'}`)))
     : el('p', { class: 'muted' }, '서버가 알려 준 미적용 규칙이 없어요.');
   return el('section', { 'aria-labelledby': 'scope-h' },
     el('h3', { id: 'scope-h' }, '검사 범위'),
@@ -114,12 +117,14 @@ function renderRun(run) {
   if (run.status === 'not_applicable') {
     return showResult(sampleBanner(),
       el('h2', {}, '검사하지 못했어요 (적용된 규칙 0개)'),
+      el('p', { class: 'muted small' }, `실행 ID: ${run.runId || '없음'}`),
       el('p', {}, '이 입력에 적용할 수 있는 검사 규칙이 없었어요. 문제가 없다는 뜻이 아니에요.'),
       scopeSection(run), footnote());
   }
   if (run.findings.length === 0) {
     return showResult(sampleBanner(),
       el('h2', {}, '문제 없음'),
+      el('p', { class: 'muted small' }, `실행 ID: ${run.runId || '없음'}`),
       el('p', {}, `아래 ${run.executedRules.length}개 규칙으로 확인했을 때 발견된 문제가 없어요. 적용하지 못한 영역은 확인하지 못했어요.`),
       scopeSection(run), footnote());
   }

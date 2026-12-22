@@ -1,16 +1,12 @@
-// 백엔드 응답 계약 — 이 파일이 화면과 서버 사이의 유일한 접점이다.
-// 상태: **가정(ASSUMED)**. 원광의 backend-contract.md(W01-BE-01)가 아직 저장소에 없다.
-// 이름은 PR #6 공통 식별자(scan_run_id, finding_id, rule_id, location, status)와
-// PR #8 data-contract.md(status 값, skip_reason, outcome)를 따랐다.
-// 계약이 확정되면 이 파일의 FIELDS/ENDPOINT/normalize()만 고친다.
+// 화면과 서버 사이의 계약. 실제 백엔드 형식과 기존 예시 형식을 같은 화면 모델로 바꾼다.
 
-export const CONTRACT_STATUS = 'assumed';
+export const CONTRACT_STATUS = 'backend-w01';
 
-export const ENDPOINT = { method: 'POST', path: '/scans' };
+export const ENDPOINT = { method: 'POST', path: '/api/inspections' };
 
-// 요청: 확장자·파일 형식으로 제한하지 않는다(D2). 원문은 content 하나로만 보낸다.
+// 요청: 확장자·파일 형식으로 제한하지 않는다(D2).
 export function buildRequest(code) {
-  return { content: code };
+  return { code };
 }
 
 // 서버 status 값(PR #8 5절) → 화면 상태
@@ -31,6 +27,35 @@ export class ContractError extends Error {
 const asArray = (v) => (Array.isArray(v) ? v : []);
 const str = (v) => (typeof v === 'string' && v.trim() ? v : null);
 
+function fromBackend(raw) {
+  if (!str(raw.inspectionId) || !Array.isArray(raw.appliedRules) ||
+      !Array.isArray(raw.skippedRules) || !Array.isArray(raw.findings)) {
+    throw new ContractError('검사 ID 또는 결과·규칙 목록이 없습니다');
+  }
+  if (raw.appliedRules.some((id) => !str(id)) ||
+      raw.skippedRules.some((r) => !str(r?.ruleId))) {
+    throw new ContractError('규칙 ID가 없습니다');
+  }
+  if (raw.appliedRules.length === 0 && raw.skippedRules.length === 0) {
+    throw new ContractError('검사 범위를 알 수 없습니다');
+  }
+  return {
+    scan_run_id: raw.inspectionId,
+    status: raw.status === 'completed' && raw.appliedRules.length === 0 ? 'not_applicable' : raw.status,
+    executed_rules: raw.appliedRules.map((rule_id) => ({ rule_id })),
+    skipped_rules: raw.skippedRules.map((r) => ({ rule_id: r.ruleId, skip_reason: r.reason })),
+    findings: raw.findings.map((f) => ({
+      finding_id: f.findingId,
+      rule_id: f.ruleId,
+      severity: f.severity,
+      location: f.location ? { line_start: f.location.line, line_end: f.location.line } : null,
+      easy_explanation: f.explanation,
+      recommended_action: f.recommendation,
+      masked_excerpt: f.snippet,
+    })),
+  };
+}
+
 function normalizeLocation(loc) {
   if (!loc || typeof loc !== 'object') return null;
   const start = Number.isInteger(loc.line_start) ? loc.line_start : null;
@@ -42,6 +67,7 @@ function normalizeLocation(loc) {
 // 어떤 경우에도 "알 수 없음"을 "문제 없음"으로 바꾸지 않는다.
 export function normalize(raw) {
   if (!raw || typeof raw !== 'object') throw new ContractError('응답이 JSON 객체가 아닙니다');
+  if ('inspectionId' in raw) raw = fromBackend(raw);
   const status = STATUS_MAP[raw.status];
   if (!status) throw new ContractError(`알 수 없는 status: ${String(raw.status)}`);
 
@@ -82,5 +108,6 @@ export function normalize(raw) {
 
 // 오류 응답 본문에서 error_code만 꺼낸다(원문·메시지 전체는 화면에 쓰지 않는다).
 export function readErrorCode(body) {
-  return body && typeof body === 'object' ? str(body.error_code) : null;
+  if (!body || typeof body !== 'object') return null;
+  return str(body.error?.code) || str(body.error_code);
 }
