@@ -14,11 +14,11 @@
 
 | 담당 | Issue ID | 담당 결과 |
 |---|---|---|
-| 선한 · 기획 | W02-PM-01 | 핵심 흐름·결정·통합 검수 |
-| 태환 · 프론트 | W02-FE-01 | 기능이 보이는 화면, 마커·보완 목록·결과 버튼 |
-| 원광 · 백엔드 | W02-BE-01 | 실패 유형, 수정/재검사, ZIP/PDF/PR 경로 |
-| 민우 · DB | W02-DB-01 | 실행·화면 근거·전후 결과·산출물 상태 |
-| 기훈 · QA·브라우저 | W02-QA-01 | 격리 미리보기, 화면 근거·기능 유지·OCR 비교 |
+| 선한 · 기획 | [W02-PM-01](https://github.com/sunhan2002-cyber/vibeguard/issues/13) | 핵심 흐름·결정·통합 검수 |
+| 태환 · 프론트 | [W02-FE-01](https://github.com/sunhan2002-cyber/vibeguard/issues/14) | 기능이 보이는 화면, 마커·보완 목록·결과 버튼 |
+| 원광 · 백엔드 | [W02-BE-01](https://github.com/sunhan2002-cyber/vibeguard/issues/15) | 실패 유형, 수정/재검사, ZIP/PDF/PR 경로 |
+| 민우 · DB | [W02-DB-01](https://github.com/sunhan2002-cyber/vibeguard/issues/16) | 실행·화면 근거·전후 결과·산출물 상태 |
+| 기훈 · QA·브라우저 | [W02-QA-01](https://github.com/sunhan2002-cyber/vibeguard/issues/17) | 격리 미리보기, 화면 근거·기능 유지·OCR 비교 |
 
 ## 공통 완료 기준
 
