@@ -1,4 +1,6 @@
 import './style.css';
+import { initWorkflow } from './workflow.js';
+import { errorInfo } from './scan-errors.js';
 import { apiAdapter, sampleAdapter, ScanFailure, SAMPLE_SCENARIOS } from './adapters.js';
 
 const $ = (id) => document.getElementById(id);
@@ -17,17 +19,6 @@ const SKIP_REASON = {
   format_not_detected: '입력 형식을 알아보지 못해 적용하지 않았어요',
   sample_not_implemented: '예시 데이터 — 구현되지 않은 규칙',
 };
-const ERROR_TEXT = {
-  engine_timeout: '검사가 너무 오래 걸려 중단됐어요.',
-  OPENAI_KEY_MISSING: '서버에 OpenAI API 키가 설정되지 않았어요. 실행 안내를 확인해 주세요.',
-  OPENAI_KEY_INVALID: 'OpenAI API 키가 거부됐어요. 키를 확인해 주세요.',
-  OPENAI_RATE_LIMITED: 'OpenAI 사용 한도에 도달했어요. 잠시 후 다시 시도해 주세요.',
-  OPENAI_UNAVAILABLE: 'OpenAI에 연결하지 못했어요. 다시 시도해 주세요.',
-  OPENAI_BAD_RESPONSE: 'AI 응답을 결과로 읽을 수 없어요. 다시 시도해 주세요.',
-  AI_INPUT_TOO_LARGE: '현재 시연에서는 AI 검사 입력을 1MB까지 받을 수 있어요.',
-  AI_PLAIN_LANGUAGE_FAILED: '검사 설명이 너무 어려운 말로 작성돼 다시 시도했지만 고치지 못했어요. 잠시 후 다시 검사해 주세요.',
-};
-
 const form = $('scan-form');
 const codeEl = $('code');
 const modeEls = form.elements.mode;
@@ -142,6 +133,8 @@ function locationText(loc) {
   return loc.lineEnd !== loc.lineStart ? `${file}${loc.lineStart}–${loc.lineEnd}번째 줄` : `${file}${loc.lineStart}번째 줄`;
 }
 
+const workflow = initWorkflow({ $, el, locationText });
+
 function scopeSection(run) {
   const executed = run.executedRules.length
     ? el('ul', { class: 'chips' }, run.executedRules.map((r) => el('li', {}, r.ruleId || '(ID 없음)')))
@@ -170,7 +163,7 @@ function aiReport(run) {
 }
 
 function findingItem(f) {
-  return el('li', { class: `finding sev-${f.severity || 'unknown'}` },
+  return el('li', { class: `finding sev-${f.severity || 'unknown'}`, 'data-finding-id': f.findingId, tabindex: '-1' },
     el('div', { class: 'row' },
       el('span', { class: 'badge' }, SEVERITY[f.severity] || '심각도 정보 없음'),
       el('strong', {}, f.ruleId === 'AI01' ? 'AI01 · AI 제안' : f.ruleId), el('span', { class: 'muted' }, locationText(f.location))),
@@ -181,17 +174,27 @@ function findingItem(f) {
 }
 
 function renderRun(run) {
-  if (run.status === 'running') {
-    return showResult(el('h2', {}, '검사가 진행 중이에요'), el('p', {}, '서버가 아직 끝나지 않았다고 응답했어요. 결과를 다시 받아오는 방식은 아직 정해지지 않았어요.'), el('p', { class: 'muted small' }, `실행 ID: ${run.runId || '없음'}`));
+  if (run.status === 'pending' || run.status === 'running') {
+    return showResult(el('h2', {}, run.status === 'pending' ? '검사가 대기 중이에요' : '검사가 진행 중이에요'), el('p', {}, '서버가 아직 끝나지 않았다고 응답했어요. 결과를 다시 받아오는 방식은 아직 정해지지 않았어요.'), el('p', { class: 'muted small' }, `실행 ID: ${run.runId || '없음'}`));
   }
   if (run.status === 'failed') {
-    return renderError({ title: '검사하지 못했어요', body: ERROR_TEXT[run.errorCode] || '검사 중 서버에서 문제가 생겼어요.', code: run.errorCode, runId: run.runId });
+    const error = errorInfo(run.errorCode);
+    return renderError({ title: '검사하지 못했어요', body: error.message, code: run.errorCode, runId: run.runId, retry: error.retry });
   }
   if (run.status === 'not_applicable') {
     return showResult(sampleBanner(),
       el('h2', {}, '검사하지 못했어요 (적용된 규칙 0개)'),
       el('p', { class: 'muted small' }, `실행 ID: ${run.runId || '없음'}`),
       el('p', {}, '이 입력에 적용할 수 있는 검사 규칙이 없었어요. 문제가 없다는 뜻이 아니에요.'),
+      scopeSection(run), footnote(run));
+  }
+  if (run.status === 'partial') {
+    return showResult(sampleBanner(),
+      el('h2', {}, '일부 검사만 완료됐어요'),
+      el('p', {}, errorInfo('PARTIAL_FAILURE').message),
+      el('p', { class: 'muted small' }, `실행 ID: ${run.runId || '없음'}`),
+      aiReport(run),
+      run.findings.length ? el('ol', { class: 'findings' }, run.findings.map(findingItem)) : null,
       scopeSection(run), footnote(run));
   }
   if (run.findings.length === 0) {
@@ -217,7 +220,7 @@ function renderRun(run) {
 
 function renderError({ title, body, code, runId, retry = true }) {
   const retryBtn = retry ? el('button', { type: 'button', class: 'secondary', id: 'retry' }, '다시 시도') : null;
-  showResult(el('h2', {}, title), el('p', { role: 'alert' }, body),
+  showResult(sampleBanner(), el('h2', {}, title), el('p', { role: 'alert' }, body),
     code ? el('p', { class: 'muted small' }, `오류 코드: ${code}`) : null,
     runId ? el('p', { class: 'muted small' }, `실행 ID: ${runId}`) : null,
     retryBtn);
@@ -234,10 +237,12 @@ function failureView(e) {
       return renderError({ title: '서버에 연결하지 못했어요', body: '주소가 맞는지, 서버가 켜져 있는지 확인한 뒤 다시 시도해 주세요.' });
     case 'timeout':
       return renderError({ title: '응답이 너무 늦어요', body: mode() === 'ai' ? 'AI 검토가 오래 걸려 중단됐어요. 다시 시도해 주세요.' : '15초 안에 서버 응답이 오지 않았어요. 다시 시도해 주세요.' });
-    case 'http':
-      return renderError({ title: '서버가 요청을 받아들이지 않았어요', body: `HTTP ${d.status}${d.errorCode ? ` · ${ERROR_TEXT[d.errorCode] || ''}` : ''}`, code: d.errorCode });
+    case 'http': {
+      const error = errorInfo(d.errorCode, d.status);
+      return renderError({ title: '서버가 요청을 받아들이지 않았어요', body: `HTTP ${d.status} · ${error.message}`, code: d.errorCode, retry: error.retry });
+    }
     case 'contract':
-      return renderError({ title: '서버 응답을 이해하지 못했어요', body: `화면이 가정한 응답 형식과 달라요. (${d.reason}) 문제 없음으로 표시하지 않았어요.` });
+      return renderError({ title: '서버 응답을 이해하지 못했어요', body: `화면이 가정한 응답 형식과 달라요. (${d.reason}) 미확인 상태예요.`, retry: false });
     default:
       throw e;
   }
@@ -259,7 +264,13 @@ form.addEventListener('submit', async (ev) => {
     return;
   }
   setHint('');
+  const selectedMode = mode();
   running = true;
+  workflow.setRun(null, 'running');
+  for (const radio of modeEls) radio.disabled = true;
+  codeEl.readOnly = true;
+  fileEl.disabled = true;
+  $('load-example').disabled = true;
   submitEl.disabled = true;
   submitEl.textContent = '검사 중…';
   form.setAttribute('aria-busy', 'true');
@@ -269,12 +280,18 @@ form.addEventListener('submit', async (ev) => {
     const run = mode() === 'sample'
       ? await sampleAdapter({ scenario: scenarioEl.value })
       : await apiAdapter({ baseUrl: apiUrlEl.value.trim(), code: codeEl.value, ai: mode() === 'ai', signal: currentCtl.signal });
+    workflow.setRun(selectedMode === 'sample' ? null : run, selectedMode === 'sample' ? 'sample' : run.status);
     renderRun(run);
   } catch (e) {
+    workflow.setRun(null, 'failed');
     failureView(e);
   } finally {
     running = false;
     currentCtl = null;
+    for (const radio of modeEls) radio.disabled = false;
+    codeEl.readOnly = false;
+    fileEl.disabled = false;
+    $('load-example').disabled = false;
     submitEl.disabled = false;
     submitEl.textContent = '코드 검사하기 ↗';
     form.removeAttribute('aria-busy');

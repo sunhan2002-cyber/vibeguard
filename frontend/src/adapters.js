@@ -19,6 +19,7 @@ export async function apiAdapter({ baseUrl, code, signal, ai = false, timeoutMs 
   const onAbort = () => ctl.abort('cancel');
   if (signal) signal.addEventListener('abort', onAbort, { once: true });
   let res;
+  let body;
   try {
     res = await fetch(url, {
       method: ENDPOINT.method,
@@ -28,6 +29,12 @@ export async function apiAdapter({ baseUrl, code, signal, ai = false, timeoutMs 
       cache: 'no-store',
       signal: ctl.signal,
     });
+    try {
+      body = await res.json();
+    } catch (error) {
+      if (ctl.signal.aborted) throw error;
+      body = null;
+    }
   } catch (e) {
     if (ctl.signal.reason === 'timeout') throw new ScanFailure('timeout');
     if (ctl.signal.reason === 'cancel') throw e;
@@ -35,12 +42,6 @@ export async function apiAdapter({ baseUrl, code, signal, ai = false, timeoutMs 
   } finally {
     clearTimeout(timer);
     if (signal) signal.removeEventListener('abort', onAbort);
-  }
-  let body = null;
-  try {
-    body = await res.json();
-  } catch {
-    body = null;
   }
   if (!res.ok) throw new ScanFailure('http', { status: res.status, errorCode: readErrorCode(body) });
   try {

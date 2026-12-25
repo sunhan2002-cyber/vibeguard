@@ -1,3 +1,5 @@
+import { normalizeWorkflow } from './workflow-contract.js';
+
 // 화면과 서버 사이의 계약. 실제 백엔드 형식과 기존 예시 형식을 같은 화면 모델로 바꾼다.
 
 export const CONTRACT_STATUS = 'backend-w01';
@@ -11,7 +13,9 @@ export function buildRequest(code) {
 
 // 서버 status 값(PR #8 5절) → 화면 상태
 const STATUS_MAP = {
+  pending: 'pending',
   running: 'running',
+  partial: 'partial',
   completed: 'completed',
   not_applicable: 'not_applicable',
   failed: 'failed',
@@ -32,11 +36,14 @@ function fromBackend(raw) {
       !Array.isArray(raw.skippedRules) || !Array.isArray(raw.findings)) {
     throw new ContractError('검사 ID 또는 결과·규칙 목록이 없습니다');
   }
+  if (raw.findings.some((finding) => !finding || typeof finding !== 'object')) {
+    throw new ContractError('발견 항목 형식이 올바르지 않습니다');
+  }
   if (raw.appliedRules.some((id) => !str(id)) ||
       raw.skippedRules.some((r) => !str(r?.ruleId))) {
     throw new ContractError('규칙 ID가 없습니다');
   }
-  if (raw.appliedRules.length === 0 && raw.skippedRules.length === 0) {
+  if (raw.status === 'completed' && raw.appliedRules.length === 0 && raw.skippedRules.length === 0) {
     throw new ContractError('검사 범위를 알 수 없습니다');
   }
   if (raw.appliedRules.includes('AI01') && !str(raw.aiSummary)) {
@@ -44,6 +51,8 @@ function fromBackend(raw) {
   }
   return {
     scan_run_id: raw.inspectionId,
+    error_code: raw.errorCode,
+    workflow: raw.workflow,
     ai_summary: raw.aiSummary,
     ai_model: raw.model,
     ai_coverage: raw.aiCoverage,
@@ -56,6 +65,7 @@ function fromBackend(raw) {
       severity: f.severity,
       location: f.location ? { line_start: f.location.line, line_end: f.location.line } : null,
       easy_explanation: f.explanation,
+      user_impact: f.userImpact,
       recommended_action: f.recommendation,
       masked_excerpt: f.snippet,
     })),
@@ -72,9 +82,9 @@ function normalizeLocation(loc) {
 // 서버 응답(JSON) → 화면용 객체. 계약을 벗어나면 ContractError.
 // 어떤 경우에도 "알 수 없음"을 "문제 없음"으로 바꾸지 않는다.
 export function normalize(raw) {
-  if (!raw || typeof raw !== 'object') throw new ContractError('응답이 JSON 객체가 아닙니다');
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new ContractError('응답이 JSON 객체가 아닙니다');
   if ('inspectionId' in raw) raw = fromBackend(raw);
-  const status = STATUS_MAP[raw.status];
+  const status = Object.hasOwn(STATUS_MAP, raw.status) ? STATUS_MAP[raw.status] : null;
   if (!status) throw new ContractError(`알 수 없는 status: ${String(raw.status)}`);
 
   const run = {
@@ -96,22 +106,25 @@ export function normalize(raw) {
       severity: str(f && f.severity),
       location: normalizeLocation(f && f.location),
       explanation: str(f && f.easy_explanation),
+      impact: str(f && f.user_impact),
       action: str(f && f.recommended_action),
       excerpt: str(f && f.masked_excerpt), // 서버가 가린 조각만. 없으면 생략.
     })),
   };
 
-  if (status === 'completed') {
-    // PR #8: completed는 실행한 규칙 1개 이상. 0개인데 completed면 범위를 알 수 없다 → 문제 없음으로 보이면 안 된다.
-    if (run.executedRules.length === 0) {
-      throw new ContractError('completed인데 실행한 규칙 목록이 비어 있습니다');
-    }
-    if (run.findings.some((f) => !f.findingId || !f.ruleId)) {
-      throw new ContractError('finding_id 또는 rule_id가 없는 발견 항목이 있습니다');
+  if (status === 'completed' && run.executedRules.length === 0) {
+    throw new ContractError('completed인데 실행한 규칙 목록이 비어 있습니다');
+  }
+  if (status === 'completed' || status === 'partial') {
+    if (run.findings.some((f) => !f.findingId || !f.ruleId) ||
+        new Set(run.findings.map((f) => f.findingId)).size !== run.findings.length) {
+      throw new ContractError('유효하고 서로 다른 발견 항목 ID와 규칙 ID가 필요합니다');
     }
   } else if (run.findings.length > 0) {
     throw new ContractError(`${status} 상태인데 발견 항목이 있습니다`);
   }
+  // Optional W02 envelope. A plain W01 response keeps its existing shape.
+  if (raw.workflow) run.workflow = normalizeWorkflow(raw.workflow, run);
   return run;
 }
 
