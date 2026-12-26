@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>알림창이 뜨는 화면</title></head>
+<body>
+  <h1>출석 확인</h1>
+  <button id="check-in" type="button">출석하기</button>
+  <button id="print-page" type="button">인쇄하기</button>
+  <script>
+    alert('출석 확인을 시작합니다.');
+    document.getElementById('check-in').onclick = () => alert('출석했습니다.');
+    document.getElementById('print-page').onclick = () => print();
+  </script>
+</body>
+</html>

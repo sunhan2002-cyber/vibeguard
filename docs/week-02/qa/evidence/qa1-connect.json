@@ -1,0 +1,298 @@
+{
+  "설명": "연결 확인용 서버로 이은 결과. 제품 백엔드에는 아직 연결되지 않았다.",
+  "실행시각": "2026-12-26T09:58:07.545Z",
+  "브라우저": "Edg/159.0.4402.78",
+  "태환화면": "PR #18 7cedefa",
+  "확인": [
+    {
+      "조건": "QA-1",
+      "확인": "1240px 화면: 마커 수가 관측한 문제 수와 같다",
+      "결과": "통과",
+      "값": "2개"
+    },
+    {
+      "조건": "QA-1",
+      "확인": "1240px 화면: 1번 마커가 배너 그림의 가운데에 있다",
+      "결과": "통과",
+      "값": "차이 0.6px"
+    },
+    {
+      "조건": "QA-1",
+      "확인": "1240px 화면: 2번 마커가 버튼을 덮은 공지 위에 있다",
+      "결과": "통과",
+      "값": "마커 (619, 515) · 공지 {\"x\":614,\"y\":502,\"width\":78,\"height\":26}"
+    },
+    {
+      "조건": "I-1",
+      "확인": "1번 마커를 누르면 같은 번호의 A01 설명과 36번째 줄이 나온다",
+      "결과": "통과",
+      "값": "실행ID:1"
+    },
+    {
+      "조건": "I-1",
+      "확인": "2번 마커를 누르면 같은 번호의 SCR01 설명과 40번째 줄이 나온다",
+      "결과": "통과",
+      "값": "실행ID:browser:1"
+    },
+    {
+      "조건": "I-1",
+      "확인": "‘코드에서 같은 문제 보기’가 목록의 같은 문제로 이동한다",
+      "결과": "통과",
+      "값": ""
+    },
+    {
+      "조건": "I-1",
+      "확인": "코드 결과·화면 근거·마커의 실행 ID가 같다",
+      "결과": "통과",
+      "값": ""
+    },
+    {
+      "조건": "QA-1",
+      "확인": "관측한 버튼·화면·라우트가 핵심 기능 목록에 모두 나온다",
+      "결과": "통과",
+      "값": "8개"
+    },
+    {
+      "조건": "QA-1",
+      "확인": "390px 화면: 마커 수가 관측한 문제 수와 같다",
+      "결과": "통과",
+      "값": "2개"
+    },
+    {
+      "조건": "QA-1",
+      "확인": "390px 화면: 1번 마커가 배너 그림의 가운데에 있다",
+      "결과": "통과",
+      "값": "차이 0.4px"
+    },
+    {
+      "조건": "QA-1",
+      "확인": "390px 화면: 2번 마커가 버튼을 덮은 공지 위에 있다",
+      "결과": "통과",
+      "값": "마커 (225, 455) · 공지 {\"x\":224,\"y\":450,\"width\":28,\"height\":9}"
+    },
+    {
+      "조건": "QA-1",
+      "확인": "화면을 그리지 못하면 마커 없이 실패 안내가 나온다",
+      "결과": "통과",
+      "값": ""
+    },
+    {
+      "조건": "QA-1",
+      "확인": "그림 문제 6개 중 화면에서 보이는 1개에만 마커가 생긴다",
+      "결과": "통과",
+      "값": "문제 6개"
+    },
+    {
+      "조건": "I-2",
+      "확인": "F2에서 없어진 메모 추가가 ‘사라짐’으로, 누르지 않은 전체 삭제가 ‘미확인’으로 나온다",
+      "결과": "통과",
+      "값": "오늘의 메모 유지 / 메모 (#/memos) 유지 / 사용 안내 (#/guide) 유지 / 메모 추가 사라짐 / 순서 바꾸기 유지 / 전체 삭제 미확인 / 사용 안내 유지 / 도움말 보기 유지"
+    }
+  ],
+  "응답": {
+    "inspectionId": "dac396ca-f248-4dc6-a697-78fb270395de",
+    "status": "completed",
+    "findings": [
+      {
+        "findingId": "dac396ca-f248-4dc6-a697-78fb270395de:1",
+        "ruleId": "A01",
+        "severity": "high",
+        "location": {
+          "line": 36,
+          "column": 5
+        },
+        "explanation": "그림을 설명하는 글이 없어요. 화면을 소리로 듣는 방문자는 이 그림이 무엇인지 알기 어렵습니다.",
+        "recommendation": "그림이 전하는 내용을 짧게 설명하도록 코딩 도구에 요청하세요. 장식용이라면 읽지 않고 넘어가게 해 달라고 요청하세요.",
+        "evidence": "그림 설명이 입력되지 않았습니다.",
+        "snippet": null
+      },
+      {
+        "findingId": "dac396ca-f248-4dc6-a697-78fb270395de:browser:1",
+        "ruleId": "SCR01",
+        "source": "browser",
+        "severity": "medium",
+        "location": {
+          "line": 40,
+          "column": 7
+        },
+        "explanation": "‘순서 바꾸기’ 버튼의 가운데가 다른 요소에 가려져 있어요. 그 부분을 누르면 버튼이 눌리지 않습니다.",
+        "userImpact": "방문자가 버튼을 눌러도 반응이 없어 고장 난 것으로 느낄 수 있어요.",
+        "recommendation": "버튼 위에 겹친 요소를 다른 곳으로 옮겨 달라고 코딩 도구에 요청하세요.",
+        "evidence": "브라우저에서 버튼 가운데를 확인하니 버튼 대신 <p> 요소(43번째 줄)가 눌립니다.",
+        "snippet": null
+      }
+    ],
+    "appliedRules": [
+      "A01",
+      "SCR01"
+    ],
+    "skippedRules": [],
+    "workflow": {
+      "scanRunId": "dac396ca-f248-4dc6-a697-78fb270395de",
+      "preview": {
+        "status": "ready",
+        "imageUrl": "/api/previews/dac396ca-f248-4dc6-a697-78fb270395de.png",
+        "width": 1280,
+        "height": 800,
+        "viewport": {
+          "width": 1280,
+          "height": 800,
+          "deviceScaleFactor": 1
+        },
+        "markers": [
+          {
+            "findingId": "dac396ca-f248-4dc6-a697-78fb270395de:1",
+            "x": 640,
+            "y": 223,
+            "rect": {
+              "x": 233,
+              "y": 176,
+              "width": 814,
+              "height": 96
+            },
+            "evidence": "observed",
+            "element": "img@36:5",
+            "shown": 1
+          },
+          {
+            "findingId": "dac396ca-f248-4dc6-a697-78fb270395de:browser:1",
+            "x": 759,
+            "y": 317,
+            "rect": {
+              "x": 645,
+              "y": 296,
+              "width": 230,
+              "height": 44
+            },
+            "evidence": "observed",
+            "element": "button#sort-memo",
+            "shown": 1
+          }
+        ]
+      },
+      "features": [
+        {
+          "featureId": "screen:/",
+          "type": "screen",
+          "label": "오늘의 메모",
+          "status": "verified",
+          "effect": {
+            "title": "오늘의 메모"
+          }
+        },
+        {
+          "featureId": "route:#/memos",
+          "screenId": "screen:/",
+          "type": "route",
+          "label": "메모 (#/memos)",
+          "status": "verified",
+          "effect": {
+            "route": "#/memos"
+          }
+        },
+        {
+          "featureId": "route:#/guide",
+          "screenId": "screen:/",
+          "type": "route",
+          "label": "사용 안내 (#/guide)",
+          "status": "verified",
+          "effect": {
+            "route": "#/guide",
+            "title": "사용 안내"
+          }
+        },
+        {
+          "featureId": "input:#memo-input",
+          "screenId": "screen:/",
+          "type": "input",
+          "label": "새 메모",
+          "status": "verified",
+          "effect": {
+            "accepts": true
+          }
+        },
+        {
+          "featureId": "button:#add-memo",
+          "screenId": "screen:/",
+          "type": "button",
+          "label": "메모 추가",
+          "status": "verified",
+          "effect": {
+            "added": [
+              "메모 3개",
+              "점검용 문구"
+            ],
+            "removed": [
+              "메모 2개"
+            ],
+            "states": [
+              "memo-input {\"value\":\"\"}"
+            ]
+          }
+        },
+        {
+          "featureId": "button:#sort-memo",
+          "screenId": "screen:/",
+          "type": "button",
+          "label": "순서 바꾸기",
+          "status": "unverified",
+          "reason": "COVERED"
+        },
+        {
+          "featureId": "button:#clear-memo",
+          "screenId": "screen:/",
+          "type": "button",
+          "label": "전체 삭제",
+          "status": "skipped",
+          "reason": "RISKY_ACTION"
+        },
+        {
+          "featureId": "screen:#/guide",
+          "type": "screen",
+          "label": "사용 안내",
+          "status": "verified",
+          "effect": {
+            "title": "사용 안내"
+          }
+        },
+        {
+          "featureId": "button:#show-tip",
+          "screenId": "screen:#/guide",
+          "type": "button",
+          "label": "도움말 보기",
+          "status": "verified",
+          "effect": {
+            "added": [
+              "메모는 이 화면을 닫으면 사라집니다."
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "화면마커": [
+    {
+      "x": 535,
+      "y": 448.921875
+    },
+    {
+      "x": 618.671875,
+      "y": 515.015625
+    }
+  ],
+  "픽셀영역": {
+    "배너": {
+      "x": 249,
+      "y": 416,
+      "width": 572,
+      "height": 67
+    },
+    "공지": {
+      "x": 614,
+      "y": 502,
+      "width": 78,
+      "height": 26
+    }
+  },
+  "입력칸판정이화면에나옴": false
+}

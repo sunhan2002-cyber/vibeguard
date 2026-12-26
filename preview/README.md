@@ -1,0 +1,131 @@
+# 격리 미리보기
+
+올라온 HTML 코드를 격리된 브라우저에서 열어 화면 이미지, 문제 위치, 버튼·입력칸·화면·라우트를 관측한다. 수정 전후를 비교해 기능이 그대로인지도 판정한다.
+
+- 외부 패키지는 쓰지 않는다. 컴퓨터에 설치된 Edge나 Chrome을 쓰고, 다른 위치에 있으면 환경 변수 `BROWSER_PATH`로 알려 준다.
+- 시험: `npm test --prefix preview`
+- **아직 `backend/`에 연결하지 않았다.** 아래 방식으로 이으면 태환의 PR #18 화면에 그대로 나오는 것은 확인했다([결과](../docs/week-02/qa/README.md)).
+
+## 서버에서 부르기
+
+```js
+import { compareFeatures, previewCode } from '../preview/preview.js';
+
+const run = inspect(code);
+const imageUrl = `/api/previews/${run.inspectionId}.png`;
+const preview = await previewCode({ code, scanRunId: run.inspectionId, findings: run.findings, imageUrl });
+
+const response = {
+  ...run,
+  findings: [...run.findings, ...preview.findings],
+  appliedRules: [...run.appliedRules, ...preview.appliedRules],
+  skippedRules: [...run.skippedRules, ...preview.skippedRules],
+  workflow: preview.workflow,
+};
+// preview.image(PNG)는 imageUrl로 요청이 오면 따로 보낸다. 화면을 열지 못했으면 null이다.
+```
+
+수정 전후를 비교할 때는 두 코드를 각각 `previewCode`로 연 뒤 결과를 넘긴다. `userFeatures`는 사용자가 직접 추가한 기능 목록이다.
+
+```js
+const { performed, reason, features } = compareFeatures(before, after, userFeatures);
+```
+
+`performed`가 `false`면 비교하지 못한 것이다. 이전 코드가 없을 때도 그렇다. 이때 기능 목록이 비어 있어도 "사라진 기능 없음"으로 보여 주면 안 된다.
+
+서버에서 지킬 것:
+
+- **동시에 여는 미리보기 수를 제한한다.** 7개를 함께 열었을 때 정상 코드도 시간 제한에 걸렸고, 3개까지는 안정적이었다.
+- 이미지, `features[].effect`, `observation`에는 사용자 화면의 글자가 들어 있다. DB나 로그에 남기지 않는 것을 제안한다.
+
+## 돌려주는 값
+
+| 필드 | 내용 |
+|---|---|
+| `status` | `completed` 끝까지 관측함 / `partial` 화면은 열었지만 일부를 확인하지 못함 / `failed` 화면을 열지 못함 |
+| `reason` | 실패 이유 |
+| `image` | 화면 이미지(PNG) |
+| `workflow.preview` | 이미지 크기, 뷰포트, 마커 |
+| `workflow.features` | 관측한 버튼(`button`), 화면(`screen`), 라우트(`route`), 입력칸(`input`). PR #18은 아직 `input`을 받지 않아 **입력칸이 사라져도 화면에 나오지 않는다** |
+| `findings` | 화면에서 찾은 문제. 지금은 `SCR01`(버튼의 가운데가 다른 요소에 가려져 눌리지 않음) 하나다 |
+| `appliedRules`, `skippedRules` | `SCR01`을 적용했는지, 못 했다면 그 이유 |
+| `unplaced` | 마커를 찍지 못한 문제와 이유 |
+| `observation` | 막은 요청, 누른 순서, 걸린 시간 |
+
+**마커 좌표**는 이미지 왼쪽 위에서부터 센 픽셀이다. `evidence`가 `observed`면 규칙이 짚은 줄·칸의 요소를 화면에서 찾은 것이고, `inferred`면 줄 번호만 알아 추정한 것이다. AI 의견(`AI01`)은 칸 번호가 정확하지 않아 항상 `inferred`다.
+
+**기능 ID**는 `button:#add-memo`, `button:screen:/:보내기`, `input:#memo-input`, `route:#/guide`, `screen:#/guide` 형태다. 같은 기능이면 다시 열어도, 수정본에서도 같은 ID가 나온다.
+
+## 전후 판정
+
+| 판정 | 뜻 |
+|---|---|
+| `retained` 유지 | 전후 모두 눌러서 같은 결과를 봤다. 입력칸은 전후 모두 글자가 들어갔다 |
+| `changed` 변경 | 결과가 달라졌거나(`DIFFERENT_RESULT`), 전에는 안 되던 것이 되거나(`NOW_WORKS`), 이름이 바뀌었다(`RENAMED`) |
+| `removed` 사라짐 | 화면에서 없어졌거나(`NOT_ON_SCREEN`), 전에는 동작했는데 눌러도 그 결과가 나오지 않는다 |
+| `unknown` 미확인 | 한쪽이라도 실제로 확인하지 못했다. 이유가 `reason`에 있다 |
+
+## 이유 코드
+
+**화면을 열지 못함** (`status: failed`)
+
+| 코드 | 뜻 |
+|---|---|
+| `EMPTY_INPUT` | 입력이 비었다 |
+| `INPUT_TOO_LARGE` | 1,000,000바이트를 넘는다 |
+| `NOT_HTML` | HTML이 아니라 바로 그릴 수 없다(일반 글, JSX 등). 확장자가 아니라 내용으로 판단한다 |
+| `BLANK_SCREEN` | 열렸지만 한 가지 색뿐인 빈 화면이다 |
+| `LOAD_TIMEOUT` | 5초 안에 열리지 않았다 |
+| `NOT_RESPONDING` | 열린 화면이 3초 동안 응답하지 않았다 |
+| `TIME_LIMIT` | 전체 12초를 넘었다 |
+| `CRASHED` | 메모리를 너무 많이 쓰는 등으로 화면이 죽었다 |
+| `BROWSER_NOT_FOUND`, `BROWSER_NOT_RESPONDING`, `BROWSER_EXITED` | 서버 쪽 브라우저 문제다. 사용자 코드 탓이 아니다 |
+
+**마커를 찍지 못함** (`unplaced`)
+
+| 코드 | 뜻 |
+|---|---|
+| `NO_LOCATION`, `NO_TAG_AT_LOCATION` | 줄 번호가 없거나, 그 위치에 태그가 없다 |
+| `AMBIGUOUS_LINE` | 줄 번호만 아는데 그 줄에 태그가 여러 개다 |
+| `NOT_RENDERED`, `NOT_VISIBLE` | 화면에 만들어지지 않았거나, 보이지 않는다 |
+| `OUTSIDE_IMAGE` | 이미지 범위 밖에 있다 |
+| `MOVING` | 찍는 동안 움직여 위치를 정할 수 없다 |
+| `PREVIEW_FAILED` | 화면을 열지 못했다 |
+
+**기능을 확인하지 못함** (`features[].reason`, 판정의 `reason`)
+
+| 코드 | 뜻 |
+|---|---|
+| `RISKY_ACTION`, `FORM_SUBMIT`, `EXTERNAL_LINK`, `NEW_WINDOW` | 삭제·결제·탈퇴 등, 폼 제출, 바깥 링크, 새 창이라 누르지 않았다 |
+| `DISABLED`, `NO_NAME` | 꺼진 버튼이거나, 구별할 이름이 없다 |
+| `COVERED` | 다른 요소에 가려져 눌리지 않았다 |
+| `NO_VISIBLE_CHANGE` | 누르거나 입력했지만 눈에 보이는 변화가 없었다 |
+| `INPUT_NOT_TRIED` | 비밀번호, 체크박스, 날짜, 파일처럼 글자를 넣어 보지 않는 입력칸이다 |
+| `SCRIPT_ERROR` | 누르자 오류가 났다 |
+| `OUTSIDE_NEEDED` | 바깥 주소나 다른 파일이 필요한데 격리 때문에 받지 못했다. 코드 탓인지 알 수 없다 |
+| `FEWER_SAME_NAME` | 이름이 같은 버튼이나 입력칸이 줄었는데 어느 것인지 알 수 없다 |
+| `NOT_FOUND_AGAIN` | 화면을 다시 열었을 때 같은 버튼을 찾지 못했다 |
+| `CHECK_INCOMPLETE` | 수정본을 끝까지 보지 못해 사라졌다고 할 수 없다 |
+| `NOT_OBSERVED` | 사용자가 추가한 기능을 화면에서 찾지 못했다 |
+| `TIME_LIMIT`, `NOT_RESPONDING`, `LOAD_TIMEOUT`, `CRASHED` | 위와 같다 |
+
+**비교하지 못함** (`performed: false`): `NO_PREVIOUS_CODE` 이전 코드가 없음, `BEFORE_PREVIEW_FAILED` 이전 화면을 열지 못함, `AFTER_PREVIEW_FAILED` 수정본 화면을 열지 못함
+
+## 격리 방법
+
+1. 실행할 때마다 임시 프로필로 브라우저를 새로 띄우고, 끝나면 프로세스와 폴더를 지운다. 오류 보고용 보조 프로세스(약 11MB)가 1분 안쪽으로 더 남을 때가 있지만 스스로 끝난다.
+2. 코드는 메모리에서 바로 넘긴다. 그 밖의 요청은 모두 끊고 종류와 호스트만 기록한다.
+3. 프로세스 전체의 통신도 끊는다. 2번만으로는 WebSocket과 WebRTC가 새어 나가는 것을 확인했다.
+4. 새 창, 폼 제출, 내려받기를 브라우저가 거부하게 한다.
+5. 화면 열기 5초, 동작 하나 3초, 전체 12초, 스크립트 메모리 512MB로 제한한다.
+
+## 한계
+
+- HTML 한 파일만 연다. React처럼 조립이 필요한 코드는 `NOT_HTML`이다.
+- 바깥 라이브러리나 API를 쓰는 앱은 그 부분을 확인할 수 없다. 바깥 파일이 하나라도 빠지면 배치가 달라질 수 있어 `SCR01`도 적용하지 않는다.
+- 폼 안의 버튼은 누르지 않으므로 항상 미확인이다.
+- 버튼을 눌러 나타난 창(모달) 안의 버튼, `<div>`에 스크립트로만 붙인 클릭, iframe 안은 목록에 나오지 않는다.
+- 시각이나 무작위 값을 보여 주는 화면은 그대로여도 `changed`로 나올 수 있다.
+- 이미지는 첫 화면만 찍고 높이 8,000px까지다.
+- 브라우저 자체의 보안 허점까지 막지는 못한다. 실제 서비스에서는 권한이 낮은 별도 컴퓨터나 컨테이너에서 돌리는 것이 안전하다.
+- Windows 11과 Edge 159에서만 확인했다.

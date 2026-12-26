@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>그림판으로만 만든 화면</title></head>
+<body style="margin: 0">
+  <canvas id="game" width="800" height="400"></canvas>
+  <script>
+    // 글자와 버튼이 모두 그림이라, 화면에는 보여도 브라우저의 요소 정보에는 없다.
+    const pen = document.getElementById('game').getContext('2d');
+    pen.fillStyle = '#e0f2fe'; pen.fillRect(0, 0, 800, 400);
+    pen.fillStyle = '#0c4a6e'; pen.font = '28px "Malgun Gothic", sans-serif'; pen.fillText('점수 10점', 40, 70);
+    pen.fillRect(40, 120, 160, 56);
+    pen.fillStyle = '#ffffff'; pen.font = '20px "Malgun Gothic", sans-serif'; pen.fillText('게임 시작', 78, 155);
+  </script>
+</body>
+</html>
