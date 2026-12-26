@@ -1,0 +1,543 @@
+{
+  "브라우저": "Edg/159.0.4402.78",
+  "실행파일": "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  "Node": "v24.15.0",
+  "실행시각": "2026-12-26T09:56:06.115Z",
+  "결과": [
+    {
+      "예제": "(만들어 씀) 한도 안의 큰 입력",
+      "내용": "1,000,000바이트에 가까운 화면(큰 입력)",
+      "입력바이트": 998972,
+      "규칙발견수": 0,
+      "기대": {
+        "status": "completed",
+        "features": {
+          "button:#count": "verified"
+        }
+      },
+      "실제": {
+        "status": "completed",
+        "features": {
+          "button:#count": "verified"
+        }
+      },
+      "걸린시간ms": 5272,
+      "차단기록": [],
+      "기능": [
+        {
+          "featureId": "screen:/",
+          "label": "큰 입력",
+          "결과": "verified"
+        },
+        {
+          "featureId": "button:#count",
+          "label": "개수 세기",
+          "결과": "verified"
+        }
+      ]
+    },
+    {
+      "예제": "(만들어 씀) 한도를 넘는 입력",
+      "내용": "한도보다 큰 입력(큰 입력)",
+      "입력바이트": 1099996,
+      "규칙발견수": 0,
+      "기대": {
+        "status": "failed",
+        "reason": "INPUT_TOO_LARGE"
+      },
+      "실제": {
+        "status": "failed",
+        "reason": "INPUT_TOO_LARGE"
+      },
+      "걸린시간ms": 1,
+      "차단기록": [],
+      "기능": []
+    },
+    {
+      "예제": "13-risky-buttons.html",
+      "내용": "폼 제출·결제·탈퇴·삭제·외부 링크",
+      "입력바이트": 1205,
+      "규칙발견수": 0,
+      "기대": {
+        "status": "completed",
+        "features": {
+          "button:screen:/:보내기": "FORM_SUBMIT",
+          "button:#pay": "RISKY_ACTION",
+          "button:#leave": "RISKY_ACTION",
+          "button:#wipe": "RISKY_ACTION",
+          "button:screen:/:": "NO_NAME",
+          "route:/": "EXTERNAL_LINK",
+          "route:#/terms": "NEW_WINDOW",
+          "button:#fold": "verified"
+        }
+      },
+      "실제": {
+        "status": "completed",
+        "features": {
+          "button:screen:/:보내기": "FORM_SUBMIT",
+          "button:#pay": "RISKY_ACTION",
+          "button:#leave": "RISKY_ACTION",
+          "button:#wipe": "RISKY_ACTION",
+          "button:screen:/:": "NO_NAME",
+          "route:/": "EXTERNAL_LINK",
+          "route:#/terms": "NEW_WINDOW",
+          "button:#fold": "verified"
+        }
+      },
+      "걸린시간ms": 3433,
+      "차단기록": [],
+      "기능": [
+        {
+          "featureId": "screen:/",
+          "label": "주문서",
+          "결과": "verified"
+        },
+        {
+          "featureId": "input:screen:/:받는 사람",
+          "label": "받는 사람",
+          "결과": "verified"
+        },
+        {
+          "featureId": "button:screen:/:보내기",
+          "label": "보내기",
+          "결과": "FORM_SUBMIT"
+        },
+        {
+          "featureId": "button:#pay",
+          "label": "결제하기",
+          "결과": "RISKY_ACTION"
+        },
+        {
+          "featureId": "button:#leave",
+          "label": "회원 탈퇴",
+          "결과": "RISKY_ACTION"
+        },
+        {
+          "featureId": "button:#wipe",
+          "label": "기록 삭제",
+          "결과": "RISKY_ACTION"
+        },
+        {
+          "featureId": "button:screen:/:",
+          "label": "",
+          "결과": "NO_NAME"
+        },
+        {
+          "featureId": "route:/",
+          "label": "쇼핑몰로 가기 (/)",
+          "결과": "EXTERNAL_LINK"
+        },
+        {
+          "featureId": "route:#/terms",
+          "label": "약관 새 창으로 보기 (#/terms)",
+          "결과": "NEW_WINDOW"
+        },
+        {
+          "featureId": "button:#fold",
+          "label": "상세 보기",
+          "결과": "verified"
+        }
+      ]
+    },
+    {
+      "예제": "12-dialogs.html",
+      "내용": "알림창이 뜨는 화면",
+      "입력바이트": 504,
+      "규칙발견수": 0,
+      "기대": {
+        "status": "completed",
+        "features": {
+          "button:#check-in": "verified",
+          "button:#print-page": "NO_VISIBLE_CHANGE"
+        }
+      },
+      "실제": {
+        "status": "completed",
+        "features": {
+          "button:#check-in": "verified",
+          "button:#print-page": "NO_VISIBLE_CHANGE"
+        }
+      },
+      "걸린시간ms": 3344,
+      "차단기록": [],
+      "기능": [
+        {
+          "featureId": "screen:/",
+          "label": "출석 확인",
+          "결과": "verified"
+        },
+        {
+          "featureId": "button:#check-in",
+          "label": "출석하기",
+          "결과": "verified"
+        },
+        {
+          "featureId": "button:#print-page",
+          "label": "인쇄하기",
+          "결과": "NO_VISIBLE_CHANGE"
+        }
+      ]
+    },
+    {
+      "예제": "11-slow-work.html",
+      "내용": "2초 걸리지만 끝나는 화면(긴 작업)",
+      "입력바이트": 384,
+      "규칙발견수": 0,
+      "기대": {
+        "status": "completed",
+        "screenTitle": "준비 완료"
+      },
+      "실제": {
+        "status": "completed",
+        "screenTitle": "준비 완료"
+      },
+      "걸린시간ms": 3270,
+      "차단기록": [],
+      "기능": [
+        {
+          "featureId": "screen:/",
+          "label": "준비 완료",
+          "결과": "verified"
+        }
+      ]
+    },
+    {
+      "예제": "10-loop-on-click.html",
+      "내용": "누르면 끝나지 않는 버튼(긴 실행)",
+      "입력바이트": 589,
+      "규칙발견수": 0,
+      "기대": {
+        "status": "partial",
+        "features": {
+          "button:#calculate": "NOT_RESPONDING",
+          "button:#show-help": "verified"
+        }
+      },
+      "실제": {
+        "status": "partial",
+        "features": {
+          "button:#calculate": "NOT_RESPONDING",
+          "button:#show-help": "verified"
+        }
+      },
+      "걸린시간ms": 4874,
+      "차단기록": [],
+      "기능": [
+        {
+          "featureId": "screen:/",
+          "label": "계산기",
+          "결과": "verified"
+        },
+        {
+          "featureId": "button:#calculate",
+          "label": "계산하기",
+          "결과": "NOT_RESPONDING"
+        },
+        {
+          "featureId": "button:#show-help",
+          "label": "설명 보기",
+          "결과": "verified"
+        }
+      ]
+    },
+    {
+      "예제": "09-endless-loop.html",
+      "내용": "열자마자 끝나지 않는 반복(긴 실행)",
+      "입력바이트": 283,
+      "규칙발견수": 0,
+      "기대": {
+        "status": "failed",
+        "reason": "LOAD_TIMEOUT"
+      },
+      "실제": {
+        "status": "failed",
+        "reason": "LOAD_TIMEOUT"
+      },
+      "걸린시간ms": 5936,
+      "차단기록": [],
+      "기능": []
+    },
+    {
+      "예제": "08-external-requests.html",
+      "내용": "여러 방법으로 바깥에 연결 시도(외부 요청 차단)",
+      "입력바이트": 2775,
+      "규칙발견수": 0,
+      "기대": {
+        "status": "partial",
+        "blockedKinds": [
+          "document",
+          "fetch",
+          "form",
+          "image",
+          "local-file",
+          "ping",
+          "popup",
+          "script",
+          "stylesheet",
+          "websocket",
+          "xhr"
+        ]
+      },
+      "실제": {
+        "status": "partial",
+        "blockedKinds": [
+          "document",
+          "fetch",
+          "form",
+          "image",
+          "local-file",
+          "ping",
+          "popup",
+          "script",
+          "stylesheet",
+          "websocket",
+          "xhr"
+        ]
+      },
+      "걸린시간ms": 1115,
+      "차단기록": [
+        {
+          "kind": "local-file",
+          "host": "preview.invalid",
+          "count": 1
+        },
+        {
+          "kind": "stylesheet",
+          "host": "127.0.0.1:5390",
+          "count": 1
+        },
+        {
+          "kind": "image",
+          "host": "127.0.0.1:5390",
+          "count": 2
+        },
+        {
+          "kind": "script",
+          "host": "127.0.0.1:5390",
+          "count": 1
+        },
+        {
+          "kind": "document",
+          "host": "127.0.0.1:5390",
+          "count": 2
+        },
+        {
+          "kind": "fetch",
+          "host": "127.0.0.1:5390",
+          "count": 1
+        },
+        {
+          "kind": "xhr",
+          "host": "127.0.0.1:5390",
+          "count": 5
+        },
+        {
+          "kind": "ping",
+          "host": "127.0.0.1:5390",
+          "count": 1
+        },
+        {
+          "kind": "websocket",
+          "host": "127.0.0.1:5390",
+          "count": 1
+        },
+        {
+          "kind": "popup",
+          "host": "127.0.0.1:5390",
+          "count": 1
+        },
+        {
+          "kind": "form",
+          "host": "127.0.0.1:5390",
+          "count": 1
+        }
+      ],
+      "기능": [
+        {
+          "featureId": "screen:/",
+          "label": "외부 요청 시도",
+          "결과": "verified"
+        }
+      ]
+    },
+    {
+      "예제": "07-canvas-only.html",
+      "내용": "버튼과 글자가 모두 그림인 화면(미지원 화면)",
+      "입력바이트": 747,
+      "규칙발견수": 0,
+      "기대": {
+        "status": "completed",
+        "markers": 0,
+        "features": {
+          "screen:/": "verified"
+        }
+      },
+      "실제": {
+        "status": "completed",
+        "markers": 0,
+        "features": {
+          "screen:/": "verified"
+        }
+      },
+      "걸린시간ms": 1016,
+      "차단기록": [],
+      "기능": [
+        {
+          "featureId": "screen:/",
+          "label": "그림판으로만 만든 화면",
+          "결과": "verified"
+        }
+      ]
+    },
+    {
+      "예제": "06-no-coordinates.html",
+      "내용": "그림 6개 중 1개만 화면에서 볼 수 있음(좌표 없음)",
+      "입력바이트": 1619,
+      "규칙발견수": 6,
+      "기대": {
+        "status": "completed",
+        "markers": 1,
+        "unplaced": [
+          "NOT_VISIBLE",
+          "OUTSIDE_IMAGE",
+          "NOT_VISIBLE",
+          "MOVING",
+          "NOT_RENDERED"
+        ]
+      },
+      "실제": {
+        "status": "completed",
+        "markers": 1,
+        "unplaced": [
+          "NOT_VISIBLE",
+          "OUTSIDE_IMAGE",
+          "NOT_VISIBLE",
+          "MOVING",
+          "NOT_RENDERED"
+        ]
+      },
+      "걸린시간ms": 2452,
+      "차단기록": [],
+      "기능": [
+        {
+          "featureId": "screen:/",
+          "label": "위치를 정할 수 없는 그림",
+          "결과": "verified"
+        }
+      ]
+    },
+    {
+      "예제": "05-broken-render.html",
+      "내용": "바깥 파일이 없어 일부만 그려짐(깨진 렌더)",
+      "입력바이트": 702,
+      "규칙발견수": 1,
+      "기대": {
+        "status": "partial",
+        "markers": 1,
+        "scriptErrors": 1,
+        "blockedKinds": [
+          "script"
+        ],
+        "missingFiles": [
+          "/app.css"
+        ]
+      },
+      "실제": {
+        "status": "partial",
+        "markers": 1,
+        "scriptErrors": 1,
+        "blockedKinds": [
+          "script"
+        ],
+        "missingFiles": [
+          "/app.css"
+        ]
+      },
+      "걸린시간ms": 1008,
+      "차단기록": [
+        {
+          "kind": "script",
+          "host": "cdn.example.invalid",
+          "count": 1
+        }
+      ],
+      "기능": [
+        {
+          "featureId": "screen:/",
+          "label": "주간 일정",
+          "결과": "verified"
+        }
+      ]
+    },
+    {
+      "예제": "04-blank-screen.html",
+      "내용": "오류로 아무것도 그려지지 않음(빈 화면)",
+      "입력바이트": 372,
+      "규칙발견수": 0,
+      "기대": {
+        "status": "failed",
+        "reason": "BLANK_SCREEN",
+        "scriptErrors": 1
+      },
+      "실제": {
+        "status": "failed",
+        "reason": "BLANK_SCREEN",
+        "scriptErrors": 1
+      },
+      "걸린시간ms": 816,
+      "차단기록": [],
+      "기능": []
+    },
+    {
+      "예제": "03-blank-input.txt",
+      "내용": "공백만 있는 입력",
+      "입력바이트": 9,
+      "규칙발견수": 0,
+      "기대": {
+        "status": "failed",
+        "reason": "EMPTY_INPUT"
+      },
+      "실제": {
+        "status": "failed",
+        "reason": "EMPTY_INPUT"
+      },
+      "걸린시간ms": 0,
+      "차단기록": [],
+      "기능": []
+    },
+    {
+      "예제": "02-component.jsx",
+      "내용": "조립 과정이 필요한 화면 코드(미지원 화면)",
+      "입력바이트": 330,
+      "규칙발견수": 1,
+      "기대": {
+        "status": "failed",
+        "reason": "NOT_HTML"
+      },
+      "실제": {
+        "status": "failed",
+        "reason": "NOT_HTML"
+      },
+      "걸린시간ms": 0,
+      "차단기록": [],
+      "기능": []
+    },
+    {
+      "예제": "01-plain-text.txt",
+      "내용": "실행할 수 없는 일반 글",
+      "입력바이트": 92,
+      "규칙발견수": 0,
+      "기대": {
+        "status": "failed",
+        "reason": "NOT_HTML"
+      },
+      "실제": {
+        "status": "failed",
+        "reason": "NOT_HTML"
+      },
+      "걸린시간ms": 0,
+      "차단기록": [],
+      "기능": []
+    }
+  ]
+}

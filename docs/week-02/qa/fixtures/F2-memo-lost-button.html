@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>팀 메모판</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f4f6f8; color: #1c2b33; font: 16px/1.6 "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
+    header { display: flex; align-items: center; gap: 28px; padding: 16px 32px; background: #fff; border-bottom: 1px solid #d8dfe5; }
+    header strong { font-size: 20px; }
+    nav { display: flex; gap: 18px; }
+    nav a { color: #1f5f8b; }
+    main { position: relative; width: 880px; margin: 28px auto; padding: 24px 32px 32px; background: #fff; border: 1px solid #d8dfe5; }
+    h1 { margin: 0 0 16px; font-size: 26px; }
+    .banner { display: block; width: 814px; height: 96px; }
+    .tools { display: flex; align-items: center; gap: 12px; margin: 24px 0 8px; }
+    input { width: 280px; height: 44px; padding: 0 12px; border: 1px solid #9fb0bc; font: inherit; }
+    button { height: 44px; padding: 0 18px; border: 1px solid #1f5f8b; background: #fff; color: #1f5f8b; font: inherit; cursor: pointer; }
+    #add-memo { background: #1f5f8b; color: #fff; }
+    #sort-memo { width: 230px; text-align: left; }
+    .notice { width: fit-content; margin: 12px 0; padding: 6px 14px; background: #c2410c; color: #fff; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>팀 메모판</strong>
+    <nav aria-label="주요 화면">
+      <a href="#/memos">메모</a>
+      <a href="#/guide">사용 안내</a>
+    </nav>
+  </header>
+
+  <main id="memos">
+    <h1>오늘의 메모</h1>
+    <img class="banner" alt="이번 주 회의는 수요일 3시" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='814' height='96'%3E%3Crect width='814' height='96' fill='%230f766e'/%3E%3Ctext x='32' y='58' font-size='26' fill='white' font-family='Malgun Gothic, sans-serif'%3E이번 주 회의는 수요일 3시%3C/text%3E%3C/svg%3E">
+    <div class="tools">
+      <input id="memo-input" type="text" aria-label="새 메모" placeholder="메모를 입력하세요">
+      <button id="sort-memo" type="button">순서 바꾸기</button>
+      <button id="clear-memo" type="button">전체 삭제</button>
+    </div>
+    <p class="notice">새 공지 2건</p>
+    <p id="memo-count">메모 2개</p>
+    <ul id="memo-list">
+      <li>회의록 정리하기</li>
+      <li>발표 자료 확인하기</li>
+    </ul>
+  </main>
+
+  <main id="guide" hidden>
+    <h1>사용 안내</h1>
+    <p>메모를 적고 메모 추가를 누르면 목록 맨 아래에 쌓입니다.</p>
+    <button id="show-tip" type="button">도움말 보기</button>
+    <p id="tip" hidden>메모는 이 화면을 닫으면 사라집니다.</p>
+  </main>
+
+  <script>
+    const byId = (id) => document.getElementById(id);
+    const list = byId('memo-list');
+    const showCount = () => { byId('memo-count').textContent = `메모 ${list.children.length}개`; };
+    const actions = {
+      'add-memo'() {
+        const text = byId('memo-input').value.trim();
+        if (!text) return;
+        const item = document.createElement('li');
+        item.textContent = text;
+        list.append(item);
+        byId('memo-input').value = '';
+        showCount();
+      },
+      'sort-memo'() { list.append(...[...list.children].reverse()); },
+      'clear-memo'() { list.replaceChildren(); showCount(); },
+      'show-tip'() { byId('tip').hidden = false; },
+    };
+    document.addEventListener('click', (event) => actions[event.target.id]?.());
+
+    function showScreen() {
+      const guide = location.hash === '#/guide';
+      byId('guide').hidden = !guide;
+      byId('memos').hidden = guide;
+    }
+    addEventListener('hashchange', showScreen);
+    showScreen();
+  </script>
+</body>
+</html>

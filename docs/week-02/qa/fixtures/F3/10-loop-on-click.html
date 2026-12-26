@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>누르면 멈추는 버튼</title></head>
+<body>
+  <h1>계산기</h1>
+  <button id="calculate" type="button">계산하기</button>
+  <button id="show-help" type="button">설명 보기</button>
+  <p id="help" hidden>숫자를 넣고 계산하기를 누르세요.</p>
+  <script>
+    document.getElementById('calculate').onclick = () => { for (let left = 10; left !== 0; left -= 3); };
+    document.getElementById('show-help').onclick = () => { document.getElementById('help').hidden = false; };
+  </script>
+</body>
+</html>

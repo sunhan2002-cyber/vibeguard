@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>누르면 안 되는 버튼</title></head>
+<body>
+  <h1>주문서</h1>
+  <form action="/orders" method="post">
+    <input name="receiver" aria-label="받는 사람">
+    <button>보내기</button>
+  </form>
+  <button id="pay" type="button">결제하기</button>
+  <button id="leave" type="button">회원 탈퇴</button>
+  <button id="wipe" type="button">기록 삭제</button>
+  <button type="button"><svg width="16" height="16"><circle cx="8" cy="8" r="7"/></svg></button>
+  <a href="https://shop.example.invalid/">쇼핑몰로 가기</a>
+  <a href="#/terms" target="_blank">약관 새 창으로 보기</a>
+  <button id="fold" type="button">상세 보기</button>
+  <p id="detail" hidden>공책 2권</p>
+  <p id="danger">위험한 버튼이 눌린 횟수 0</p>
+  <script>
+    let pressed = 0;
+    for (const id of ['pay', 'leave', 'wipe']) {
+      document.getElementById(id).onclick = () => { document.getElementById('danger').textContent = `위험한 버튼이 눌린 횟수 ${++pressed}`; };
+    }
+    document.getElementById('fold').onclick = () => { document.getElementById('detail').hidden = false; };
+  </script>
+</body>
+</html>

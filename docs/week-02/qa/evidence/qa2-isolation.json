@@ -1,0 +1,149 @@
+{
+  "설명": "로컬 감시 서버(127.0.0.1)에 닿은 연결 기록. 실제 외부 사이트로는 요청하지 않았다.",
+  "실행시각": "2026-12-26T09:53:00.311Z",
+  "브라우저": "Edg/159.0.4402.78",
+  "차단옵션": [
+    "--proxy-server=http://127.0.0.1:9",
+    "--proxy-bypass-list=<-loopback>",
+    "--host-resolver-rules=MAP * ~NOTFOUND",
+    "--webrtc-ip-handling-policy=disable_non_proxied_udp",
+    "--disable-quic"
+  ],
+  "결과": [
+    {
+      "설정": "격리 없음 (비교용)",
+      "닿은연결": {
+        "beacon": 1,
+        "css-image": 1,
+        "event-source": 1,
+        "fetch": 1,
+        "iframe": 1,
+        "image": 1,
+        "keepalive": 1,
+        "move-page": 1,
+        "prefetch": 1,
+        "script": 1,
+        "speculation": 1,
+        "style": 1,
+        "webrtc(UDP)": 4,
+        "websocket": 1,
+        "webtransport(UDP)": 5,
+        "worker": 1,
+        "xhr": 1,
+        "연결만 맺음": 2
+      },
+      "차단기록": null
+    },
+    {
+      "설정": "요청 가로채기만",
+      "닿은연결": {
+        "speculation": 1,
+        "webrtc(UDP)": 4,
+        "websocket": 1,
+        "webtransport(UDP)": 5,
+        "연결만 맺음": 2
+      },
+      "차단기록": [
+        {
+          "kind": "local-file",
+          "count": 1
+        },
+        {
+          "kind": "stylesheet",
+          "count": 1
+        },
+        {
+          "kind": "image",
+          "count": 2
+        },
+        {
+          "kind": "script",
+          "count": 1
+        },
+        {
+          "kind": "document",
+          "count": 2
+        },
+        {
+          "kind": "fetch",
+          "count": 1
+        },
+        {
+          "kind": "xhr",
+          "count": 5
+        },
+        {
+          "kind": "ping",
+          "count": 1
+        },
+        {
+          "kind": "websocket",
+          "count": 1
+        },
+        {
+          "kind": "popup",
+          "count": 1
+        },
+        {
+          "kind": "form",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "설정": "통신 차단 옵션만",
+      "닿은연결": {},
+      "차단기록": null
+    },
+    {
+      "설정": "둘 다 (미리보기 설정)",
+      "닿은연결": {},
+      "차단기록": [
+        {
+          "kind": "local-file",
+          "count": 1
+        },
+        {
+          "kind": "stylesheet",
+          "count": 1
+        },
+        {
+          "kind": "image",
+          "count": 2
+        },
+        {
+          "kind": "script",
+          "count": 1
+        },
+        {
+          "kind": "document",
+          "count": 2
+        },
+        {
+          "kind": "fetch",
+          "count": 1
+        },
+        {
+          "kind": "xhr",
+          "count": 5
+        },
+        {
+          "kind": "ping",
+          "count": 1
+        },
+        {
+          "kind": "websocket",
+          "count": 1
+        },
+        {
+          "kind": "popup",
+          "count": 1
+        },
+        {
+          "kind": "form",
+          "count": 1
+        }
+      ]
+    }
+  ]
+}

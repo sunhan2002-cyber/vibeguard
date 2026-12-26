@@ -1,0 +1,407 @@
+{
+  "브라우저": "Edg/159.0.4402.78",
+  "실행파일": "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  "Node": "v24.15.0",
+  "실행시각": "2026-12-26T09:56:06.111Z",
+  "예제": "F1-memo.html",
+  "코드검사": {
+    "inspectionId": "b8c63557-0921-42c6-9a4d-56b3e679bb96",
+    "status": "completed",
+    "findings": [
+      {
+        "findingId": "b8c63557-0921-42c6-9a4d-56b3e679bb96:1",
+        "ruleId": "A01",
+        "severity": "high",
+        "location": {
+          "line": 36,
+          "column": 5
+        },
+        "explanation": "그림을 설명하는 글이 없어요. 화면을 소리로 듣는 방문자는 이 그림이 무엇인지 알기 어렵습니다.",
+        "recommendation": "그림이 전하는 내용을 짧게 설명하도록 코딩 도구에 요청하세요. 장식용이라면 읽지 않고 넘어가게 해 달라고 요청하세요.",
+        "evidence": "그림 설명이 입력되지 않았습니다.",
+        "snippet": null
+      }
+    ],
+    "appliedRules": [
+      "A01"
+    ],
+    "skippedRules": []
+  },
+  "미리보기": {
+    "scanRunId": "b8c63557-0921-42c6-9a4d-56b3e679bb96",
+    "status": "completed",
+    "reason": null,
+    "appliedRules": [
+      "SCR01"
+    ],
+    "skippedRules": [],
+    "workflow": {
+      "scanRunId": "b8c63557-0921-42c6-9a4d-56b3e679bb96",
+      "preview": {
+        "status": "ready",
+        "imageUrl": null,
+        "width": 1280,
+        "height": 800,
+        "viewport": {
+          "width": 1280,
+          "height": 800,
+          "deviceScaleFactor": 1
+        },
+        "markers": [
+          {
+            "findingId": "b8c63557-0921-42c6-9a4d-56b3e679bb96:1",
+            "x": 640,
+            "y": 223,
+            "rect": {
+              "x": 233,
+              "y": 176,
+              "width": 814,
+              "height": 96
+            },
+            "evidence": "observed",
+            "element": "img@36:5",
+            "shown": 1
+          },
+          {
+            "findingId": "b8c63557-0921-42c6-9a4d-56b3e679bb96:browser:1",
+            "x": 759,
+            "y": 317,
+            "rect": {
+              "x": 645,
+              "y": 296,
+              "width": 230,
+              "height": 44
+            },
+            "evidence": "observed",
+            "element": "button#sort-memo",
+            "shown": 1
+          }
+        ]
+      },
+      "features": [
+        {
+          "featureId": "screen:/",
+          "type": "screen",
+          "label": "오늘의 메모",
+          "status": "verified",
+          "effect": {
+            "title": "오늘의 메모"
+          }
+        },
+        {
+          "featureId": "route:#/memos",
+          "screenId": "screen:/",
+          "type": "route",
+          "label": "메모 (#/memos)",
+          "status": "verified",
+          "effect": {
+            "route": "#/memos"
+          }
+        },
+        {
+          "featureId": "route:#/guide",
+          "screenId": "screen:/",
+          "type": "route",
+          "label": "사용 안내 (#/guide)",
+          "status": "verified",
+          "effect": {
+            "route": "#/guide",
+            "title": "사용 안내"
+          }
+        },
+        {
+          "featureId": "input:#memo-input",
+          "screenId": "screen:/",
+          "type": "input",
+          "label": "새 메모",
+          "status": "verified",
+          "effect": {
+            "accepts": true
+          }
+        },
+        {
+          "featureId": "button:#add-memo",
+          "screenId": "screen:/",
+          "type": "button",
+          "label": "메모 추가",
+          "status": "verified",
+          "effect": {
+            "added": [
+              "메모 3개",
+              "점검용 문구"
+            ],
+            "removed": [
+              "메모 2개"
+            ],
+            "states": [
+              "memo-input {\"value\":\"\"}"
+            ]
+          }
+        },
+        {
+          "featureId": "button:#sort-memo",
+          "screenId": "screen:/",
+          "type": "button",
+          "label": "순서 바꾸기",
+          "status": "unverified",
+          "reason": "COVERED"
+        },
+        {
+          "featureId": "button:#clear-memo",
+          "screenId": "screen:/",
+          "type": "button",
+          "label": "전체 삭제",
+          "status": "skipped",
+          "reason": "RISKY_ACTION"
+        },
+        {
+          "featureId": "screen:#/guide",
+          "type": "screen",
+          "label": "사용 안내",
+          "status": "verified",
+          "effect": {
+            "title": "사용 안내"
+          }
+        },
+        {
+          "featureId": "button:#show-tip",
+          "screenId": "screen:#/guide",
+          "type": "button",
+          "label": "도움말 보기",
+          "status": "verified",
+          "effect": {
+            "added": [
+              "메모는 이 화면을 닫으면 사라집니다."
+            ]
+          }
+        }
+      ]
+    },
+    "findings": [
+      {
+        "findingId": "b8c63557-0921-42c6-9a4d-56b3e679bb96:browser:1",
+        "ruleId": "SCR01",
+        "source": "browser",
+        "severity": "medium",
+        "location": {
+          "line": 40,
+          "column": 7
+        },
+        "explanation": "‘순서 바꾸기’ 버튼의 가운데가 다른 요소에 가려져 있어요. 그 부분을 누르면 버튼이 눌리지 않습니다.",
+        "userImpact": "방문자가 버튼을 눌러도 반응이 없어 고장 난 것으로 느낄 수 있어요.",
+        "recommendation": "버튼 위에 겹친 요소를 다른 곳으로 옮겨 달라고 코딩 도구에 요청하세요.",
+        "evidence": "브라우저에서 버튼 가운데를 확인하니 버튼 대신 <p> 요소(43번째 줄)가 눌립니다.",
+        "snippet": null
+      }
+    ],
+    "unplaced": [],
+    "observation": {
+      "viewport": {
+        "width": 1280,
+        "height": 800,
+        "deviceScaleFactor": 1
+      },
+      "limits": {
+        "loadMs": 5000,
+        "stepMs": 3000,
+        "settleMs": 1500,
+        "totalMs": 12000,
+        "maxActions": 20,
+        "parallel": 3
+      },
+      "durationMs": 4954,
+      "blocked": [],
+      "missingFiles": [],
+      "scriptErrors": [],
+      "screen": {
+        "route": "/",
+        "title": "오늘의 메모",
+        "lines": [
+          "팀 메모판",
+          "메모",
+          "사용 안내",
+          "오늘의 메모",
+          "메모 추가",
+          "순서 바꾸기",
+          "전체 삭제",
+          "새 공지 2건",
+          "메모 2개",
+          "회의록 정리하기",
+          "발표 자료 확인하기"
+        ]
+      },
+      "controls": [
+        {
+          "position": 0,
+          "kind": "link",
+          "tag": "a",
+          "domId": "",
+          "label": "메모",
+          "inputType": null,
+          "href": "https://preview.invalid/#/memos",
+          "newWindow": false,
+          "submitsForm": false,
+          "disabled": false,
+          "rect": {
+            "x": 147.03125,
+            "y": 19.203125,
+            "width": 32,
+            "height": 25.59375
+          },
+          "source": "10"
+        },
+        {
+          "position": 1,
+          "kind": "link",
+          "tag": "a",
+          "domId": "",
+          "label": "사용 안내",
+          "inputType": null,
+          "href": "https://preview.invalid/#/guide",
+          "newWindow": false,
+          "submitsForm": false,
+          "disabled": false,
+          "rect": {
+            "x": 197.03125,
+            "y": 19.203125,
+            "width": 69.625,
+            "height": 25.59375
+          },
+          "source": "11"
+        },
+        {
+          "position": 2,
+          "kind": "input",
+          "tag": "input",
+          "domId": "memo-input",
+          "label": "새 메모",
+          "inputType": "text",
+          "href": null,
+          "newWindow": false,
+          "submitsForm": false,
+          "disabled": false,
+          "rect": {
+            "x": 233,
+            "y": 295.59375,
+            "width": 280,
+            "height": 44
+          },
+          "source": "16"
+        },
+        {
+          "position": 3,
+          "kind": "button",
+          "tag": "button",
+          "domId": "add-memo",
+          "label": "메모 추가",
+          "inputType": null,
+          "href": null,
+          "newWindow": false,
+          "submitsForm": false,
+          "disabled": false,
+          "rect": {
+            "x": 525,
+            "y": 295.59375,
+            "width": 107.625,
+            "height": 44
+          },
+          "source": "17"
+        },
+        {
+          "position": 4,
+          "kind": "button",
+          "tag": "button",
+          "domId": "sort-memo",
+          "label": "순서 바꾸기",
+          "inputType": null,
+          "href": null,
+          "newWindow": false,
+          "submitsForm": false,
+          "disabled": false,
+          "rect": {
+            "x": 644.625,
+            "y": 295.59375,
+            "width": 230,
+            "height": 44
+          },
+          "source": "18"
+        },
+        {
+          "position": 5,
+          "kind": "button",
+          "tag": "button",
+          "domId": "clear-memo",
+          "label": "전체 삭제",
+          "inputType": null,
+          "href": null,
+          "newWindow": false,
+          "submitsForm": false,
+          "disabled": false,
+          "rect": {
+            "x": 886.625,
+            "y": 295.59375,
+            "width": 107.625,
+            "height": 44
+          },
+          "source": "19"
+        }
+      ],
+      "steps": [
+        {
+          "featureId": "route:#/memos",
+          "screenId": "screen:/",
+          "label": "메모 (#/memos)",
+          "actions": [
+            "#memo-input 입력칸에 \"점검용 문구\" 입력",
+            "route:#/memos 누름"
+          ]
+        },
+        {
+          "featureId": "route:#/guide",
+          "screenId": "screen:/",
+          "label": "사용 안내 (#/guide)",
+          "actions": [
+            "#memo-input 입력칸에 \"점검용 문구\" 입력",
+            "route:#/guide 누름"
+          ]
+        },
+        {
+          "featureId": "button:#add-memo",
+          "screenId": "screen:/",
+          "label": "메모 추가",
+          "actions": [
+            "#memo-input 입력칸에 \"점검용 문구\" 입력",
+            "button:#add-memo 누름"
+          ]
+        },
+        {
+          "featureId": "input:#memo-input",
+          "screenId": "screen:/",
+          "label": "입력칸",
+          "actions": [
+            "#memo-input 입력칸에 \"점검용 문구\" 입력"
+          ]
+        },
+        {
+          "featureId": "button:#sort-memo",
+          "screenId": "screen:/",
+          "label": "순서 바꾸기",
+          "actions": [
+            "#memo-input 입력칸에 \"점검용 문구\" 입력",
+            "button:#sort-memo 누름"
+          ]
+        },
+        {
+          "featureId": "button:#show-tip",
+          "screenId": "screen:#/guide",
+          "label": "도움말 보기",
+          "actions": [
+            "route:#/guide 누름",
+            "button:#show-tip 누름"
+          ]
+        }
+      ],
+      "exploredAll": true
+    }
+  }
+}

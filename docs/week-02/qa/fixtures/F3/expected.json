@@ -1,0 +1,15 @@
+[
+  { "file": "01-plain-text.txt", "what": "실행할 수 없는 일반 글", "status": "failed", "reason": "NOT_HTML" },
+  { "file": "02-component.jsx", "what": "조립 과정이 필요한 화면 코드(미지원 화면)", "status": "failed", "reason": "NOT_HTML" },
+  { "file": "03-blank-input.txt", "what": "공백만 있는 입력", "status": "failed", "reason": "EMPTY_INPUT" },
+  { "file": "04-blank-screen.html", "what": "오류로 아무것도 그려지지 않음(빈 화면)", "status": "failed", "reason": "BLANK_SCREEN", "scriptErrors": 1 },
+  { "file": "05-broken-render.html", "what": "바깥 파일이 없어 일부만 그려짐(깨진 렌더)", "status": "partial", "markers": 1, "scriptErrors": 1, "blockedKinds": ["script"], "missingFiles": ["/app.css"] },
+  { "file": "06-no-coordinates.html", "what": "그림 6개 중 1개만 화면에서 볼 수 있음(좌표 없음)", "status": "completed", "markers": 1, "unplaced": ["NOT_VISIBLE", "OUTSIDE_IMAGE", "NOT_VISIBLE", "MOVING", "NOT_RENDERED"] },
+  { "file": "07-canvas-only.html", "what": "버튼과 글자가 모두 그림인 화면(미지원 화면)", "status": "completed", "markers": 0, "features": { "screen:/": "verified" } },
+  { "file": "08-external-requests.html", "what": "여러 방법으로 바깥에 연결 시도(외부 요청 차단)", "status": "partial", "blockedKinds": ["document", "fetch", "form", "image", "local-file", "ping", "popup", "script", "stylesheet", "websocket", "xhr"] },
+  { "file": "09-endless-loop.html", "what": "열자마자 끝나지 않는 반복(긴 실행)", "status": "failed", "reason": "LOAD_TIMEOUT" },
+  { "file": "10-loop-on-click.html", "what": "누르면 끝나지 않는 버튼(긴 실행)", "status": "partial", "features": { "button:#calculate": "NOT_RESPONDING", "button:#show-help": "verified" } },
+  { "file": "11-slow-work.html", "what": "2초 걸리지만 끝나는 화면(긴 작업)", "status": "completed", "screenTitle": "준비 완료" },
+  { "file": "12-dialogs.html", "what": "알림창이 뜨는 화면", "status": "completed", "features": { "button:#check-in": "verified", "button:#print-page": "NO_VISIBLE_CHANGE" } },
+  { "file": "13-risky-buttons.html", "what": "폼 제출·결제·탈퇴·삭제·외부 링크", "status": "completed", "features": { "button:screen:/:보내기": "FORM_SUBMIT", "button:#pay": "RISKY_ACTION", "button:#leave": "RISKY_ACTION", "button:#wipe": "RISKY_ACTION", "button:screen:/:": "NO_NAME", "route:/": "EXTERNAL_LINK", "route:#/terms": "NEW_WINDOW", "button:#fold": "verified" } }
+]
