@@ -1,0 +1,30 @@
+{
+  "date": "2026-12-27T15:20:11.021Z",
+  "model": "gpt-6-luna",
+  "viewport": "1280x800",
+  "accuracy": "93.0%",
+  "code": {
+    "bytes": 5347,
+    "http": 200,
+    "status": "completed",
+    "model": "gpt-6-luna",
+    "inputTokens": 1485,
+    "outputTokens": 222
+  },
+  "ocr": {
+    "bytes": 5691,
+    "http": 200,
+    "status": "completed",
+    "model": "gpt-6-luna",
+    "inputTokens": 1558,
+    "outputTokens": 233
+  },
+  "image": {
+    "bytes": 29014,
+    "http": 200,
+    "status": "completed",
+    "model": "gpt-6-luna",
+    "inputTokens": 2686,
+    "outputTokens": 215
+  }
+}

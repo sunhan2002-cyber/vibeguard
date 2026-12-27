@@ -1,5 +1,7 @@
 # 2주차 5명 과제 검수 · W02-PM-01
 
+**후속 검수** · 2026-12-28 기준 [최신 48개 판정과 보완 요청](recheck.md) 및 [제품·계약·통합 확인 결과](integration-audit.md)를 참고한다. 아래 표는 최초 검수 당시의 기록이다.
+
 2026-12-27 · 검사 기준: [2주차 검증표](../verification.md) · 확인한 기준 `main` 커밋 `38ac4e0` · 미병합 PR [#18 태환](https://github.com/sunhan2002-cyber/vibeguard/pull/18) `7cedefa`, [#19 기훈](https://github.com/sunhan2002-cyber/vibeguard/pull/19) `0cd29f6`, [#20 민우](https://github.com/sunhan2002-cyber/vibeguard/pull/20) `6bdcde1`. 과제 Issue [#13 선한](https://github.com/sunhan2002-cyber/vibeguard/issues/13), [#14 태환](https://github.com/sunhan2002-cyber/vibeguard/issues/14), [#15 원광](https://github.com/sunhan2002-cyber/vibeguard/issues/15), [#16 민우](https://github.com/sunhan2002-cyber/vibeguard/issues/16), [#17 기훈](https://github.com/sunhan2002-cyber/vibeguard/issues/17). 이 문서의 판정은 위 커밋과 아래 독립 실행 시점에 한한다. 이후 제출은 다시 검사한다.
 
 `완료`는 요구된 동작·테스트·실행 증거를 확인했을 때, `부분 완료`는 관련 동작 일부만 확인했을 때, `미완료`는 제출된 코드/산출물에서 요구 동작이 없을 때, `확인 불가`는 실행/권한/자료 부족으로 판정할 수 없을 때 쓴다. 스텁/대역 응답으로 제품 기능을 완료 처리하지 않는다.
