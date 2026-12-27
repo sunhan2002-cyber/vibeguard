@@ -1,0 +1,318 @@
+{
+  "inspectionId": "9e5d395b-467f-4df7-bc1b-92c73f002384",
+  "scanRunId": "9e5d395b-467f-4df7-bc1b-92c73f002384",
+  "status": "completed",
+  "errorCode": null,
+  "previousScanRunId": null,
+  "retryOfScanRunId": null,
+  "sameInputAsPrevious": null,
+  "requestedAt": "2026-12-27T08:58:34.144Z",
+  "finishedAt": "2026-12-27T08:58:40.794Z",
+  "input": {
+    "sizeBytes": 3831,
+    "lineCount": 88
+  },
+  "parts": [
+    {
+      "kind": "rules",
+      "partNo": 1,
+      "status": "succeeded",
+      "reason": null,
+      "lineStart": null,
+      "lineEnd": null,
+      "attempts": 1
+    },
+    {
+      "kind": "preview",
+      "partNo": 1,
+      "status": "succeeded",
+      "reason": null,
+      "lineStart": null,
+      "lineEnd": null,
+      "attempts": 1
+    }
+  ],
+  "appliedRules": [
+    "A01",
+    "SCR01"
+  ],
+  "skippedRules": [],
+  "findings": [
+    {
+      "findingId": "9e5d395b-467f-4df7-bc1b-92c73f002384:1",
+      "ruleId": "A01",
+      "source": "rule",
+      "severity": "high",
+      "location": {
+        "line": 36,
+        "column": 5
+      },
+      "screenEvidence": "observed",
+      "screenEvidenceReason": null
+    },
+    {
+      "findingId": "9e5d395b-467f-4df7-bc1b-92c73f002384:browser:1",
+      "ruleId": "SCR01",
+      "source": "browser",
+      "severity": "medium",
+      "location": {
+        "line": 40,
+        "column": 7
+      },
+      "screenEvidence": "observed",
+      "screenEvidenceReason": null
+    }
+  ],
+  "workflow": {
+    "scanRunId": "9e5d395b-467f-4df7-bc1b-92c73f002384",
+    "preview": {
+      "status": "expired",
+      "reason": null,
+      "imageUrl": null,
+      "width": 1280,
+      "height": 800,
+      "viewport": {
+        "width": 1280,
+        "height": 800,
+        "deviceScaleFactor": 1
+      },
+      "markers": [
+        {
+          "findingId": "9e5d395b-467f-4df7-bc1b-92c73f002384:1",
+          "evidence": "observed",
+          "x": 640,
+          "y": 223,
+          "rect": {
+            "x": 233,
+            "y": 176,
+            "width": 814,
+            "height": 96
+          }
+        },
+        {
+          "findingId": "9e5d395b-467f-4df7-bc1b-92c73f002384:browser:1",
+          "evidence": "observed",
+          "x": 759,
+          "y": 317,
+          "rect": {
+            "x": 645,
+            "y": 296,
+            "width": 230,
+            "height": 44
+          }
+        }
+      ]
+    },
+    "featureListVersion": 2,
+    "features": [
+      {
+        "featureId": "screen:/",
+        "type": "screen",
+        "label": "오늘의 메모",
+        "source": "observed",
+        "modified": false,
+        "excluded": false,
+        "status": "verified",
+        "reason": null
+      },
+      {
+        "featureId": "route:#/memos",
+        "type": "route",
+        "label": "메모 (#/memos)",
+        "source": "observed",
+        "modified": false,
+        "excluded": false,
+        "status": "verified",
+        "reason": null
+      },
+      {
+        "featureId": "route:#/guide",
+        "type": "route",
+        "label": "사용 안내 (#/guide)",
+        "source": "observed",
+        "modified": false,
+        "excluded": false,
+        "status": "verified",
+        "reason": null
+      },
+      {
+        "featureId": "input:#memo-input",
+        "type": "input",
+        "label": "새 메모",
+        "source": "observed",
+        "modified": false,
+        "excluded": false,
+        "status": "verified",
+        "reason": null
+      },
+      {
+        "featureId": "button:#add-memo",
+        "type": "button",
+        "label": "메모 추가",
+        "source": "observed",
+        "modified": false,
+        "excluded": false,
+        "status": "verified",
+        "reason": null
+      },
+      {
+        "featureId": "button:#sort-memo",
+        "type": "button",
+        "label": "순서 바꾸기",
+        "source": "observed",
+        "modified": false,
+        "excluded": false,
+        "status": "unverified",
+        "reason": "COVERED"
+      },
+      {
+        "featureId": "button:#clear-memo",
+        "type": "button",
+        "label": "전체 삭제",
+        "source": "observed",
+        "modified": false,
+        "excluded": true,
+        "status": "skipped",
+        "reason": "RISKY_ACTION"
+      },
+      {
+        "featureId": "screen:#/guide",
+        "type": "screen",
+        "label": "사용 안내",
+        "source": "observed",
+        "modified": false,
+        "excluded": false,
+        "status": "verified",
+        "reason": null
+      },
+      {
+        "featureId": "button:#show-tip",
+        "type": "button",
+        "label": "도움말 보기",
+        "source": "observed",
+        "modified": false,
+        "excluded": false,
+        "status": "verified",
+        "reason": null
+      },
+      {
+        "featureId": "local:e4636dfd-6b86-4de2-9d62-80b5cf39cd10",
+        "type": "button",
+        "label": "메모 내보내기",
+        "source": "user",
+        "modified": false,
+        "excluded": false,
+        "status": null,
+        "reason": null
+      }
+    ],
+    "correction": {
+      "scanRunId": "9e5d395b-467f-4df7-bc1b-92c73f002384",
+      "proposalId": "2e7f2c09-a73e-4156-821e-6ba0c895f4db",
+      "status": "applied",
+      "recheckScanRunId": "b3351c72-625d-4827-8af3-047b4fecac38",
+      "findingIds": [
+        "9e5d395b-467f-4df7-bc1b-92c73f002384:1",
+        "9e5d395b-467f-4df7-bc1b-92c73f002384:browser:1"
+      ]
+    },
+    "verification": {
+      "beforeScanRunId": "9e5d395b-467f-4df7-bc1b-92c73f002384",
+      "afterScanRunId": "b3351c72-625d-4827-8af3-047b4fecac38",
+      "featureListVersion": 2,
+      "performed": true,
+      "reason": null,
+      "features": [
+        {
+          "featureId": "screen:/",
+          "status": "retained",
+          "reason": null
+        },
+        {
+          "featureId": "route:#/memos",
+          "status": "retained",
+          "reason": null
+        },
+        {
+          "featureId": "route:#/guide",
+          "status": "retained",
+          "reason": null
+        },
+        {
+          "featureId": "input:#memo-input",
+          "status": "retained",
+          "reason": null
+        },
+        {
+          "featureId": "button:#add-memo",
+          "status": "retained",
+          "reason": null
+        },
+        {
+          "featureId": "button:#sort-memo",
+          "status": "changed",
+          "reason": "NOW_WORKS"
+        },
+        {
+          "featureId": "screen:#/guide",
+          "status": "retained",
+          "reason": null
+        },
+        {
+          "featureId": "button:#show-tip",
+          "status": "retained",
+          "reason": null
+        },
+        {
+          "featureId": "local:e4636dfd-6b86-4de2-9d62-80b5cf39cd10",
+          "status": "unknown",
+          "reason": "NOT_OBSERVED"
+        }
+      ],
+      "findings": [
+        {
+          "previousFindingId": "9e5d395b-467f-4df7-bc1b-92c73f002384:1",
+          "findingId": null,
+          "outcome": "resolved"
+        },
+        {
+          "previousFindingId": "9e5d395b-467f-4df7-bc1b-92c73f002384:browser:1",
+          "findingId": null,
+          "outcome": "resolved"
+        }
+      ]
+    },
+    "artifacts": [
+      {
+        "artifactId": "b1351690-5a37-4edd-a748-bfb69f6c8d76",
+        "scanRunId": "9e5d395b-467f-4df7-bc1b-92c73f002384",
+        "proposalId": "2e7f2c09-a73e-4156-821e-6ba0c895f4db",
+        "type": "zip",
+        "status": "ready",
+        "errorCode": null,
+        "expiresAt": "2026-12-27T09:58:49.260Z",
+        "url": "/api/artifacts/b1351690-5a37-4edd-a748-bfb69f6c8d76"
+      },
+      {
+        "artifactId": "1c664824-6cdf-4e55-b84f-ae31bc301fcd",
+        "scanRunId": "9e5d395b-467f-4df7-bc1b-92c73f002384",
+        "proposalId": null,
+        "type": "pdf",
+        "status": "ready",
+        "errorCode": null,
+        "expiresAt": "2026-12-27T09:58:49.264Z",
+        "url": "/api/artifacts/1c664824-6cdf-4e55-b84f-ae31bc301fcd"
+      },
+      {
+        "artifactId": "b55974b4-6950-4eef-983e-8ed9ea118651",
+        "scanRunId": "9e5d395b-467f-4df7-bc1b-92c73f002384",
+        "proposalId": "2e7f2c09-a73e-4156-821e-6ba0c895f4db",
+        "type": "pr",
+        "status": "ready",
+        "errorCode": null,
+        "expiresAt": null,
+        "url": "https://github.com/example/synthetic/pull/1"
+      }
+    ]
+  }
+}
