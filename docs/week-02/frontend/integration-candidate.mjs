@@ -1,6 +1,6 @@
 // Local test transport. The backend and database are the team's real candidate.
-// VG_FE_REPLAY=1 substitutes only the saved QA browser evidence and the upstream AI service.
-import { mkdir, readFile } from 'node:fs/promises';
+// VG_FE_REPLAY=1 substitutes saved QA browser evidence and controlled upstream responses.
+import { appendFile, mkdir, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { randomBytes } from 'node:crypto';
@@ -19,6 +19,19 @@ process.env.VG_FINGERPRINT_KEY = randomBytes(32).toString('hex');
 process.env.VG_FINGERPRINT_KEY_ID = 'fe-integration';
 delete process.env.OPENAI_API_KEY;
 delete process.env.VG_GITHUB_TOKEN;
+
+if (replay && process.env.VG_FE_TEST_GITHUB_DENIED === '1') {
+  process.env.VG_GITHUB_TOKEN = 'local-placeholder-not-a-credential';
+  // The permission test has no outbound fetch path and cannot create a real PR.
+  globalThis.fetch = async (url, options) => {
+    const method = options?.method || 'GET';
+    await appendFile(join(work, 'github-test-methods'), method + '\n');
+    if (method !== 'GET' || String(url) !== 'https://api.github.com/repos/team-test/fixture') {
+      throw new Error('Unexpected request in the controlled GitHub test');
+    }
+    return Response.json({}, { status: 403 });
+  };
+}
 
 const { createIntegration } = await load('backend/integration.js');
 const { makeServer } = await load('backend/server.js');

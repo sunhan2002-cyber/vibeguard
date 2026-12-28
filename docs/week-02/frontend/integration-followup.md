@@ -47,3 +47,24 @@
 - [QA 근거 재생 1240px](evidence/integration-replay-marker-1240.png) · [390px](evidence/integration-replay-marker-390.png)
 - [목록 저장 후 재조회](evidence/integration-features-reloaded.png) · [GitHub 미연결과 다운로드 유지](evidence/integration-delivery-no-github.png) · [E1 응답 오류](evidence/integration-e1-invalid-response.png)
 - [화면 녹화](evidence/integration-flow.webm) · [가린 네트워크 기록](evidence/integration-network.json) · [브라우저 실행 결과](evidence/integration-browser-result.txt) · [빌드·테스트 요약](evidence/integration-verification.txt)
+
+## 검수표 재대조
+
+[검수표 `0efc66b`](https://github.com/sunhan2002-cyber/vibeguard/blob/0efc66b/docs/week-02/pm/integration-audit.md) 기준으로 main `38ac4e0`, 원격 PR #18의 이전 보완 `3caf3b1`, #19 `51cf241`, #20 `6bdcde1`, #22 `412d213`을 다시 확인했다. 입력칸·버전·E1 처리는 기존 코드와 실제 로컬 서버 재현으로 대조했고 이번 재검수에서는 제품 코드를 변경하지 않았다.
+
+| 항목 | 재검수 결과 |
+|---|---|
+| FE-추가-1 · I-1 | **부분 완료**. Cloud 제품 F1에서 `BROWSER_EXITED`와 마커 0개를 다시 확인했다. QA가 기록한 실제 이미지·좌표를 재생해 1240px·390px에서 오차 1px 이내, SCR01의 ID와 40줄을 확인했다. |
+| FE-추가-2 · I-2 | **부분 완료**. QA 관측 재생 입력에서 실제 서버·DB의 입력칸 수정, 사용자 추가·제외, 목록 버전 2 저장과 새로고침 후 복원, 버전 1의 409를 재검증했다. 실제 새 관측 실행은 FE-추가-1의 환경 한계가 남았다. |
+| FE-추가-3 · I-2 | **부분 완료**. 실제 취소 요청에서 원본이 그대로였고, 적용 후 목록 버전 2 기준 새 메모 입력칸 유지·전체 삭제 미확인을 확인했다. F2 사라짐은 QA 기록을 대역 응답으로 표시했다. |
+| FE-추가-4 · I-3 | **부분 완료**. ZIP·PDF 열람과 비교를 다시 통과했다. GitHub 권한 응답만 통제해 403을 반환했을 때 실제 #22 API가 409 `GITHUB_PERMISSION_DENIED`를 반환했다. 화면은 권한 부족을 안내했고 PR 링크는 없었다. 별도 승인 전과 취소 시에는 생성 요청이 없었고, 권한 확인은 GET 1건이었다. 기존 ZIP·PDF는 다시 내려받을 수 있었다. 실제 GitHub 계정으로 PR을 생성하는 시험은 남아 있다. |
+| FE-추가-5 · I-3·I-4 | **부분 완료**. ZIP·PDF 1시간 만료의 410, 직접 삭제의 501과 이후 조회 200, 이력에서 AI 설명 미복원을 재확인했다. 실제 삭제·자동 삭제는 민우·원광의 의존 작업을 기다린다. |
+| FE-추가-6 · I-4·I-5 | **부분 완료**. 프런트 14건과 프로덕션 빌드를 다시 통과했다. 통제된 OpenAI 응답과 실제 API를 연결해 잔액 부족·일시 제한·키 오류·연결·시간 초과·5xx·잘못된 응답·부분 실패를 확인했다. 기존 회귀와 실제 유료 모델·격리 브라우저 관련 한계는 위 검증 기록을 따른다. |
+
+재현은 위 후보 실행과 브라우저 명령에 `VG_FE_TEST_GITHUB_DENIED=1`을 함께 추가한다. 이 모드는 외부 네트워크를 호출하지 않는다. 권한을 읽는 GET만 대역 처리하고 다른 요청은 즉시 중단한다. 실제 제품·DB 실행 및 QA 캡처 재생·OpenAI/GitHub 대역을 로그에서 구별한다.
+
+[권한 거부 화면](evidence/integration-delivery-permission-denied.png) · [재검수 실행·빌드 기록](evidence/integration-review-result.txt) · [가린 재검수 네트워크 기록](evidence/integration-review-network.json)
+
+**Issue #14 추가 보고 초안**
+
+기존 PR #18의 `3caf3b1`에서 이미 수정한 입력칸·기능 목록 버전·E1 안내는 중복 수정하지 않았습니다. 검수표에 맞춰 재실행했고, 기존 GitHub 미연결 시험에 별도로 권한 거부를 추가했습니다. 통제된 GitHub 403에서 실제 API가 409 `GITHUB_PERMISSION_DENIED`를 반환했고 권한이 없는 상태에서 생성 요청은 없었습니다. ZIP·PDF는 그대로 내려받았습니다. 프런트 14건과 빌드는 재실행해 통과했습니다. 제품 F1 격리 환경, F2 비교 요청, 실제 저장소 PR과 D6 기록 삭제는 기존 의존 작업입니다. 계약 질문과 영향·추천안은 위 보고에 유지했습니다. [PR #18](https://github.com/sunhan2002-cyber/vibeguard/pull/18) · [기획 #13](https://github.com/sunhan2002-cyber/vibeguard/issues/13)

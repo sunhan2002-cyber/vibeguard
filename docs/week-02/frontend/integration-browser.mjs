@@ -153,6 +153,11 @@ try {
   assert.ok(report.stdout.includes(recorded.inspectionId));
   const prPosts = () => network.filter((item) => item.path === '/api/artifacts' && item.method === 'POST').length;
   const before = prPosts();
+  const githubBaseline = process.env.VG_FE_TEST_GITHUB_DENIED === '1'
+    ? (await readFile(join(work, 'github-test-methods'), 'utf8').catch((error) => {
+      if (error.code === 'ENOENT') return '';
+      throw error;
+    })).trim().split('\n').filter(Boolean) : [];
   await button('GitHub PR 검토').click();
   await page.getByLabel('저장소 (owner/name)').fill('team-test/fixture');
   await button('승인하고 PR 생성').click();
@@ -162,12 +167,23 @@ try {
   await button('GitHub PR 검토').click();
   await page.getByLabel('저장소 (owner/name)').fill('team-test/fixture');
   await page.getByLabel('대상과 파일 차이', { exact: false }).check();
-  assert.equal((await action('승인하고 PR 생성', 'POST', '/api/artifacts')).status(), 409);
-  await status('서버에 GitHub 연결이 설정되지');
+  const denied = process.env.VG_FE_TEST_GITHUB_DENIED === '1';
+  const refused = await action('승인하고 PR 생성', 'POST', '/api/artifacts');
+  assert.equal(refused.status(), 409);
+  assert.equal((await refused.json()).error.code, denied ? 'GITHUB_PERMISSION_DENIED' : 'GITHUB_NOT_CONNECTED');
+  await status(denied ? '쓰기 권한이 없어요' : '서버에 GitHub 연결이 설정되지');
+  assert.equal(await page.getByRole('link', { name: '생성된 PR 열기' }).count(), 0);
+  if (denied) {
+    const methods = (await readFile(join(work, 'github-test-methods'), 'utf8')).trim().split('\n');
+    assert.deepEqual(methods.slice(githubBaseline.length), ['GET']);
+    await download('수정 ZIP 다운로드', 'zip');
+  }
   await download('점검 결과 PDF 다운로드', 'pdf');
   assert.doesNotMatch(await page.locator('#delivery-body').innerText(), /^null$/m);
-  await shot('integration-delivery-no-github');
-  console.log('BACKEND/REPLAY FE-추가-4 · ZIP opened and bytes matched, PDF opened and ID matched; no approval posts 0, GitHub disconnected, PDF still available');
+  await shot(denied ? 'integration-delivery-permission-denied' : 'integration-delivery-no-github');
+  console.log(denied
+    ? 'CONTROLLED GITHUB FE-추가-4 · actual backend GITHUB_PERMISSION_DENIED; upstream GET only; no PR link; ZIP/PDF remain downloadable'
+    : 'BACKEND/REPLAY FE-추가-4 · ZIP opened and bytes matched, PDF opened and ID matched; no approval posts 0, GitHub disconnected, PDF still available');
 
   await writeFile(join(work, 'clock-offset'), '3605000');
   await page.waitForTimeout(220);

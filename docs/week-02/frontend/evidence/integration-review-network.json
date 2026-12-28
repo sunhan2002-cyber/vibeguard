@@ -1,0 +1,212 @@
+[
+  {
+    "mode": "product-preview",
+    "method": "GET",
+    "path": "/api/ai/status",
+    "status": 200
+  },
+  {
+    "mode": "product-preview",
+    "method": "POST",
+    "path": "/api/inspections",
+    "status": 200
+  },
+  {
+    "mode": "backend-db-with-recorded-qa",
+    "method": "GET",
+    "path": "/api/ai/status",
+    "status": 200
+  },
+  {
+    "mode": "backend-db-with-recorded-qa",
+    "method": "POST",
+    "path": "/api/inspections",
+    "status": 200
+  },
+  {
+    "mode": "backend-db-with-recorded-qa",
+    "method": "GET",
+    "path": "/api/previews/<id>.png",
+    "status": 200
+  },
+  {
+    "mode": "backend-db-with-recorded-qa",
+    "method": "GET",
+    "path": "/api/previews/<id>.png",
+    "status": 200
+  },
+  {
+    "mode": "backend-db-with-recorded-qa",
+    "method": "PUT",
+    "path": "/api/scan-runs/<id>/features",
+    "status": 200
+  },
+  {
+    "mode": "backend-db-with-recorded-qa",
+    "method": "GET",
+    "path": "/api/scan-runs/<id>",
+    "status": 200
+  },
+  {
+    "mode": "backend-db-with-recorded-qa",
+    "method": "GET",
+    "path": "/api/ai/status",
+    "status": 200
+  },
+  {
+    "mode": "backend-db-with-recorded-qa",
+    "method": "GET",
+    "path": "/api/scan-runs/<id>",
+    "status": 200
+  },
+  {
+    "mode": "backend-db-with-recorded-qa",
+    "method": "POST",
+    "path": "/api/corrections/propose",
+    "status": 200
+  },
+  {
+    "mode": "backend-db-with-recorded-qa",
+    "method": "POST",
+    "path": "/api/corrections/apply",
+    "status": 200
+  },
+  {
+    "mode": "backend-db-with-recorded-qa",
+    "method": "POST",
+    "path": "/api/corrections/propose",
+    "status": 200
+  },
+  {
+    "mode": "backend-db-with-recorded-qa",
+    "method": "POST",
+    "path": "/api/corrections/apply",
+    "status": 200
+  },
+  {
+    "mode": "backend-db-with-recorded-qa",
+    "method": "GET",
+    "path": "/api/scan-runs/<id>",
+    "status": 200
+  },
+  {
+    "mode": "backend-db-with-recorded-qa",
+    "method": "POST",
+    "path": "/api/artifacts",
+    "status": 200
+  },
+  {
+    "mode": "backend-db-with-recorded-qa",
+    "method": "POST",
+    "path": "/api/artifacts",
+    "status": 200
+  },
+  {
+    "mode": "backend-db-with-recorded-qa",
+    "method": "GET",
+    "path": "/api/artifacts/<id>",
+    "status": 200
+  },
+  {
+    "mode": "backend-db-with-recorded-qa",
+    "method": "GET",
+    "path": "/api/artifacts/<id>",
+    "status": 200
+  },
+  {
+    "mode": "backend-db-with-recorded-qa",
+    "method": "POST",
+    "path": "/api/artifacts",
+    "status": 409
+  },
+  {
+    "mode": "backend-db-with-recorded-qa",
+    "method": "GET",
+    "path": "/api/artifacts/<id>",
+    "status": 200
+  },
+  {
+    "mode": "backend-db-with-recorded-qa",
+    "method": "GET",
+    "path": "/api/artifacts/<id>",
+    "status": 200
+  },
+  {
+    "mode": "backend-db-with-recorded-qa",
+    "method": "GET",
+    "path": "/api/artifacts/<id>",
+    "status": 410
+  },
+  {
+    "mode": "backend-db-with-recorded-qa",
+    "method": "GET",
+    "path": "/api/artifacts/<id>",
+    "status": 410
+  },
+  {
+    "mode": "backend-db-with-recorded-qa",
+    "method": "DELETE",
+    "path": "/api/scan-runs/<id>",
+    "status": 501
+  },
+  {
+    "mode": "actual-server-controlled-upstream",
+    "method": "POST",
+    "path": "/api/ai/inspections",
+    "status": 502
+  },
+  {
+    "mode": "actual-server-controlled-upstream",
+    "method": "POST",
+    "path": "/api/ai/inspections",
+    "status": 503
+  },
+  {
+    "mode": "actual-server-controlled-upstream",
+    "method": "POST",
+    "path": "/api/ai/inspections",
+    "status": 503
+  },
+  {
+    "mode": "actual-server-controlled-upstream",
+    "method": "POST",
+    "path": "/api/ai/inspections",
+    "status": 502
+  },
+  {
+    "mode": "actual-server-controlled-upstream",
+    "method": "POST",
+    "path": "/api/ai/inspections",
+    "status": 502
+  },
+  {
+    "mode": "actual-server-controlled-upstream",
+    "method": "POST",
+    "path": "/api/ai/inspections",
+    "status": 502
+  },
+  {
+    "mode": "actual-server-controlled-upstream",
+    "method": "POST",
+    "path": "/api/ai/inspections",
+    "status": 502
+  },
+  {
+    "mode": "actual-server-controlled-upstream",
+    "method": "POST",
+    "path": "/api/ai/inspections",
+    "status": 200
+  },
+  {
+    "mode": "recorded-f2-comparison-stub",
+    "method": "GET",
+    "path": "/api/ai/status",
+    "status": 200
+  },
+  {
+    "mode": "recorded-f2-comparison-stub",
+    "method": "GET",
+    "path": "/api/scan-runs/<id>",
+    "status": 200
+  }
+]
