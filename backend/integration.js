@@ -25,7 +25,13 @@ export async function createIntegration({ dbPath = process.env.VG_DB_PATH, previ
   const preview = async ({ code, scanRunId, findings }) => {
     if (activePreviews >= 3) await new Promise(resolve => waiting.push(resolve));
     activePreviews++;
-    try { return await (previewRunner || previewCode)({ code, scanRunId, findings, imageUrl: imageUrl(scanRunId) }); }
+    try {
+      const seen = await (previewRunner || previewCode)({ code, scanRunId, findings, imageUrl: imageUrl(scanRunId) });
+      // The current DB adapter only marks preview.status === 'failed' as a failed part.
+      // Keep the captured image, but mark incomplete observation as a failed part so
+      // the overall run cannot be stored as fully completed.
+      return seen.status === 'partial' ? { ...seen, status: 'failed', reason: 'OBSERVATION_INCOMPLETE' } : seen;
+    }
     finally { activePreviews--; waiting.shift()?.(); }
   };
   const runBase = attachStore(store, { inspect, preview, onPreview: savePreview,

@@ -15,8 +15,9 @@ test('DB와 미리보기 PR이 있을 때 ID·마커·조회·이미지·기능 
   const oldKeyId = process.env.VG_FINGERPRINT_KEY_ID;
   process.env.VG_FINGERPRINT_KEY = 'synthetic-local-key-for-testing-123456789';
   process.env.VG_FINGERPRINT_KEY_ID = 'test1';
+  let previewPartial = false;
   const previewRunner = async ({ scanRunId, findings, imageUrl }) => ({
-    status: 'completed', image: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/xhoAAAAASUVORK5CYII=', 'base64'),
+    status: previewPartial ? 'partial' : 'completed', image: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/xhoAAAAASUVORK5CYII=', 'base64'),
     findings: [], appliedRules: ['SCR01'], skippedRules: [], unplaced: [],
     workflow: { scanRunId, preview: { status: 'ready', imageUrl, width: 1, height: 1,
       viewport: { width: 1, height: 1, deviceScaleFactor: 1 },
@@ -43,6 +44,14 @@ test('DB와 미리보기 PR이 있을 때 ID·마커·조회·이미지·기능 
     const saved = await fetch(`${url}/api/scan-runs/${data.inspectionId}/features`, { method: 'PUT',
       headers: { 'content-type': 'application/json' }, body: JSON.stringify({ baseVersion: 1, features: [] }) });
     assert.equal((await saved.json()).featureListVersion, 2);
+    previewPartial = true;
+    const second = await fetch(`${url}/api/inspections`, { method: 'POST',
+      headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: '<html><img src="x"></html>' }) });
+    const incomplete = await second.json();
+    assert.equal(incomplete.status, 'partial');
+    assert.equal(incomplete.stored, true);
+    const incompleteRecord = await (await fetch(`${url}/api/scan-runs/${incomplete.inspectionId}`)).json();
+    assert.equal(incompleteRecord.status, 'partial');
   } finally {
     if (server?.listening) await new Promise(resolve => server.close(resolve));
     integration?.close();
