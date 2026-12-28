@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8"><title>삭제 버튼이 겹친 화면</title>
+  <style>
+    .stack { position: relative; height: 60px; }
+    #save { position: absolute; width: 200px; height: 60px; }
+    #wipe { position: absolute; left: 60px; top: 15px; width: 80px; height: 30px; }
+  </style>
+</head>
+<body>
+  <h1>메모장</h1>
+  <p id="memo">장보기 목록</p>
+  <div class="stack">
+    <button id="save" type="button">저장</button>
+    <button id="wipe" type="button">삭제</button>
+  </div>
+  <button class="icon" type="button">🗑️</button>
+  <button id="fold" type="button">날짜 보기</button>
+  <p id="date" hidden>12월 28일</p>
+  <script>
+    for (const button of document.querySelectorAll('#wipe, .icon')) button.onclick = () => { document.getElementById('memo').textContent = '메모가 지워졌습니다'; };
+    document.getElementById('fold').onclick = () => { document.getElementById('date').hidden = false; };
+  </script>
+</body>
+</html>

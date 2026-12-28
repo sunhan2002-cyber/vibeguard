@@ -117,7 +117,7 @@ try {
 
   writeFileSync(at('../evidence/qa4-ocr.json'), `${JSON.stringify({
     실행시각: new Date().toISOString(), 예제: 'F1-memo.html 첫 화면', OCR: 'Windows 내장 OCR(ko)', 정답: 'fixtures/F1-visible-text.json',
-    모델: base.model, 실제토큰사용량: '확인 불가 — API 키가 없어 요청을 보내지 않음', 글자읽기: ways, AI입력량: inputs,
+    모델: base.model, 실제토큰사용량: '이 도구는 요청을 보내지 않아 재지 않음. 실측값은 README의 QA-4에 적은 선한의 기록', 글자읽기: ways, AI입력량: inputs,
   }, null, 2)}\n`);
   for (const { 방식, 요약, 항목별, 걸린시간ms, 반복결과같음 } of ways) {
     console.log(`${방식}: ${요약.일치}/${요약.항목} 일치, 오인식 ${요약.오인식}, 누락 ${요약.누락}, 글자 정확도 ${요약.글자정확도}${걸린시간ms ? `, ${걸린시간ms.join('/')}ms, 반복 결과 ${반복결과같음 ? '같음' : '다름'}` : ''}`);

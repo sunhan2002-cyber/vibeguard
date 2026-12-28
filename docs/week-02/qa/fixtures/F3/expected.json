@@ -11,5 +11,9 @@
   { "file": "10-loop-on-click.html", "what": "누르면 끝나지 않는 버튼(긴 실행)", "status": "partial", "features": { "button:#calculate": "NOT_RESPONDING", "button:#show-help": "verified" } },
   { "file": "11-slow-work.html", "what": "2초 걸리지만 끝나는 화면(긴 작업)", "status": "completed", "screenTitle": "준비 완료" },
   { "file": "12-dialogs.html", "what": "알림창이 뜨는 화면", "status": "completed", "features": { "button:#check-in": "verified", "button:#print-page": "NO_VISIBLE_CHANGE" } },
-  { "file": "13-risky-buttons.html", "what": "폼 제출·결제·탈퇴·삭제·외부 링크", "status": "completed", "features": { "button:screen:/:보내기": "FORM_SUBMIT", "button:#pay": "RISKY_ACTION", "button:#leave": "RISKY_ACTION", "button:#wipe": "RISKY_ACTION", "button:screen:/:": "NO_NAME", "route:/": "EXTERNAL_LINK", "route:#/terms": "NEW_WINDOW", "button:#fold": "verified" } }
+  { "file": "13-risky-buttons.html", "what": "폼 제출·결제·탈퇴·삭제·외부 링크", "status": "completed", "features": { "button:screen:/:보내기": "FORM_SUBMIT", "button:#pay": "RISKY_ACTION", "button:#leave": "RISKY_ACTION", "button:#wipe": "RISKY_ACTION", "button:screen:/:": "NO_NAME", "route:https://shop.example.invalid/": "EXTERNAL_LINK", "route:#/terms": "NEW_WINDOW", "button:#fold": "verified" } },
+  { "file": "14-broken-addresses.html", "what": "읽을 수 없는 주소, 비밀값이 붙은 주소, SVG 안의 링크", "status": "partial", "markers": 1, "blockedKinds": ["image"], "features": { "route:홈페이지": "EXTERNAL_LINK", "route:https://shop.example.invalid/cart": "EXTERNAL_LINK", "route:mailto:문의하기": "EXTERNAL_LINK", "route:#/map": "verified", "button:#more": "verified" } },
+  { "file": "15-self-refresh.html", "what": "열자마자 스스로 새로 열리는 화면", "status": "partial", "features": { "button:#cheer": "verified" } },
+  { "file": "16-overlapping-delete.html", "what": "저장 위에 겹친 삭제, 휴지통 그림만 있는 버튼", "status": "completed", "markers": 1, "features": { "button:#save": "COVERED", "button:#wipe": "RISKY_ACTION", "button:screen:/:🗑️": "RISKY_ACTION", "button:#fold": "verified" } },
+  { "file": "17-late-content.html", "what": "조금 뒤에, 또는 스크롤해야 나타나는 내용", "status": "completed", "markers": 1, "features": { "button:#reserve": "verified", "button:#ask": "verified" } }
 ]

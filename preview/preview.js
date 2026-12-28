@@ -2,20 +2,20 @@
 // 원본 코드는 메모리에서만 다루고 파일이나 로그에 남기지 않는다(D3).
 import { launchBrowser, PreviewError } from './browser.js';
 import { observeFeatures } from './features.js';
-import { openPage } from './page.js';
+import { MAX_NOTES, openPage } from './page.js';
 import { isSingleColor, pngSize } from './png.js';
-import { aimAt, confirmPoints, readScreen } from './probe.js';
+import { aimAt, confirmPoints, readScreen, scrollThrough } from './probe.js';
 import { mapSource, SOURCE_ATTRIBUTE } from './source-map.js';
 
 export { compareFeatures } from './features.js';
 
 export const DEFAULT_VIEWPORT = { width: 1280, height: 800, deviceScaleFactor: 1 };
-export const DEFAULT_LIMITS = { loadMs: 5000, stepMs: 3000, settleMs: 1500, totalMs: 12000, maxActions: 20, parallel: 3 };
+export const DEFAULT_LIMITS = { loadMs: 5000, stepMs: 3000, settleMs: 1500, loadingMs: 2500, totalMs: 12000, maxActions: 20, parallel: 3 };
 export const MAX_CODE_BYTES = 1_000_000;
 const SCREEN_RULE = 'SCR01'; // 버튼의 가운데가 다른 요소에 가려져 눌리지 않는다
-const MAX_IMAGE_HEIGHT = 8000;
-// 이보다 긴 화면은 전체를 찍는 데 몇 초가 걸려 첫 화면만 찍는다.
-const VERY_TALL_PAGE = 100_000;
+const MAX_IMAGE = { width: 4000, height: 8000 };
+// 이보다 길거나 넓은 화면은 찍는 데 몇 초가 걸려 첫 화면만 찍는다.
+const VERY_LARGE_PAGE = 100_000;
 
 // 확장자가 아니라 내용으로 판단한다(D2). 주석을 건너뛴 첫 글자가 태그여야 화면으로 그릴 수 있다.
 export function looksLikeHtml(code) {
@@ -77,8 +77,8 @@ function mergeSeen(pages) {
     if (!(blocked.get(key)?.count >= item.count)) blocked.set(key, item);
   }
   return {
-    blocked: [...blocked.values()],
-    missingFiles: [...new Set(pages.flatMap((page) => page.missingFiles))],
+    blocked: [...blocked.values()].slice(0, MAX_NOTES),
+    missingFiles: [...new Set(pages.flatMap((page) => page.missingFiles))].slice(0, MAX_NOTES),
     scriptErrors: pages[0]?.scriptErrors ?? [],
     timings: pages.map(({ timing }) => ({ ...timing })),
   };
@@ -115,8 +115,8 @@ export async function previewCode({
       ...mergeSeen(pages), ...observation,
     },
   });
-  const failed = (reason) => result({
-    status: 'failed', reason,
+  const failed = (reason, observation) => result({
+    status: 'failed', reason, observation,
     preview: { status: 'failed', errorCode: 'PREVIEW_FAILED', reason },
     skipped: NOT_OPENED[reason] ?? '화면을 열지 못해 이 항목은 확인하지 않았습니다.',
     unplaced: findings.map(({ findingId }) => ({ findingId, evidence: 'unavailable', reason: 'PREVIEW_FAILED' })),
@@ -125,13 +125,14 @@ export async function previewCode({
   const inputProblem = checkInput(code);
   if (inputProblem) return failed(inputProblem);
 
-  const { html, tags, links } = mapSource(code, findings);
   let hardStop;
   try {
+    const { html, tags, links } = mapSource(code, findings);
     browser = await launch();
     hardStop = setTimeout(() => void browser.close('TIME_LIMIT'), deadline - Date.now());
+    const habits = { loads: true, scrolls: true };
     const openFresh = async (target) => {
-      const page = await openPage(browser, html, { viewport, limits, target });
+      const page = await openPage(browser, html, { viewport, limits, target, habits });
       pages.push(page.seen);
       await page.load();
       return page;
@@ -140,13 +141,9 @@ export async function previewCode({
     const wanted = { sourceAttribute: SOURCE_ATTRIBUTE, tagIndexes: links.filter((link) => link.tag).map((link) => link.tag.index) };
     const screen = await first.evaluate(readScreen, wanted);
     const { cssContentSize } = await first.send('Page.getLayoutMetrics');
-    const { data } = await first.send('Page.captureScreenshot', cssContentSize.height > VERY_TALL_PAGE ? { format: 'png' } : {
-      format: 'png', captureBeyondViewport: true,
-      clip: {
-        x: 0, y: 0, scale: 1,
-        width: Math.max(cssContentSize.width, viewport.width),
-        height: Math.min(Math.max(cssContentSize.height, viewport.height), MAX_IMAGE_HEIGHT),
-      },
+    const imageSide = (side) => Math.min(Math.max(cssContentSize[side], viewport[side]), MAX_IMAGE[side]);
+    const { data } = await first.send('Page.captureScreenshot', Math.max(cssContentSize.width, cssContentSize.height) > VERY_LARGE_PAGE ? { format: 'png' } : {
+      format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, scale: 1, width: imageSide('width'), height: imageSide('height') },
     });
     const image = Buffer.from(data, 'base64');
     const size = pngSize(image);
@@ -182,22 +179,26 @@ export async function previewCode({
       if (place) markers.push({ findingId, ...place, evidence: 'observed', element: `${control.tag}${control.domId ? `#${control.domId}` : ''}`, shown: 1 });
       else skip(findingId, 'MOVING');
     });
-    first.close();
 
-    const explored = await observeFeatures(openFresh, screen, { limits, deadline });
+    const readAgain = async () => {
+      await first.evaluate(scrollThrough, { screens: 0 }); // 위치를 확인하느라 내려간 화면을 맨 위로 돌린다. '맨 위로' 버튼을 늦게 나타난 것으로 세지 않는다.
+      return first.evaluate(readScreen, { sourceAttribute: SOURCE_ATTRIBUTE });
+    };
+    const { features, steps, complete: exploredAll, appearedLater } = await observeFeatures(openFresh, screen, { limits, deadline, readAgain });
     const seen = mergeSeen(pages);
-    const incomplete = !explored.complete || seen.blocked.length || seen.missingFiles.length || seen.scriptErrors.length;
+    const incomplete = !exploredAll || seen.blocked.length || seen.missingFiles.length || seen.scriptErrors.length;
     return result({
       status: incomplete ? 'partial' : 'completed',
       image,
       preview: { status: 'ready', imageUrl, ...size, viewport, markers },
-      features: explored.features, browserFindings, unplaced,
+      features, browserFindings, unplaced,
       skipped: layoutChanged ? '바깥 파일을 막아 배치가 실제와 다를 수 있어 이 항목은 확인하지 않았습니다.' : null,
-      observation: { screen: { route: screen.route, title: screen.title, lines: screen.lines }, controls: screen.controls, steps: explored.steps, exploredAll: explored.complete },
+      observation: { screen: { route: screen.route, title: screen.title, lines: screen.lines }, controls: screen.controls, steps, exploredAll, appearedLater },
     });
   } catch (error) {
-    if (!(error instanceof PreviewError)) throw error;
-    return failed(error.reason);
+    // 던지지 않는다. 화면을 못 열었다고 이미 끝난 코드 검사까지 실패하면 안 된다. 원인은 코드 위치만 남긴다(글에는 폴더 이름이 섞일 수 있다).
+    if (error instanceof PreviewError) return failed(error.reason, { error: error.message });
+    return failed('PREVIEW_ERROR', { error: `${error.name} ${/[\w.-]+\.js:\d+/.exec(error.stack)?.[0] ?? ''}` });
   } finally {
     clearTimeout(hardStop);
     await browser?.close();

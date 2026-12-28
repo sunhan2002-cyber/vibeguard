@@ -186,6 +186,12 @@ async function checkEdgeCases() {
   check('QA-2', '빈 화면: 마커 없이 실패를 알리고, 코드 검사에서 찾은 문제는 남는다',
     blank.points.length === 0 && failedNotice.test(blank.previewText) && blank.answer.status === 'partial' && blank.answer.findings.length === 1 && blank.result.includes('A01'), `${blank.answer.status} · ${blank.preview.reason}`);
 
+  const broken = await inspectOnScreen(screen, fixture('F3/14-broken-addresses.html'));
+  check('QA-2', '깨진 주소: 서버가 죽지 않고, 코드 검사에서 찾은 문제와 마커가 함께 나온다',
+    broken.answer.findings.some((item) => item.ruleId === 'A01') && broken.result.includes('A01') && broken.points.length === 1, `${broken.answer.status} · 마커 ${broken.points.length}개`);
+  const restless = await inspectOnScreen(screen, fixture('F3/15-self-refresh.html'));
+  check('QA-2', '스스로 새로 열리는 화면: 검사가 실패하지 않고 미리보기까지 나온다', restless.preview.status === 'ready' && /원본 이미지/.test(restless.previewText), `${restless.answer.status} · ${restless.preview.status}`);
+
   const hidden = await inspectOnScreen(screen, fixture('F3/06-no-coordinates.html'));
   check('QA-2', '좌표 없음: 그림 문제 6개 중 화면에서 보이는 1개에만 마커가 생긴다', hidden.answer.findings.length === 6 && hidden.points.length === 1, `문제 ${hidden.answer.findings.length}개 · 마커 ${hidden.points.length}개`);
 

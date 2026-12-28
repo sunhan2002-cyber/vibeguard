@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>주소가 깨진 화면</title></head>
+<body>
+  <h1>동아리 소개</h1>
+  <img src="http://xn--a/logo.png" width="60" height="40">
+  <a href="http://">홈페이지</a>
+  <a href="https://shop.example.invalid/cart?token=not-a-real-secret">장바구니</a>
+  <a href="mailto:nobody@example.invalid">문의하기</a>
+  <svg width="140" height="30"><a href="#/map"><text y="20">찾아오는 길</text></a></svg>
+  <button id="more" type="button">더 보기</button>
+  <p id="detail" hidden>매주 수요일에 모입니다</p>
+  <script>
+    document.getElementById('more').onclick = () => { document.getElementById('detail').hidden = false; };
+  </script>
+</body>
+</html>

@@ -51,9 +51,17 @@ export const NETWORK_OFF_FLAGS = [
 // 항목이 3만 개인 화면에서는 이것 때문에 한 단계가 3초를 넘어 실패했다(2026-12-28, Edge 159). 미리보기에는 필요 없어 끈다.
 export const NO_ACCESSIBILITY_FLAG = '--disable-platform-accessibility-integration';
 
+// 서버의 환경 변수에는 API 키가 들어 있다. 사용자 코드를 여는 프로세스에는 실행에 필요한 것만 골라 넘긴다.
+const NEEDED_ENV = [
+  'PATH', 'HOME', 'LANG', 'LC_ALL', 'TMPDIR', 'TEMP', 'TMP', 'DISPLAY', 'XDG_RUNTIME_DIR', 'SystemRoot', 'SystemDrive', 'windir',
+  'USERPROFILE', 'APPDATA', 'LOCALAPPDATA', 'ProgramData', 'ProgramFiles', 'ProgramFiles(x86)',
+];
+export const browserEnv = (env = process.env) => Object.fromEntries(NEEDED_ENV.filter((name) => env[name]).map((name) => [name, env[name]]));
+
 export class PreviewError extends Error {
-  constructor(reason) {
-    super(reason);
+  // detail은 개발자가 원인을 찾을 때만 쓴다. 사용자 코드의 글자는 넣지 않는다.
+  constructor(reason, detail) {
+    super(detail ? `${reason} (${detail})` : reason);
     this.reason = reason;
   }
 }
@@ -66,7 +74,7 @@ export function within(promise, ms, reason) {
 
 export const findBrowser = () => BROWSER_PATHS.find((candidate) => candidate && existsSync(candidate));
 
-export async function launchBrowser({ flags = [...NETWORK_OFF_FLAGS, NO_ACCESSIBILITY_FLAG], disableFeatures = [] } = {}) {
+export async function launchBrowser({ flags = [...NETWORK_OFF_FLAGS, NO_ACCESSIBILITY_FLAG], disableFeatures = [], env = browserEnv() } = {}) {
   const executable = findBrowser();
   if (!executable) throw new PreviewError('BROWSER_NOT_FOUND');
   const startedAt = performance.now();
@@ -75,12 +83,13 @@ export async function launchBrowser({ flags = [...NETWORK_OFF_FLAGS, NO_ACCESSIB
   const featuresOff = `--disable-features=${[...UNUSED_FEATURES, ...disableFeatures].join(',')}`;
   const child = spawn(executable, [...BASE_FLAGS, featuresOff, ...flags, `--user-data-dir=${profile}`, 'about:blank'], {
     stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'],
+    env,
     windowsHide: true,
     detached: process.platform !== 'win32',
   });
   const exited = new Promise((resolve) => {
     child.once('exit', resolve);
-    child.once('error', resolve);
+    child.on('error', resolve);
   });
 
   const waiting = new Map();
@@ -97,7 +106,7 @@ export async function launchBrowser({ flags = [...NETWORK_OFF_FLAGS, NO_ACCESSIB
   child.stdio[4].on('error', () => end('BROWSER_EXITED'));
 
   let parts = [];
-  child.stdio[4].on('data', (chunk) => {
+  function receive(chunk) {
     for (let stop = chunk.indexOf(0); stop !== -1; stop = chunk.indexOf(0)) {
       const message = JSON.parse(Buffer.concat([...parts, chunk.subarray(0, stop)]).toString('utf8'));
       parts = [];
@@ -105,37 +114,43 @@ export async function launchBrowser({ flags = [...NETWORK_OFF_FLAGS, NO_ACCESSIB
       const request = waiting.get(message.id);
       if (request) {
         waiting.delete(message.id);
-        if (message.error) request.reject(new Error(`${request.method}: ${message.error.message}`));
+        if (message.error) request.reject(new PreviewError('NOT_OBSERVABLE', `${request.method}: ${message.error.message}`));
         else request.resolve(message.result);
       } else if (message.method) {
         for (const listener of listeners) listener(message);
       }
     }
     if (chunk.length) parts.push(chunk);
+  }
+  // 여기로 오는 값에는 사용자 코드가 만든 것이 섞여 있다. 예상하지 못한 값이 와도 서버가 아니라 이 브라우저만 끝낸다.
+  child.stdio[4].on('data', (chunk) => { try { receive(chunk); } catch { void close('NOT_OBSERVABLE'); } });
+
+  const ask = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
+    const id = ++nextId;
+    waiting.set(id, { resolve, reject, method });
+    child.stdio[3].write(`${JSON.stringify({ id, method, params, sessionId })}\0`);
   });
+  const send = (...request) => (endReason ? Promise.reject(new PreviewError(endReason)) : ask(...request));
 
-  function send(method, params = {}, sessionId) {
-    if (endReason) return Promise.reject(new PreviewError(endReason));
-    return new Promise((resolve, reject) => {
-      const id = ++nextId;
-      waiting.set(id, { resolve, reject, method });
-      child.stdio[3].write(`${JSON.stringify({ id, method, params, sessionId })}\0`);
-    });
-  }
-
-  // 무한 반복 중인 화면은 정상 종료 요청에 답하지 못한다. 묻지 않고 프로세스를 끝낸다.
-  // Windows에서는 본체가 끝나면 반복 중인 자식 프로세스도 함께 사라지는 것을 확인했다.
-  async function close(reason = 'CLOSED') {
+  // 무한 반복 중인 화면은 정상 종료 요청에 답하지 못하므로 프로세스를 바로 끝낸다.
+  // 본체만 끝내면 바쁜 컴퓨터에서는 반복 중인 화면이 몇 초 더 돌았다. 번호를 물어 화면 프로세스부터 끝낸다.
+  async function shutDown(reason) {
     end(reason);
+    const kill = (pid) => { try { process.kill(pid, 'SIGKILL'); } catch { /* 이미 끝남 */ } };
     if (child.pid && child.exitCode === null && child.signalCode === null) {
-      if (process.platform === 'win32') child.kill('SIGKILL');
-      else try { process.kill(-child.pid, 'SIGKILL'); } catch { /* 이미 끝남 */ }
+      if (process.platform === 'win32') {
+        const { processInfo } = await within(ask('SystemInfo.getProcessInfo'), 300, reason).catch(() => ({ processInfo: [] }));
+        for (const { id, type } of processInfo) if (type !== 'browser') kill(id);
+      }
+      kill(process.platform === 'win32' ? child.pid : -child.pid);
     }
-    if (child.pid) await exited;
-    // 임시 폴더는 뒤에서 지운다. 기다렸을 때는, 다른 프로그램이 폴더를 붙잡고 있으면 끝난 결과가 11초 늦어진 뒤 버려졌다.
-    // 못 지우면 조금씩 간격을 늘려 1분쯤 다시 시도한다. 연 코드의 내용은 이 폴더에 남지 않는다(preview.test.js).
-    browser.removed ??= rm(profile, { recursive: true, force: true, maxRetries: 50, retryDelay: 50 }).then(() => true, () => false);
+    // 뒷정리를 기다리지 않는다. 바쁜 컴퓨터에서는 끝낸 프로세스가 사라졌다는 신호가 20초 넘게 걸려 왔고,
+    // 다른 프로그램이 임시 폴더를 붙잡고 있을 때는 끝난 결과가 11초 늦어진 뒤 버려졌다.
+    // 폴더를 못 지우면 조금씩 간격을 늘려 1분쯤 다시 시도한다. 연 코드의 내용은 이 폴더에 남지 않는다(preview.test.js).
+    browser.removed = exited.then(() => rm(profile, { recursive: true, force: true, maxRetries: 50, retryDelay: 50 })).then(() => true, () => false);
   }
+  let closing;
+  const close = (reason = 'CLOSED') => (closing ??= shutDown(reason));
 
   const browser = {
     send, close, profile, executable, pid: child.pid,

@@ -1,19 +1,29 @@
 // 버튼·링크를 실제로 눌러 보고 입력칸에 글자를 넣어 보고, 무엇이 달라졌는지로 기능을 기록한다. 발견한 것과 동작을 확인한 것을 구별한다.
+import { createHash } from 'node:crypto';
 import { PreviewError } from './browser.js';
 import { PREVIEW_ORIGIN } from './page.js';
 import { aimAt, readScreen } from './probe.js';
 import { SOURCE_ATTRIBUTE } from './source-map.js';
 
 // 되돌릴 수 없거나 돈·계정과 관련된 버튼은 격리된 화면에서도 누르지 않는다.
-const RISKY_LABEL = /삭제|제거|지우기|비우기|초기화|탈퇴|해지|결제|구매|주문|송금|이체|환불|로그아웃|\b(?:delete|remove|clear|reset|erase|destroy|pay|payment|checkout|purchase|buy|order|transfer|refund|unsubscribe|log ?out|sign ?out)\b/i;
+const RISKY_LABEL = /🗑|휴지통|삭제|제거|지우기|비우기|버리기|초기화|탈퇴|해지|결제|구매|주문|송금|이체|출금|환불|로그아웃|\b(?:delete|remove|clear|reset|erase|destroy|trash|pay|payment|checkout|purchase|buy|order|transfer|refund|unsubscribe|log ?out|sign ?out)\b/i;
 const SAMPLE_INPUT = { text: '점검용 문구', search: '점검용 문구', textarea: '점검용 문구', number: '3', email: 'test@example.invalid', tel: '000-0000-0000', url: 'https://example.invalid' };
 
 const readOptions = { sourceAttribute: SOURCE_ATTRIBUTE };
-const pathOf = (href) => {
-  const url = new URL(href);
-  return url.pathname === '/' ? url.search + url.hash || '/' : url.pathname + url.search + url.hash;
-};
-const routeOf = (screen) => pathOf(PREVIEW_ORIGIN + screen.route);
+const shortPath = (path) => path.replace(/^\/(?=[?#])/, ''); // '/#/guide' → '#/guide'
+const routeOf = (screen) => shortPath(screen.route);
+const isInside = ({ protocol, origin }) => protocol === 'https:' && origin === PREVIEW_ORIGIN;
+// 링크의 주소. 기능 ID와 이름은 DB에 저장되므로, 사용자의 자료나 비밀값이 붙을 수 있는 부분은 넣지 않는다.
+// 바깥 주소는 ?와 # 앞까지만 쓰고, 웹 주소가 아니면(mailto:, data:, blob: 등) 쓰지 않는다.
+function addressOf({ link }) {
+  if (isInside(link)) return shortPath(link.path);
+  return /^https?:$/.test(link.protocol) ? link.origin + link.path.replace(/[?#].*$/s, '') : null;
+}
+// 아주 긴 주소나 이름은 앞부분과 지문만 남긴다. 같은 기능이면 여전히 같은 ID다.
+const cut = (text, length) => text.slice(0, length).toWellFormed();
+const limited = (id) => (id.length <= 200 ? id : `${cut(id, 150)}…${createHash('sha256').update(id).digest('hex').slice(0, 12)}`);
+// 'deleteBtn'처럼 붙여 쓴 id도 낱말로 나눠 본다.
+const wordsOf = (id) => id.replace(/([a-z])(?=[A-Z])/g, '$1 ').replace(/[-_]/g, ' ');
 
 function skipReason(control) {
   if (control.disabled) return 'DISABLED';
@@ -21,17 +31,19 @@ function skipReason(control) {
   if (control.kind === 'input') return SAMPLE_INPUT[control.inputType] ? null : 'INPUT_NOT_TRIED';
   if (control.submitsForm) return 'FORM_SUBMIT';
   if (control.newWindow) return 'NEW_WINDOW';
-  if (control.href && new URL(control.href).origin !== PREVIEW_ORIGIN) return 'EXTERNAL_LINK';
-  if (RISKY_LABEL.test(control.label) || RISKY_LABEL.test(control.domId.replace(/[-_]/g, ' '))) return 'RISKY_ACTION';
+  if (control.link && !isInside(control.link)) return 'EXTERNAL_LINK';
+  if (RISKY_LABEL.test(control.label) || RISKY_LABEL.test(wordsOf(control.domId))) return 'RISKY_ACTION';
   return null;
 }
 
 const TYPES = { link: 'route', button: 'button', input: 'input' };
+// 이름이 비어 있으면 화면은 그 기능을 목록에서 빼고 DB는 저장을 거부한다. 아이콘만 있는 버튼도 목록에 남도록 이름을 붙인다.
+const UNNAMED = { link: '이름 없는 링크', button: '이름 없는 버튼', input: '이름 없는 입력칸' };
 
 // 같은 화면을 다시 열어도, 수정본에서도 같은 기능이면 같은 식별자가 나온다.
 export function featureIdOf(control, screenId) {
-  if (control.kind === 'link') return `route:${pathOf(control.href)}`;
-  return control.domId ? `${control.kind}:#${control.domId}` : `${control.kind}:${screenId}:${control.label}`;
+  if (control.kind === 'link') return limited(`route:${addressOf(control) ?? control.link.protocol + control.label}`);
+  return limited(control.domId ? `${control.kind}:#${control.domId}` : `${control.kind}:${screenId}:${control.label}`);
 }
 
 function describeEffect(before, after, dialogs) {
@@ -67,7 +79,8 @@ function describeEffect(before, after, dialogs) {
 }
 
 // openFresh: 처음 상태의 화면을 새로 여는 함수. 앞 동작의 흔적이 다음 동작에 섞이지 않게 매번 새로 연다.
-export async function observeFeatures(openFresh, firstScreen, { limits, deadline }) {
+// readAgain: 처음 연 화면을 지금 다시 읽는 함수.
+export async function observeFeatures(openFresh, firstScreen, { limits, deadline, readAgain }) {
   const features = new Map();
   const steps = [];
   const screens = [];
@@ -80,11 +93,11 @@ export async function observeFeatures(openFresh, firstScreen, { limits, deadline
     if (screens.some((item) => item.signature === signature)) return;
     const sameRoute = screens.find((item) => item.route === route);
     if (sameRoute?.title === screen.title) return;
-    const screenId = `screen:${sameRoute ? `${route}·${screen.title}` : route}`;
+    const screenId = limited(`screen:${sameRoute ? `${route}·${screen.title}` : route}`);
     const item = { screenId, title: screen.title, route, signature, path };
     screens.push(item);
     if (screen.hasMoreControls) complete = false;
-    features.set(screenId, { featureId: screenId, type: 'screen', label: screen.title || route, status: 'verified', effect: { title: screen.title } });
+    features.set(screenId, { featureId: screenId, type: 'screen', label: cut(screen.title || route, 120), status: 'verified', effect: { title: screen.title } });
     const inputs = [];
     for (const control of screen.controls) {
       const featureId = featureIdOf(control, screenId);
@@ -94,8 +107,9 @@ export async function observeFeatures(openFresh, firstScreen, { limits, deadline
         if (known.type !== 'route' && known.screenId === screenId) known.sameName = (known.sameName || 1) + 1;
         continue;
       }
-      const path = control.kind === 'link' ? pathOf(control.href) : null;
-      const feature = { featureId, screenId, type: TYPES[control.kind], label: path ? `${control.label} (${path})` : control.label || control.domId };
+      const name = control.label || control.domId || UNNAMED[control.kind];
+      const address = control.kind === 'link' && addressOf(control);
+      const feature = { featureId, screenId, type: TYPES[control.kind], label: cut(address ? `${name} (${address})` : name, 120) };
       features.set(featureId, feature);
       const reason = skipReason(control);
       if (reason) Object.assign(feature, { status: 'skipped', reason });
@@ -105,28 +119,31 @@ export async function observeFeatures(openFresh, firstScreen, { limits, deadline
     if (inputs.length) waiting.push({ targets: inputs, screen: item, act: tryInputs });
   };
 
+  // 이 자리를 누르면 겹쳐 있는 다른 요소가 눌리거나, 안에 든 '삭제' 같은 버튼이 함께 눌린다면 누르지 않고 false를 돌려준다.
   async function press(page, featureId, screenId) {
     const screen = await page.evaluate(readScreen, readOptions);
     const control = screen.controls.find((item) => item.kind !== 'input' && featureIdOf(item, screenId) === featureId);
     if (!control) throw new PreviewError('NOT_FOUND_AGAIN');
     const [aim] = await page.evaluate(aimAt, { positions: [control.position], sourceAttribute: SOURCE_ATTRIBUTE });
     if (!aim) throw new PreviewError('NOT_FOUND_AGAIN');
+    const hit = screen.controls[aim.hit];
+    if (hit !== control && !(aim.inside && hit && !skipReason(hit))) return false;
     await page.click(aim.point);
     await page.settle();
-    return aim.cover;
+    return true;
   }
 
   // 목표 화면까지 간 뒤 보이는 입력칸을 합성 문구로 채운다. 입력이 있어야 동작하는 버튼이 많다.
   async function reach(page, record, screen) {
     for (const step of screen.path) {
-      await press(page, step.featureId, step.screenId);
+      if (!await press(page, step.featureId, step.screenId)) throw new PreviewError('NOT_FOUND_AGAIN');
       record.actions.push(`${step.featureId} 누름`);
     }
     const empty = await page.evaluate(readScreen, readOptions);
     let typed = false;
     for (const input of empty.controls.filter((item) => SAMPLE_INPUT[item.inputType] && !item.disabled)) {
       const [aim] = await page.evaluate(aimAt, { positions: [input.position], sourceAttribute: SOURCE_ATTRIBUTE });
-      if (!aim || aim.cover) continue;
+      if (aim?.hit !== input.position) continue;
       await page.click(aim.point);
       await page.type(SAMPLE_INPUT[input.inputType]);
       typed = true;
@@ -155,17 +172,20 @@ export async function observeFeatures(openFresh, firstScreen, { limits, deadline
     const record = { featureId: feature.featureId, screenId: screen.screenId, label: feature.label, actions: [] };
     steps.push(record);
     const { filled: before } = await reach(page, record, screen);
-    const errors = page.seen.scriptErrors.length;
+    const { errors } = page.seen;
     const dialogs = page.seen.dialogs.length;
     const { refused, refusedCode } = page.seen;
-    const cover = await press(page, feature.featureId, screen.screenId);
+    if (!await press(page, feature.featureId, screen.screenId)) {
+      Object.assign(feature, { status: 'unverified', reason: 'COVERED' });
+      return;
+    }
     record.actions.push(`${feature.featureId} 누름`);
     const after = await page.evaluate(readScreen, readOptions);
     const effect = describeEffect(before, after, page.seen.dialogs.slice(dialogs));
 
     let reason = null;
-    if (page.seen.scriptErrors.length > errors) reason = 'SCRIPT_ERROR';
-    else if (!effect) reason = cover ? 'COVERED' : 'NO_VISIBLE_CHANGE';
+    if (page.seen.errors > errors) reason = 'SCRIPT_ERROR';
+    else if (!effect) reason = 'NO_VISIBLE_CHANGE';
     // 바깥 주소나 다른 파일이 격리 때문에 빠졌다면, 보인 결과도 보이지 않은 결과도 이 코드의 진짜 동작이라고 할 수 없다.
     const pressNeededCode = page.seen.refusedCode > refusedCode;
     if (pressNeededCode || (reason && (refusedCode || page.seen.refused > refused))) reason = 'OUTSIDE_NEEDED';
@@ -197,7 +217,10 @@ export async function observeFeatures(openFresh, firstScreen, { limits, deadline
     complete = false;
     Object.assign(feature, { status: 'unverified', reason: 'TIME_LIMIT' });
   }
-  return { features: [...features.values()], steps, complete };
+  // 조금 뒤에 내용을 그리는 앱은 처음 본 화면이 전부가 아니다. 그사이 새 버튼이 나타났으면 끝까지 봤다고 하지 않는다. 시간이 모자라면 건너뛴다.
+  const later = deadline - Date.now() > limits.stepMs ? await readAgain().catch(() => null) : null;
+  const appearedLater = (later?.controls ?? []).filter((control) => !features.has(featureIdOf(control, screens[0].screenId))).length;
+  return { features: [...features.values()], steps, complete: complete && !appearedLater, appearedLater };
 }
 
 const sameEffect = (a, b) => JSON.stringify(a) === JSON.stringify(b);

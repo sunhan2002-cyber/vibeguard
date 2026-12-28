@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>스스로 새로 열리는 화면</title></head>
+<body>
+  <h1>실시간 점수판</h1>
+  <p>3 대 2</p>
+  <button id="cheer" type="button">응원하기</button>
+  <p id="count">응원 0번</p>
+  <script>
+    document.getElementById('cheer').onclick = () => { document.getElementById('count').textContent = '응원 1번'; };
+    setTimeout(() => location.reload(), 50);
+  </script>
+</body>
+</html>

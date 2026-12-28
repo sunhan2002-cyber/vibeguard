@@ -4,9 +4,10 @@ import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { bigPage } from '../docs/week-02/qa/tools/big-page.mjs';
-import { findBrowser, launchBrowser, NETWORK_OFF_FLAGS } from './browser.js';
+import { browserEnv, findBrowser, launchBrowser, NETWORK_OFF_FLAGS } from './browser.js';
 import { startCanary } from './canary.js';
-import { openPage } from './page.js';
+import { featureIdOf } from './features.js';
+import { openPage, PREVIEW_ORIGIN } from './page.js';
 import { decodePng, findColorBox } from './png.js';
 import { compareFeatures, DEFAULT_LIMITS, DEFAULT_VIEWPORT, looksLikeHtml, MAX_CODE_BYTES, previewCode } from './preview.js';
 import { accessibilityIsOn, readWindowsOf } from './screen-reader.js';
@@ -95,6 +96,27 @@ test('사용자가 추가한 기능은 관측한 이름과 맞을 때만 판정�
   const user = [{ featureId: 'local:1', type: 'button', label: '메모추가' }, { featureId: 'local:2', type: 'button', label: '메모 공유' }];
   const { features } = compareFeatures(runOf([add]), runOf([]), user);
   assert.deepEqual(features.slice(1).map((item) => [item.source, item.status, item.reason]), [['user', 'removed', 'NOT_ON_SCREEN'], ['user', 'unknown', 'NOT_OBSERVED']]);
+});
+
+test('브라우저에는 실행에 필요한 환경 변수만 넘기고 서버의 키는 넘기지 않는다', () => {
+  assert.deepEqual(browserEnv({ PATH: '/bin', TEMP: '/tmp', OPENAI_API_KEY: '가짜', VG_GITHUB_TOKEN: '가짜', VG_FINGERPRINT_KEY: '가짜' }), { PATH: '/bin', TEMP: '/tmp' });
+});
+
+test('기능 ID에 주소 뒤의 비밀값, 메일 주소, 파일 내용을 넣지 않고, 아주 긴 주소도 서로 구별한다', () => {
+  const idOf = (protocol, origin, path) => featureIdOf({ kind: 'link', label: '열기', link: { protocol, origin, path } }, 'screen:/');
+  assert.deepEqual([
+    idOf('https:', PREVIEW_ORIGIN, '/#/guide'), idOf('https:', 'https://a.example.com', '/cart?token=비밀#끝'), idOf('https:', 'https://b.example.com', '/cart'),
+    idOf('mailto:', 'null', 'me@example.invalid'), idOf('data:', 'null', 'text/csv,이름,번호'), idOf('', '', ''),
+  ], ['route:#/guide', 'route:https://a.example.com/cart', 'route:https://b.example.com/cart', 'route:mailto:열기', 'route:data:열기', 'route:열기']);
+  const [one, other] = ['가', '나'].map((end) => idOf('https:', PREVIEW_ORIGIN, `/#/${'긴'.repeat(300)}${end}`));
+  assert.ok(one !== other && one.length < 200);
+});
+
+test('미리보기 안에서 예상하지 못한 오류가 나도 던지지 않고, 오류 글에 섞인 폴더 이름은 남기지 않는다', async () => {
+  const launch = async () => { throw new TypeError('C:\\Users\\someone\\app을 읽지 못함'); };
+  const result = await previewCode({ code: '<h1>가</h1>', scanRunId: 'r', findings: [finding(1, 1)], launch });
+  assert.deepEqual([result.status, result.reason, result.workflow.features, result.unplaced.length], ['failed', 'PREVIEW_ERROR', [], 1]);
+  assert.match(result.observation.error, /^TypeError preview\.test\.js:\d+$/);
 });
 
 // 아래는 실제 브라우저를 띄운다. 브라우저가 없는 환경에서는 통과가 아니라 '건너뜀'으로 표시된다.
@@ -270,6 +292,39 @@ test('실제 브라우저', inBrowser, async (t) => {
       assert.deepEqual(seen(b), seen(a));
       const { features } = compareFeatures(a, b);
       assert.deepEqual([...new Set(features.map((item) => item.reason || item.status))].sort(), ['COVERED', 'RISKY_ACTION', 'retained']);
+    }),
+    t.test('깨진 주소, 스스로 새로 열리는 화면, 이름이 겹친 폼이 있어도 던지지 않고 나머지를 확인한다', async () => {
+      const odd = ['<a href="http://">홈</a><img src="http://xn--a/">', '<svg width="99" height="30"><a href="#/x"><text y="20">링크</text></a></svg>', '<script>setTimeout(() => location.reload(), 50)</script>', '<form onclick="1"><input name="getAttribute"></form>'];
+      const results = await Promise.all(odd.map((piece) => open(`<h1>합성</h1><button id="go" type="button" onclick="this.textContent='됨'">가기</button>${piece}`)));
+      assert.deepEqual(results.map(({ workflow }) => workflow.features.find((item) => item.featureId === 'button:#go')?.status), odd.map(() => 'verified'));
+    }),
+    t.test('다른 버튼이 겹쳐 있으면 그 버튼이 대신 눌리지 않게 누르지 않고, 휴지통 그림만 있는 버튼도 누르지 않는다', async () => {
+      const wipe = (style) => `<button type="button" style="${style}" onclick="out.textContent='지워짐'">🗑️</button>`;
+      const { workflow } = await open(`<h1>합성</h1><p id="out">그대로</p><div style="position:relative;height:60px"><button id="save" type="button" style="position:absolute;width:200px;height:60px">저장</button>${wipe('position:absolute;left:60px;top:15px;width:80px;height:30px')}</div>`);
+      const found = Object.fromEntries(workflow.features.map((item) => [item.featureId, item.reason || item.status]));
+      assert.deepEqual(found, { 'screen:/': 'verified', 'button:#save': 'COVERED', 'button:screen:/:🗑️': 'RISKY_ACTION' });
+      assert.doesNotMatch(JSON.stringify(workflow), /지워짐/);
+      // 링크 안에 버튼을 넣은 흔한 모양은 둘 다 확인하고, 안에 든 것이 삭제나 폼 제출이면 바깥도 누르지 않는다.
+      const nested = await open(`<h1>합성</h1><a href="#/memos"><button type="button">메모 보기</button></a><div id="row" onclick="out.textContent='열림'" style="width:200px;text-align:center"><button type="button" id="erase">비우기</button></div><p id="out"></p>`);
+      assert.deepEqual(Object.fromEntries(nested.workflow.features.map((item) => [item.featureId, item.reason || item.status])), {
+        'screen:/': 'verified', 'route:#/memos': 'verified', 'button:screen:/:메모 보기': 'verified', 'button:#row': 'RISKY_ACTION', 'button:#erase': 'RISKY_ACTION',
+      });
+    }),
+    t.test('보지 못한 버튼이 있으면 끝까지 봤다고 하지 않고, 스크롤할 때만 보이는 맨 위로 버튼은 세지 않는다', async () => {
+      const [late, top] = await Promise.all([
+        `<h1>합성</h1><button id="go" type="button" onclick="this.textContent='됨'">가기</button><script>setTimeout(() => document.body.insertAdjacentHTML('beforeend', '<button id="late" type="button">늦은 버튼</button>'), 500)</script>`,
+        `<h1>합성</h1><div style="height:2000px"></div><button id="go" type="button" onclick="this.textContent='됨'">가기</button><div style="height:2000px"></div><button id="top" type="button" hidden style="position:fixed;bottom:0">맨 위로</button><script>addEventListener('scroll', () => { document.getElementById('top').hidden = scrollY < 300; })</script>`,
+      ].map((code) => open(code)));
+      const listed = late.workflow.features.some((item) => item.featureId === 'button:#late'); // 느린 컴퓨터에서는 처음부터 보일 수 있다
+      assert.deepEqual([late.status, late.observation.appearedLater], listed ? ['completed', 0] : ['partial', 1]);
+      assert.deepEqual([top.status, top.observation.appearedLater, top.workflow.features.map((item) => item.status)], ['completed', 0, ['verified', 'verified']]);
+    }),
+    t.test('아주 넓은 화면, 아주 긴 값, 아주 많은 요청이 이미지와 결과를 끝없이 키우지 못한다', async () => {
+      const { image, workflow, ...rest } = await open(`<h1>합성</h1><div style="width:30000px;height:9px"></div><button id="go" type="button">가기</button><script>
+        history.replaceState({}, '', '#' + 'a'.repeat(5e4)); go.setAttribute('aria-expanded', 'a'.repeat(1e6)); document.body.append('가'.repeat(5e4));
+        for (let i = 0; i < 300; i++) new Image().src = 'https://h' + i + '.example.invalid/';</script>`);
+      assert.deepEqual([workflow.preview.width, rest.observation.blocked.length], [4000, 100]);
+      assert.ok(JSON.stringify({ workflow, ...rest }).length < 100_000);
     }),
     t.test('메모리를 끝없이 쓰는 화면은 실패로 끝나고 서버는 계속 돈다', async () => {
       const result = await open('<h1>가</h1><script>const all = []; for (;;) all.push(new Array(1e5).fill(Math.random()));</script>');
