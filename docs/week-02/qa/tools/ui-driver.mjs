@@ -56,7 +56,8 @@ export async function startProduct(folder, { stubs = false } = {}) {
   const written = []; // 서버가 화면에 찍은 글 전부. 원본이나 비밀값이 섞이지 않는지 볼 때 쓴다
   for (const stream of [child.stdout, child.stderr]) stream.on('data', (part) => written.push(part));
   child.stderr.pipe(process.stderr, { end: false });
-  const stop = async () => { child.kill(); await exited; rmSync(data, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 }); };
+  // 서버는 답을 돌려준 뒤에 미리보기의 임시 폴더를 지운다. 바로 끄면 지우다 만 폴더가 남아서 잠깐 기다린다.
+  const stop = async () => { await wait(1000); child.kill(); await exited; rmSync(data, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 }); };
   const ready = await Promise.race([
     new Promise((resolve) => child.stdout.on('data', (text) => { if (String(text).includes('listening')) resolve(true); })),
     exited.then(() => false), wait(10_000).then(() => false),
