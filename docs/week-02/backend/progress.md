@@ -1,5 +1,9 @@
 # W02-BE-01 백엔드 진행 기록
 
+## 실제 브라우저 재검증
+
+실행 권한을 확보한 환경에서 `node backend/live-integration-smoke.js`를 재실행했다. #19·#20 파일을 임시로 조합한 후보에서 실제 제품 검사 API → 격리 브라우저 → DB 조회 → PNG 다운로드가 성공했다. 결과는 `completed`, `stored: true`, 발견 규칙 `A01`·`SCR01`, 마커 2개, DB 발견 ID와 마커 ID 일치, PNG HTTP 200·17,659바이트였다. 이전 `BROWSER_NOT_RESPONDING`은 제한된 실행 환경에서 관측한 결과이며 실제 브라우저 성공 근거로 이 재검증을 추가한다. main 병합 후 통합·두 실행 혼입 시험과 나머지 항목은 계속 미완료다.
+
 기준: `main` 38ac4e0, Issue #15, PR #18(화면), #19(미리보기), #20(DB), #21(통합 결정). 각 PR은 이 작업을 시작할 때 미병합이었다. 서버 코드인 `backend/`만 수정했다. 작업 순서와 계약 예시는 [Issue #15 댓글](https://github.com/sunhan2002-cyber/vibeguard/issues/15#issuecomment-8135342571)에 공유했다.
 
 ## 지금 실행되는 계약
