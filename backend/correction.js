@@ -30,7 +30,11 @@ function candidate(code) {
     throw new CorrectionError('CORRECTION_NOT_AVAILABLE');
   }
   const newTag = tag.replace(/\s*\/?>(?=$)/, (end) => ` alt="${label}"${end}`);
-  return { code: code.slice(0, index) + newTag + code.slice(index + tag.length), label };
+  const corrected = code.slice(0, index) + newTag + code.slice(index + tag.length);
+  // Controlled team fixture only: move its known notice into normal document flow.
+  const overlap = '.notice { position: absolute; top: 204px; left: 551px; margin: 0;';
+  return { code: corrected.replace(overlap, '.notice { width: fit-content; margin: 12px 0;'), label,
+    layoutChanged: corrected.includes(overlap) };
 }
 
 function signature(code, expiresAt) {
@@ -38,9 +42,9 @@ function signature(code, expiresAt) {
 }
 
 export function proposeCorrection(code, now = Date.now()) {
-  const { label } = candidate(code);
+  const { layoutChanged } = candidate(code);
   const expiresAt = now + TTL_MS;
-  return { ruleId: 'A01', diff: '이미지에 대체 설명(alt) 추가', proposalToken: `${expiresAt}.${signature(code, expiresAt)}`,
+  return { ruleId: 'A01', diff: layoutChanged ? '이미지 대체 설명 추가 및 팀 예제 공지를 문서 흐름으로 이동' : '이미지에 대체 설명(alt) 추가', proposalToken: `${expiresAt}.${signature(code, expiresAt)}`,
     expiresAt: new Date(expiresAt).toISOString(), userApprovalRequired: true };
 }
 

@@ -1,1 +1,1 @@
-{"private":true,"type":"module","scripts":{"start":"node server.js","test":"node --test"}}
+{"private":true,"type":"module","scripts":{"start":"node server.js","test":"node --test"},"dependencies":{"pdfkit":"^0.21.0","yazl":"^3.3.1"}}
