@@ -11,7 +11,7 @@ export class ScanFailure extends Error {
   }
 }
 
-export async function apiAdapter({ baseUrl, code, signal, ai = false, timeoutMs = ai ? 300000 : 15000 }) {
+export async function apiAdapter({ baseUrl, code, signal, ai = false, retryOfScanRunId, timeoutMs = ai ? 300000 : 30000 }) {
   if (!baseUrl) throw new ScanFailure('no_endpoint');
   const url = baseUrl.replace(/\/+$/, '') + (ai ? '/api/ai/inspections' : ENDPOINT.path);
   const ctl = new AbortController();
@@ -24,7 +24,7 @@ export async function apiAdapter({ baseUrl, code, signal, ai = false, timeoutMs 
     res = await fetch(url, {
       method: ENDPOINT.method,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(buildRequest(code)),
+      body: JSON.stringify({ ...buildRequest(code), retryOfScanRunId }),
       credentials: 'omit',
       cache: 'no-store',
       signal: ctl.signal,
@@ -43,7 +43,7 @@ export async function apiAdapter({ baseUrl, code, signal, ai = false, timeoutMs 
     clearTimeout(timer);
     if (signal) signal.removeEventListener('abort', onAbort);
   }
-  if (!res.ok) throw new ScanFailure('http', { status: res.status, errorCode: readErrorCode(body) });
+  if (!res.ok) throw new ScanFailure('http', { status: res.status, errorCode: readErrorCode(body), retryable: body?.error?.retryable, runId: body?.inspectionId });
   try {
     return normalize(body);
   } catch (e) {

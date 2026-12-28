@@ -31,7 +31,7 @@ export class ContractError extends Error {
 const asArray = (v) => (Array.isArray(v) ? v : []);
 const str = (v) => (typeof v === 'string' && v.trim() ? v : null);
 
-function fromBackend(raw) {
+function fromBackend(raw, history) {
   if (!str(raw.inspectionId) || !Array.isArray(raw.appliedRules) ||
       !Array.isArray(raw.skippedRules) || !Array.isArray(raw.findings)) {
     throw new ContractError('검사 ID 또는 결과·규칙 목록이 없습니다');
@@ -46,14 +46,17 @@ function fromBackend(raw) {
   if (raw.status === 'completed' && raw.appliedRules.length === 0 && raw.skippedRules.length === 0) {
     throw new ContractError('검사 범위를 알 수 없습니다');
   }
-  if (raw.appliedRules.includes('AI01') && !str(raw.aiSummary)) {
+  if (!history && raw.status === 'completed' && raw.appliedRules.includes('AI01') && !str(raw.aiSummary)) {
     throw new ContractError('AI 검사 설명이 없습니다');
   }
   return {
     scan_run_id: raw.inspectionId,
     error_code: raw.errorCode,
     workflow: raw.workflow,
-    ai_summary: raw.aiSummary,
+    previousScanRunId: raw.previousScanRunId,
+    ai_summary: history ? null : raw.aiSummary,
+    stored: raw.stored === true || history,
+    parts: raw.parts,
     ai_model: raw.model,
     ai_coverage: raw.aiCoverage,
     status: raw.status === 'completed' && raw.appliedRules.length === 0 ? 'not_applicable' : raw.status,
@@ -64,10 +67,10 @@ function fromBackend(raw) {
       rule_id: f.ruleId,
       severity: f.severity,
       location: f.location ? { line_start: f.location.line, line_end: f.location.line } : null,
-      easy_explanation: f.explanation,
-      user_impact: f.userImpact,
-      recommended_action: f.recommendation,
-      masked_excerpt: f.snippet,
+      easy_explanation: history ? null : f.explanation,
+      user_impact: history ? null : f.userImpact,
+      recommended_action: history ? null : f.recommendation,
+      masked_excerpt: history ? null : f.snippet,
     })),
   };
 }
@@ -81,14 +84,17 @@ function normalizeLocation(loc) {
 
 // 서버 응답(JSON) → 화면용 객체. 계약을 벗어나면 ContractError.
 // 어떤 경우에도 "알 수 없음"을 "문제 없음"으로 바꾸지 않는다.
-export function normalize(raw) {
+export function normalize(raw, { history = false } = {}) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new ContractError('응답이 JSON 객체가 아닙니다');
-  if ('inspectionId' in raw) raw = fromBackend(raw);
+  if ('inspectionId' in raw) raw = fromBackend(raw, history);
   const status = Object.hasOwn(STATUS_MAP, raw.status) ? STATUS_MAP[raw.status] : null;
   if (!status) throw new ContractError(`알 수 없는 status: ${String(raw.status)}`);
 
   const run = {
     runId: str(raw.scan_run_id),
+    stored: raw.stored === true,
+    history,
+    parts: asArray(raw.parts).filter((part) => part && typeof part.kind === 'string'),
     aiSummary: str(raw.ai_summary),
     aiModel: str(raw.ai_model),
     aiCoverage: raw.ai_coverage && typeof raw.ai_coverage === 'object' ? raw.ai_coverage : null,

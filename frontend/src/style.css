@@ -62,3 +62,8 @@ main { padding-bottom: 56px; }
   .workflow-nav button { padding-inline: 7px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+.pr-form { max-width: 720px; padding: 14px 0; }
+.pr-form label { display: block; margin: 10px 0; font-weight: 600; }
+.pr-form input:not([type="checkbox"]) { display: block; width: 100%; padding: 8px; border: 1px solid #bfc8c0; }
+.workflow-stage button:disabled { opacity: .65; cursor: wait; }

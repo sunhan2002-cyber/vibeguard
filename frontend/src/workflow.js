@@ -1,18 +1,20 @@
 import { errorInfo } from './scan-errors.js';
+import { isRunId, loadRecord, requestMessage } from './integration-api.js';
+import { liveWorkflow } from './live-workflow.js';
 
-const featureTypes = { button: '버튼', screen: '화면', route: '라우트' };
+const featureTypes = { button: '버튼', input: '입력칸', screen: '화면', route: '라우트' };
 const comparisons = { retained: '유지', removed: '사라짐', unknown: '미확인', changed: '변경됨' };
 const stageIds = ['scan', 'preview', 'features', 'review', 'delivery'];
 const artifactLabels = { zip: '수정 ZIP', pdf: '점검 결과 PDF', pr: 'GitHub PR' };
 const artifactStates = {
   pending: '대기 중이에요.',
   running: '준비 중이에요.',
-  expired: '산출물의 다운로드 기간이 끝났어요.',
+  expired: errorInfo('ARTIFACT_EXPIRED').message,
   failed: '결과를 준비하지 못했어요.',
   partial: '일부만 준비됐어요. 완성된 파일이 아직 없어요.',
 };
 
-export function initWorkflow({ $, el, locationText }) {
+export function initWorkflow({ $, el, locationText, readCode, renderRun }) {
   let run = null;
   let primaryState = 'idle';
   let features = [];
@@ -31,6 +33,33 @@ export function initWorkflow({ $, el, locationText }) {
     return button;
   };
   const statusRegion = () => el('p', { role: 'status', class: 'stage-feedback' });
+
+  function remember(id) {
+    const url = new URL(location.href);
+    if (id) url.searchParams.set('scanRunId', id);
+    else url.searchParams.delete('scanRunId');
+    history.replaceState(null, '', url);
+  }
+
+  function setFeatures(rows) {
+    features = rows.map((row) => ({ ...row }));
+    savedFeatures = features.map((row) => ({ ...row }));
+    edited = false;
+    scopeChanged = false;
+  }
+
+  const live = liveWorkflow({
+    el, readCode, update: setFeatures,
+    redraw: () => renderers[activeStage]?.(),
+    deleted() {
+      run = null;
+      primaryState = 'idle';
+      remember(null);
+      setFeatures([]);
+      live.reset(null, null);
+      $('result').replaceChildren(el('h2', {}, '검사 기록을 삭제했어요'));
+    },
+  });
 
   function go(stage) {
     activeStage = stage;
@@ -63,7 +92,9 @@ export function initWorkflow({ $, el, locationText }) {
     panel.replaceChildren();
     if (primaryState === 'partial') panel.append(paragraph('일부 검사만 완료됐어요. 확인 가능한 화면 근거만 표시합니다.'));
     if (preview?.status !== 'ready') {
-      panel.append(paragraph(preview?.status === 'failed'
+      panel.append(paragraph(preview?.status === 'expired'
+        ? '화면 이미지가 만료됐어요. 원본을 다시 검사하면 새 이미지를 확인할 수 있어요.'
+        : preview?.status === 'failed'
         ? '화면 미리보기를 만들지 못했어요. 코드 검사 결과는 검사 단계에서 확인할 수 있어요.'
         : currentReason('이 실행의 화면 이미지가 아직 연결되지 않았어요. 브라우저 검사에서 실제 이미지와 위치를 받아야 문제를 화면에 표시할 수 있어요.')),
       minorButton('코드 검사로 이동', () => go('scan')));
@@ -138,15 +169,15 @@ export function initWorkflow({ $, el, locationText }) {
 
   function featureList() {
     return el('ul', { class: 'workflow-list' }, features.map((feature) => {
-      const id = feature.featureId;
       const source = feature.source === 'observed'
         ? (feature.modified ? '자동 관측 · 사용자 수정' : '자동 관측') : '사용자 추가';
       return el('li', {},
         el('div', {}, el('strong', {}, feature.label), el('p', { class: 'muted small' },
           `${featureTypes[feature.type]} · ${source}${feature.excluded ? ' · 제외됨' : ''}`)),
         el('div', { class: 'workflow-actions' },
-          minorButton('수정', () => openFeatureEditor(feature), { 'aria-label': `${feature.label} 수정` }),
+          minorButton('수정', () => { if (!live.busy()) openFeatureEditor(feature); }, { 'aria-label': `${feature.label} 수정` }),
           minorButton(feature.excluded ? '다시 포함' : '제외', () => {
+            if (live.busy()) return;
             feature.excluded = !feature.excluded;
             edited = true;
             renderFeatures();
@@ -162,6 +193,7 @@ export function initWorkflow({ $, el, locationText }) {
     form.hidden = false;
     form.onsubmit = (event) => {
       event.preventDefault();
+      if (live.busy()) return;
       const label = name.value.trim();
       if (!label) { name.focus(); return; }
       if (feature) Object.assign(feature, { label, type: type.value, modified: true });
@@ -178,6 +210,7 @@ export function initWorkflow({ $, el, locationText }) {
   function renderFeatures() {
     const panel = body('features');
     const observed = run?.workflow?.features?.length;
+    const serverControls = live.featureControls(features, edited);
     const status = statusRegion();
     status.textContent = edited ? '아직 확인하지 않은 변경이 있어요.' : scopeChanged
       ? '이 탭에 보완 목록을 담았어요. 재검사 API 연결이 필요해요.' : '';
@@ -187,13 +220,14 @@ export function initWorkflow({ $, el, locationText }) {
       el('label', {}, '기능 이름 또는 경로', el('input', { id: 'feature-label', maxlength: 160, required: '' })),
       el('button', { type: 'submit', class: 'secondary' }, '항목 저장'),
       minorButton('취소', () => { form.hidden = true; $('feature-add').focus(); }));
-    panel.replaceChildren(
+    panel.replaceChildren(...[
       paragraph(observed ? '브라우저에서 관측한 항목을 확인하고 빠진 기능을 추가하세요.'
-        : '자동 관측 목록을 아직 받지 못했어요. 확인하고 싶은 버튼·화면·라우트를 직접 추가할 수 있어요.'),
+        : '자동 관측 목록을 아직 받지 못했어요. 확인하고 싶은 버튼·입력칸·화면·라우트를 직접 추가할 수 있어요.'),
+      serverControls ? paragraph('저장된 목록 버전 ' + run.workflow.featureListVersion) : null,
       featureList(),
       el('div', { class: 'workflow-actions' },
-        minorButton('기능 추가', () => openFeatureEditor(), { id: 'feature-add' }),
-        minorButton('보완 내용 확인', () => {
+        minorButton('기능 추가', () => { if (!live.busy()) openFeatureEditor(); }, { id: 'feature-add' }),
+        serverControls || minorButton('보완 내용 확인', () => {
           if (edited) {
             savedFeatures = features.map((feature) => ({ ...feature }));
             edited = false;
@@ -202,11 +236,15 @@ export function initWorkflow({ $, el, locationText }) {
           status.textContent = scopeChanged
             ? '현재 탭에 보완 목록을 담았어요. 재검사 API 연결이 필요해요.'
             : '저장할 변경이 없어요.';
-        })), form, status);
+        })), form, status, live.feedback()].filter(Boolean));
   }
 
   function renderReview() {
     const panel = body('review');
+    if (live.connected()) {
+      panel.replaceChildren(...live.review(features, edited).filter(Boolean), minorButton('코드 검사로 이동', () => go('scan')), live.feedback());
+      return;
+    }
     const { correction, verification } = run?.workflow || {};
     const states = new Map(verification?.map((entry) => [entry.featureId, entry.status]));
     const status = statusRegion();
@@ -249,6 +287,7 @@ export function initWorkflow({ $, el, locationText }) {
         const body = await response.json().catch(() => null);
         const info = errorInfo(body?.error?.code, response.status);
         retry = response.status !== 410 && info.retry;
+        if (response.status === 410) artifact.status = 'expired';
         message = response.status === 410 ? artifactStates.expired : info.message;
         return;
       }
@@ -278,18 +317,19 @@ export function initWorkflow({ $, el, locationText }) {
 
   function renderDelivery() {
     const content = Object.entries(artifactLabels).map(([type, label]) => {
-      const artifact = run?.workflow?.artifacts[type];
+      const artifact = live.artifact(type);
       const status = statusRegion();
-      const canOpen = artifact?.status === 'ready' && artifact.url && run?.status === 'completed';
+      const expired = artifact?.status === 'expired' || (type !== 'pr' && artifact?.expiresAt && Date.parse(artifact.expiresAt) <= Date.now());
+      const canOpen = !expired && artifact?.status === 'ready' && artifact.url && run?.status === 'completed';
       const reason = currentReason(type === 'pr' ? '저장소 권한과 변경점 확인을 서버와 연결해야 PR을 만들 수 있어요.'
         : '서버에서 생성한 파일이 아직 없어요. 검사와 적용 상태가 확인되면 받을 수 있어요.');
       status.textContent = canOpen
         ? (type === 'pr' ? '서버가 생성한 PR이 있어요.' : '다운로드할 수 있어요.')
-        : artifact?.errorCode ? errorInfo(artifact.errorCode).message : artifactStates[artifact?.status] || reason;
+        : expired ? artifactStates.expired : artifact?.errorCode ? errorInfo(artifact.errorCode).message : artifactStates[artifact?.status] || reason;
 
       const inspect = (event) => {
-        if (canOpen) { void download(artifact, type, status, event.currentTarget); return; }
-        status.textContent = artifact?.errorCode ? errorInfo(artifact.errorCode).message : artifactStates[artifact?.status] || reason;
+        if (canOpen && (!artifact.expiresAt || Date.parse(artifact.expiresAt) > Date.now())) { void download(artifact, type, status, event.currentTarget); return; }
+        status.textContent = expired ? artifactStates.expired : artifact?.errorCode ? errorInfo(artifact.errorCode).message : artifactStates[artifact?.status] || reason;
         status.tabIndex = -1;
         status.focus();
       };
@@ -299,16 +339,31 @@ export function initWorkflow({ $, el, locationText }) {
           : minorButton(canOpen ? `${label} 다운로드` : `${label} 상태 확인`, inspect));
     });
     body('delivery').replaceChildren(el('ul', { class: 'workflow-list' }, content),
-      minorButton('수정·재검사로 이동', () => go('review')));
+      ...live.delivery(edited).filter(Boolean), minorButton('수정·재검사로 이동', () => go('review')), live.feedback());
   }
 
   return {
-    setRun(nextRun, state) {
+    isBusy: live.busy,
+    async restore() {
+      const id = new URL(location.href).searchParams.get('scanRunId');
+      if (!isRunId(id)) return;
+      try {
+        const record = await loadRecord(id);
+        if (primaryState !== 'idle' || run) return;
+        this.setRun(record, record.status);
+        renderRun(record);
+      } catch (error) {
+        if (primaryState !== 'idle' || run) return;
+        $('result').replaceChildren(el('h2', {}, '검사 기록을 불러오지 못했어요'), paragraph(requestMessage(error)));
+      }
+    },
+    setRun(nextRun, state, code = null) {
       run = nextRun;
       primaryState = state;
-      const userFeatures = features.filter((feature) => feature.source === 'user');
-      features = [...(nextRun?.workflow?.features || []).map((feature) => ({ ...feature, source: 'observed' })),
-        ...userFeatures];
+      live.reset(nextRun, code);
+      if (state !== 'running') remember(nextRun?.stored && isRunId(nextRun.runId) ? nextRun.runId : null);
+      const userFeatures = nextRun?.stored ? [] : features.filter((feature) => feature.source === 'user');
+      features = [...(nextRun?.workflow?.features || []).map((feature) => ({ ...feature })), ...userFeatures];
       savedFeatures = features.map((feature) => ({ ...feature }));
       edited = false;
       scopeChanged = userFeatures.length > 0;
