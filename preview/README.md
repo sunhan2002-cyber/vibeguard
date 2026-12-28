@@ -49,7 +49,7 @@ const { performed, reason, features } = compareFeatures(before, after, userFeatu
 | `reason` | 실패 이유 |
 | `image` | 화면 이미지(PNG) |
 | `workflow.preview` | 이미지 크기, 뷰포트, 마커 |
-| `workflow.features` | 관측한 버튼(`button`), 화면(`screen`), 라우트(`route`), 입력칸(`input`). PR #18은 아직 `input`을 받지 않아 **입력칸이 사라져도 화면에 나오지 않는다** |
+| `workflow.features` | 관측한 버튼(`button`), 화면(`screen`), 라우트(`route`), 입력칸(`input`) |
 | `findings` | 화면에서 찾은 문제. 지금은 `SCR01`(버튼의 가운데가 다른 요소에 가려져 눌리지 않음) 하나다 |
 | `appliedRules`, `skippedRules` | `SCR01`을 적용했는지, 못 했다면 그 이유 |
 | `unplaced` | 마커를 찍지 못한 문제와 이유 |
@@ -88,7 +88,7 @@ const { performed, reason, features } = compareFeatures(before, after, userFeatu
 | `CRASHED` | 메모리를 너무 많이 쓰는 등으로 화면이 죽었다 |
 | `NOT_OBSERVABLE` | 화면이 계속 새로 열리는 등으로 내용을 읽지 못했다 |
 | `PREVIEW_ERROR` | 미리보기 자체의 결함이다. 사용자 코드 탓이 아니다. `observation.error`에 코드 위치가 남는다 |
-| `BROWSER_NOT_FOUND`, `BROWSER_NOT_RESPONDING`, `BROWSER_EXITED` | 서버 쪽 브라우저 문제다. 사용자 코드 탓이 아니다 |
+| `BROWSER_NOT_FOUND`, `BROWSER_NOT_RESPONDING`, `BROWSER_EXITED` | 서버 쪽 브라우저 문제다. 사용자 코드 탓이 아니다. 브라우저가 시작하지 못하고 꺼졌으면 그때 남긴 글이 `observation.error`에 있다 |
 
 **마커를 찍지 못함** (`unplaced`)
 
@@ -142,4 +142,5 @@ const { performed, reason, features } = compareFeatures(before, after, userFeatu
 - 이미지는 첫 화면만 찍고 너비 4,000px, 높이 8,000px까지다. 너비나 높이가 10만px를 넘으면 처음 보이는 부분만 찍는다.
 - 브라우저 자체의 보안 허점까지 막지는 못한다. 실제 서비스에서는 권한이 낮은 별도 컴퓨터나 컨테이너에서 돌리는 것이 안전하다.
 - 1MB에 가까운 코드는 느린 컴퓨터에서 시간 제한에 걸릴 수 있다. 이때는 실패나 미확인으로 알리고, 어디서 멈췄는지는 `observation.timings`에 남는다.
+- Linux에서는 화면을 연 적이 없다. 태환의 클라우드에서는 Chromium이 샌드박스를 만들 수 없어 시작하지 않았다(`BROWSER_EXITED`). 샌드박스를 쓸 수 있는 컴퓨터가 필요하다. `--no-sandbox`를 붙이면 격리가 약해지므로 쓰지 않는다.
 - Windows 11과 Edge 159에서만 확인했다. 브라우저 버전이 바뀌면 격리와 접근성 옵션이 그대로 듣는지 `npm test --prefix preview`로 확인해야 한다.

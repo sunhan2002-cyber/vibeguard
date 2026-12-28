@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import path from 'node:path';
 import { bigPage } from '../docs/week-02/qa/tools/big-page.mjs';
 import { browserEnv, findBrowser, launchBrowser, NETWORK_OFF_FLAGS } from './browser.js';
@@ -128,7 +129,7 @@ const fixture = (name) => readFileSync(new URL(`../docs/week-02/qa/fixtures/${na
 const colored = (color, style = '') => `<img style="display:block;width:90px;height:50px;${style}" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='999' height='999' fill='%23${color}'/%3E%3C/svg%3E">`;
 // 브라우저를 끝낸 직후에는 자식 프로세스가 파일을 잡고 있을 수 있어, 읽을 수 있을 때까지 기다린다.
 const readWhenFree = async (file) => {
-  for (const end = Date.now() + 10_000; ; await wait(100)) {
+  for (const end = Date.now() + 30_000; ; await wait(100)) {
     try { return readFileSync(file); } catch (error) {
       if (error.code === 'ENOENT') return Buffer.alloc(0); // 그사이 지워졌다면 남은 내용도 없다
       if (error.code !== 'EBUSY' || Date.now() > end) throw error;
@@ -144,6 +145,16 @@ const findImage = (code) => {
   const before = code.slice(0, code.indexOf('<img'));
   return finding(before.split('\n').length, before.length - before.lastIndexOf('\n'));
 };
+
+test('브라우저가 시작하지 못하면 브라우저가 남긴 이유를 사용자 폴더 이름 없이 개발자용 단서에 적는다', () => {
+  // 브라우저 대신 Node를 띄운다. 모르는 옵션이라고 적고 바로 꺼진다.
+  const script = `const { previewCode } = await import(${JSON.stringify(new URL('./preview.js', import.meta.url))});
+    const { reason, observation } = await previewCode({ code: '<h1>글</h1>', scanRunId: 'x' }); console.log(JSON.stringify([reason, observation.error]));`;
+  const [reason, error] = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', script], { env: { ...process.env, BROWSER_PATH: process.execPath } }));
+  assert.equal(reason, 'BROWSER_EXITED');
+  assert.match(error, /bad option/);
+  assert.ok(!error.replaceAll('/', '\\').toLowerCase().includes(homedir().replaceAll('/', '\\').toLowerCase()), error);
+});
 
 test('실제 브라우저', inBrowser, async (t) => {
   const placed = async (code, viewport) => {
@@ -218,7 +229,9 @@ test('실제 브라우저', inBrowser, async (t) => {
         await wait(1500);
         assert.ok(processesUsing(browser.profile).length > 1);
         const running = () => { try { return process.kill(browser.pid, 0); } catch { return false; } };
-        process.kill(browser.pid, 'SIGKILL'); // 제품과 같은 방식으로 끝낸 뒤, 지우기 전에 남은 파일을 모두 읽는다
+        // 제품처럼 모든 프로세스를 끝낸 뒤, 지우기 전에 남은 파일을 모두 읽는다. 본체만 끝내면 바쁜 컴퓨터에서 나머지가 10초 넘게 파일을 붙잡았다.
+        const { processInfo } = await browser.send('SystemInfo.getProcessInfo');
+        for (const { id } of processInfo) try { process.kill(id, 'SIGKILL'); } catch { /* 이미 끝남 */ }
         while (running()) await wait(50);
         const files = readdirSync(browser.profile, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => path.join(entry.parentPath, entry.name));
         const contents = await Promise.all(files.map(readWhenFree));

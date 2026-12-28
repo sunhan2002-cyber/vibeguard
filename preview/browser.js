@@ -3,7 +3,7 @@
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 
 const BROWSER_PATHS = [
@@ -82,15 +82,25 @@ export async function launchBrowser({ flags = [...NETWORK_OFF_FLAGS, NO_ACCESSIB
   // 이 옵션은 여러 번 쓰면 마지막 하나만 적용되므로 한 줄로 합친다.
   const featuresOff = `--disable-features=${[...UNUSED_FEATURES, ...disableFeatures].join(',')}`;
   const child = spawn(executable, [...BASE_FLAGS, featuresOff, ...flags, `--user-data-dir=${profile}`, 'about:blank'], {
-    stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'],
+    stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'],
     env,
     windowsHide: true,
     detached: process.platform !== 'win32',
   });
+  // 브라우저가 시작하지 못하고 꺼질 때 남기는 글(예: Linux에서 root로 실행함). 사용자 코드를 열기 전까지만 듣는다.
+  let written = '';
+  const hear = (chunk) => { written = (written + chunk).slice(-4000); };
+  child.stderr.on('data', hear).unref();
   const exited = new Promise((resolve) => {
     child.once('exit', resolve);
-    child.on('error', resolve);
+    child.on('error', (error) => { hear(`${error.code}\n`); resolve(); });
   });
+  const saidBeforeExit = async () => {
+    await within(new Promise((resolve) => child.once('close', resolve)), 300, 'LATE').catch(() => {});
+    const lines = written.split(/\r?\n/).filter((line) => line.trim());
+    const home = homedir().split(/[\\/]/).map((name) => name.replace(/\W/g, '\\$&')).join('[\\\\/]+'); // 사용자 이름이 든 폴더는 가린다
+    return (lines.find((line) => /error|fatal/i.test(line)) ?? lines.at(-1))?.replace(new RegExp(`${home}(?=[\\\\/])`, 'gi'), '~').slice(0, 200);
+  };
 
   const waiting = new Map();
   const listeners = new Set();
@@ -159,9 +169,10 @@ export async function launchBrowser({ flags = [...NETWORK_OFF_FLAGS, NO_ACCESSIB
   try {
     browser.version = (await within(send('Browser.getVersion'), START_LIMIT_MS, 'BROWSER_NOT_RESPONDING')).product;
     browser.startMs = Math.round(performance.now() - startedAt);
+    child.stderr.off('data', hear).resume();
   } catch (error) {
     await close();
-    throw error;
+    throw error.reason === 'BROWSER_EXITED' ? new PreviewError('BROWSER_EXITED', await saidBeforeExit()) : error;
   }
   return browser;
 }
