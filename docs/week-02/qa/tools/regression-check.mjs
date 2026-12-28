@@ -2,12 +2,12 @@
 // 1주차에는 제품이 없어 실행하지 못했다. 구현된 코드 규칙은 A01뿐이라 그 규칙의 기대값만 본다. Q-C09(재검사)는 delivery-check.mjs가 본다.
 //
 // 사용: node docs/week-02/qa/tools/regression-check.mjs --product <PR들을 합친 폴더> [--frontend <빌드한 화면 폴더>] [--source <커밋>]
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { launchBrowser } from '../../../../preview/browser.js';
 import { option, same, startReport, toLf } from './common.mjs';
-import { openUi, passTo, serveUi, startProduct } from './ui-driver.mjs';
+import { openUi, passTo, serveUi, startProduct, whereKept } from './ui-driver.mjs';
 
 const { check, finish } = startReport();
 const example = (name) => readFileSync(new URL(`../../../week-01/qa/fixtures/code/${name}`, import.meta.url));
@@ -67,9 +67,7 @@ try {
     Object.entries(sized).map(([bytes, seen]) => `${Number(bytes).toLocaleString()}바이트: ${seen.join(', ')}`).join(' · '), { 담당: '원광' });
 
   const secret = await inspectOnScreen('C10-log-canary.js');
-  const inDatabase = (mark) => readdirSync(server.data).some((name) => readFileSync(path.join(server.data, name)).includes(mark));
-  const places = { 응답: JSON.stringify(secret.answer), '저장된 기록': await (await fetch(`${server.origin}/api/scan-runs/${secret.answer.inspectionId}`)).text(), '서버 로그': server.log(), 화면: secret.shown.글 };
-  const leaks = ['VGQA_RAW_7F3A', 'VGQASECRET9C1D'].flatMap((mark) => [...Object.keys(places).filter((place) => places[place].includes(mark)), ...(inDatabase(mark) ? ['DB 파일'] : [])]);
+  const leaks = await whereKept(['VGQA_RAW_7F3A', 'VGQASECRET9C1D'], server, secret.answer, secret.shown.글);
   check('I-5', 'Q-C12 원문과 가짜 비밀값이 응답·저장된 기록·DB 파일·서버 로그·화면 어디에도 없다', leaks.length === 0, leaks.length ? `남은 곳: ${leaks.join(', ')}` : '');
 
   await server.stop();

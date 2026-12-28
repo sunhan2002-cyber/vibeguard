@@ -1,6 +1,6 @@
 {
   "설명": "로컬 감시 서버(127.0.0.1)에 닿은 연결 기록. 실제 외부 사이트로는 요청하지 않았다.",
-  "실행시각": "2026-12-28T02:28:53.526Z",
+  "실행시각": "2026-12-28T16:34:32.813Z",
   "브라우저": "Edg/159.0.4402.78",
   "차단옵션": [
     "--proxy-server=http://127.0.0.1:9",
@@ -39,8 +39,7 @@
         "speculation": 1,
         "webrtc(UDP)": 4,
         "websocket": 1,
-        "webtransport(UDP)": 5,
-        "연결만 맺음": 2
+        "webtransport(UDP)": 5
       },
       "차단기록": [
         {
@@ -72,6 +71,10 @@
           "count": 5
         },
         {
+          "kind": "ping",
+          "count": 1
+        },
+        {
           "kind": "websocket",
           "count": 1
         },
@@ -81,10 +84,6 @@
         },
         {
           "kind": "form",
-          "count": 1
-        },
-        {
-          "kind": "ping",
           "count": 1
         }
       ]
@@ -144,5 +143,118 @@
         }
       ]
     }
-  ]
+  ],
+  "서버의키": {
+    "설명": "값은 가짜다. 브라우저 프로세스마다 갖고 있던 키의 이름",
+    "그대로넘김": [
+      {
+        "kind": "browser",
+        "readable": true,
+        "names": [
+          "OPENAI_API_KEY",
+          "VG_FINGERPRINT_KEY",
+          "VG_GITHUB_TOKEN"
+        ]
+      },
+      {
+        "kind": "crashpad-handler",
+        "readable": true,
+        "names": [
+          "OPENAI_API_KEY",
+          "VG_FINGERPRINT_KEY",
+          "VG_GITHUB_TOKEN"
+        ]
+      },
+      {
+        "kind": "gpu-process",
+        "readable": true,
+        "names": [
+          "OPENAI_API_KEY",
+          "VG_FINGERPRINT_KEY",
+          "VG_GITHUB_TOKEN"
+        ]
+      },
+      {
+        "kind": "utility",
+        "readable": true,
+        "names": [
+          "OPENAI_API_KEY",
+          "VG_FINGERPRINT_KEY",
+          "VG_GITHUB_TOKEN"
+        ]
+      },
+      {
+        "kind": "utility",
+        "readable": true,
+        "names": []
+      },
+      {
+        "kind": "renderer",
+        "readable": true,
+        "names": []
+      },
+      {
+        "kind": "renderer",
+        "readable": true,
+        "names": []
+      },
+      {
+        "kind": "renderer",
+        "readable": true,
+        "names": []
+      },
+      {
+        "kind": "utility",
+        "readable": true,
+        "names": []
+      }
+    ],
+    "미리보기설정": [
+      {
+        "kind": "browser",
+        "readable": true,
+        "names": []
+      },
+      {
+        "kind": "crashpad-handler",
+        "readable": true,
+        "names": []
+      },
+      {
+        "kind": "utility",
+        "readable": true,
+        "names": []
+      },
+      {
+        "kind": "gpu-process",
+        "readable": true,
+        "names": []
+      },
+      {
+        "kind": "utility",
+        "readable": true,
+        "names": []
+      },
+      {
+        "kind": "renderer",
+        "readable": true,
+        "names": []
+      },
+      {
+        "kind": "renderer",
+        "readable": true,
+        "names": []
+      },
+      {
+        "kind": "renderer",
+        "readable": true,
+        "names": []
+      },
+      {
+        "kind": "utility",
+        "readable": true,
+        "names": []
+      }
+    ]
+  }
 }

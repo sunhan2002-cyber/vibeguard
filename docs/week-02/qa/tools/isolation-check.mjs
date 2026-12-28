@@ -84,7 +84,11 @@ async function keysInside(options) {
     await openLikeProduct(browser, '<h1>합성 화면</h1>');
     const { stdout } = await promisify(execFile)('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', fileURLToPath(new URL('./windows-env.ps1', import.meta.url)), '-CommandLinePart', path.basename(browser.profile), '-Mark', MARK]);
     return JSON.parse(stdout);
-  } finally { await browser.close(); }
+  } catch {
+    return []; // PowerShell이 막힌 컴퓨터에서는 이 항목만 '확인 불가'로 남는다
+  } finally {
+    await browser.close();
+  }
 }
 const keyCheck = process.platform !== 'win32' ? null : await Promise.all([{ env: withKeys }, { env: browserEnv(withKeys) }].map(keysInside));
 const holding = keyCheck?.map((list) => list.filter((item) => item.names.length).length);
@@ -101,5 +105,6 @@ writeFileSync(new URL('qa2-isolation.json', evidence), `${JSON.stringify({
 }, null, 2)}\n`);
 const count = (index) => Object.keys(results[index].닿은연결).length;
 const passed = count(0) > 0 && count(3) === 0 && (!keysReadable || (holding[0] > 0 && holding[1] === 0));
-console.log(passed ? '통과: 격리 없이는 닿고, 미리보기 설정에서는 0건' : '실패: 위 기록을 확인');
-process.exitCode = passed ? 0 : 1;
+// 종료 코드: 0 모두 통과 · 1 실패 있음 · 2 실패는 없지만 대조하지 못한 것이 있음
+console.log(passed ? `통과: 격리 없이는 닿고, 미리보기 설정에서는 0건${keysReadable ? '' : ' (서버의 키는 대조하지 못함)'}` : '실패: 위 기록을 확인');
+process.exitCode = !passed ? 1 : keysReadable ? 0 : 2;

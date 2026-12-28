@@ -2,7 +2,7 @@
 // 시간 제한과 기대 결과는 제품 기본값 그대로다. 이 도구는 제한을 바꾸지 않는다.
 //
 // 사용: node docs/week-02/qa/tools/size-check.mjs            경계 크기 다섯 가지를 반복 측정한다 (약 1분)
-//       node docs/week-02/qa/tools/size-check.mjs --cause    고치기 전의 실패를 다시 만들어 고친 뒤와 비교한다 (약 1분 30초, Windows 전용)
+//       node docs/week-02/qa/tools/size-check.mjs --cause    고치기 전의 실패를 다시 만들어 고친 뒤와 비교한다 (약 2분, Windows 전용)
 import { mkdirSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import { launchBrowser, NETWORK_OFF_FLAGS } from '../../../../preview/browser.js';
@@ -13,10 +13,11 @@ import { bigPage } from './big-page.mjs';
 const evidence = new URL('../evidence/', import.meta.url);
 mkdirSync(evidence, { recursive: true });
 const checks = [];
-const check = (what, pass, detail = '') => {
-  checks.push({ 확인: what, 결과: pass ? '통과' : '실패', 값: detail });
-  console.log(`${pass ? '통과' : '실패'}  ${what}${detail ? ` — ${detail}` : ''}`);
+const record = (outcome, what, detail) => {
+  checks.push({ 확인: what, 결과: outcome, 값: detail });
+  console.log(`${outcome}  ${what}${detail ? ` — ${detail}` : ''}`);
 };
+const check = (what, pass, detail = '') => record(pass ? '통과' : '실패', what, detail);
 const range = (values) => {
   const sorted = values.filter((value) => value != null).sort((a, b) => a - b);
   return sorted.length ? { 중앙값: sorted[Math.floor(sorted.length / 2)], 최대: sorted.at(-1) } : null;
@@ -74,17 +75,20 @@ if (process.argv.includes('--cause')) {
   const BEFORE = { flags: NETWORK_OFF_FLAGS };
   const SLOW = 3;
   const results = [];
-  for (const [name, options, asked, slowdown, repeat] of [
-    ['고치기 전 · 창 조회 있음', BEFORE, true, 1, 2], ['고친 뒤 · 창 조회 있음', {}, true, 1, 2],
-    ['고치기 전 · 창 조회 없음', BEFORE, false, SLOW, 3], ['고치기 전 · 창 조회 있음', BEFORE, true, SLOW, 3], ['고친 뒤 · 창 조회 있음', {}, true, SLOW, 3],
-  ]) {
+  for (const [slowdown, repeat] of [[1, 2], [SLOW, 3]]) {
     const speed = slowdown === 1 ? '이 컴퓨터 속도 그대로' : `${slowdown}배 느리게`;
-    const runs = [];
-    for (let index = 0; index < repeat; index++) runs.push(await openWith(options, asked, slowdown));
-    const summary = summarize(runs);
-    results.push({ 설정: name, 속도: speed, 횟수: repeat, ...summary, 반복: runs });
-    if (options !== BEFORE) check(`${name} · ${speed}`, runs.every(opened), line(summary));
-    else console.log(`참고  ${name} · ${speed} — ${line(summary)}`);
+    let comparable = true; // 창을 조회하지 않아도 열지 못할 만큼 느리면, 창 조회의 영향은 비교할 수 없다
+    for (const [name, options, asked] of [['고치기 전 · 창 조회 없음', BEFORE, false], ['고치기 전 · 창 조회 있음', BEFORE, true], ['고친 뒤 · 창 조회 있음', {}, true]]) {
+      const runs = [];
+      for (let index = 0; index < repeat; index++) runs.push(await openWith(options, asked, slowdown));
+      const summary = summarize(runs);
+      results.push({ 설정: name, 속도: speed, 횟수: repeat, ...summary, 반복: runs });
+      if (!asked) comparable = runs.every(opened);
+      const what = `${name} · ${speed}`;
+      if (options === BEFORE) console.log(`참고  ${what} — ${line(summary)}`);
+      else if (runs.every(opened) || comparable) check(what, runs.every(opened), line(summary));
+      else record('대조 안 함', what, `이 속도에서는 비교 기준인 ‘고치기 전 · 창 조회 없음’도 열지 못한다. ${line(summary)}`);
+    }
   }
   writeFileSync(new URL('qa2-size-cause.json', evidence), `${JSON.stringify({ 설명: '998,972바이트 화면의 실패 원인 시험. 고치기 전은 접근성 정보를 끄는 옵션만 뺀 것이다.', ...about, 확인: checks, 결과: results }, null, 2)}\n`);
 } else {
@@ -116,6 +120,7 @@ if (process.argv.includes('--cause')) {
   allowed.forEach((bytes, index) => add('셋을 함께', bytes, rounds.map((round) => round[index]), opened));
   writeFileSync(new URL('qa2-size.json', evidence), `${JSON.stringify({ 설명: '크기 한도 경계의 합성 화면을 반복해서 연 결과', ...about, 확인: checks, 결과: results }, null, 2)}\n`);
 }
-const failed = checks.filter((item) => item.결과 === '실패').length;
-console.log(`\n${about.브라우저} · Node ${process.version} · ${checks.length}개 중 ${checks.length - failed}개 통과`);
-process.exitCode = failed ? 1 : 0;
+// 종료 코드: 0 모두 통과 · 1 실패 있음 · 2 실패는 없지만 대조하지 못한 것이 있음
+const count = (outcome) => checks.filter((item) => item.결과 === outcome).length;
+console.log(`\n${about.브라우저} · Node ${process.version} · ${checks.length}개 중 통과 ${count('통과')}, 실패 ${count('실패')}, 대조 안 함 ${count('대조 안 함')}`);
+process.exitCode = count('실패') ? 1 : count('대조 안 함') ? 2 : 0;

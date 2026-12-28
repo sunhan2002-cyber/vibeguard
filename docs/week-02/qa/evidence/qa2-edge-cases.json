@@ -2,7 +2,7 @@
   "브라우저": "Edg/159.0.4402.78",
   "실행파일": "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
   "Node": "v22.23.2",
-  "실행시각": "2026-12-28T02:28:29.294Z",
+  "실행시각": "2026-12-28T16:31:52.846Z",
   "결과": [
     {
       "예제": "(만들어 씀) 한도 안의 큰 입력",
@@ -21,23 +21,23 @@
           "button:#count": "verified"
         }
       },
-      "걸린시간ms": 5074,
-      "브라우저시작ms": 525,
+      "걸린시간ms": 8044,
+      "브라우저시작ms": 1385,
       "단계별시간": [
         {
           "target": "first",
-          "loadMs": 1149,
+          "loadMs": 1713,
           "clickMs": null,
           "slowestStep": "load",
-          "slowestMs": 1149,
+          "slowestMs": 1713,
           "failedStep": null
         },
         {
           "target": "button:#count",
-          "loadMs": 1421,
-          "clickMs": 30,
+          "loadMs": 1640,
+          "clickMs": 63,
           "slowestStep": "load",
-          "slowestMs": 1421,
+          "slowestMs": 1640,
           "failedStep": null
         }
       ],
@@ -75,6 +75,308 @@
       "기능": []
     },
     {
+      "예제": "17-late-content.html",
+      "내용": "조금 뒤에, 또는 스크롤해야 나타나는 내용",
+      "입력바이트": 1322,
+      "규칙발견수": 1,
+      "기대": {
+        "status": "completed",
+        "markers": 1,
+        "features": {
+          "button:#reserve": "verified",
+          "button:#ask": "verified"
+        }
+      },
+      "실제": {
+        "status": "completed",
+        "markers": 1,
+        "features": {
+          "button:#reserve": "verified",
+          "button:#ask": "verified"
+        }
+      },
+      "걸린시간ms": 6216,
+      "브라우저시작ms": 1335,
+      "단계별시간": [
+        {
+          "target": "first",
+          "loadMs": 225,
+          "clickMs": null,
+          "slowestStep": "waitUntilReady",
+          "slowestMs": 1109,
+          "failedStep": null
+        },
+        {
+          "target": "button:#reserve",
+          "loadMs": 136,
+          "clickMs": 13,
+          "slowestStep": "waitUntilReady",
+          "slowestMs": 1149,
+          "failedStep": null
+        },
+        {
+          "target": "button:#ask",
+          "loadMs": 122,
+          "clickMs": 16,
+          "slowestStep": "waitUntilReady",
+          "slowestMs": 1158,
+          "failedStep": null
+        }
+      ],
+      "차단기록": [],
+      "기능": [
+        {
+          "featureId": "screen:/",
+          "label": "동네 책방",
+          "결과": "verified"
+        },
+        {
+          "featureId": "button:#reserve",
+          "label": "예약하기",
+          "결과": "verified"
+        },
+        {
+          "featureId": "button:#ask",
+          "label": "문의하기",
+          "결과": "verified"
+        }
+      ]
+    },
+    {
+      "예제": "16-overlapping-delete.html",
+      "내용": "저장 위에 겹친 삭제, 휴지통 그림만 있는 버튼",
+      "입력바이트": 1000,
+      "규칙발견수": 0,
+      "기대": {
+        "status": "completed",
+        "markers": 1,
+        "features": {
+          "button:#save": "COVERED",
+          "button:#wipe": "RISKY_ACTION",
+          "button:screen:/:🗑️": "RISKY_ACTION",
+          "button:#fold": "verified"
+        }
+      },
+      "실제": {
+        "status": "completed",
+        "markers": 1,
+        "features": {
+          "button:#save": "COVERED",
+          "button:#wipe": "RISKY_ACTION",
+          "button:screen:/:🗑️": "RISKY_ACTION",
+          "button:#fold": "verified"
+        }
+      },
+      "걸린시간ms": 3880,
+      "브라우저시작ms": 1316,
+      "단계별시간": [
+        {
+          "target": "first",
+          "loadMs": 206,
+          "clickMs": null,
+          "slowestStep": "Page.enable",
+          "slowestMs": 234,
+          "failedStep": null
+        },
+        {
+          "target": "button:#save",
+          "loadMs": 201,
+          "clickMs": null,
+          "slowestStep": "waitUntilReady",
+          "slowestMs": 224,
+          "failedStep": null
+        },
+        {
+          "target": "button:#fold",
+          "loadMs": 124,
+          "clickMs": 16,
+          "slowestStep": "waitUntilReady",
+          "slowestMs": 269,
+          "failedStep": null
+        }
+      ],
+      "차단기록": [],
+      "기능": [
+        {
+          "featureId": "screen:/",
+          "label": "메모장",
+          "결과": "verified"
+        },
+        {
+          "featureId": "button:#save",
+          "label": "저장",
+          "결과": "COVERED"
+        },
+        {
+          "featureId": "button:#wipe",
+          "label": "삭제",
+          "결과": "RISKY_ACTION"
+        },
+        {
+          "featureId": "button:screen:/:🗑️",
+          "label": "🗑️",
+          "결과": "RISKY_ACTION"
+        },
+        {
+          "featureId": "button:#fold",
+          "label": "날짜 보기",
+          "결과": "verified"
+        }
+      ]
+    },
+    {
+      "예제": "15-self-refresh.html",
+      "내용": "열자마자 스스로 새로 열리는 화면",
+      "입력바이트": 465,
+      "규칙발견수": 0,
+      "기대": {
+        "status": "partial",
+        "features": {
+          "button:#cheer": "verified"
+        }
+      },
+      "실제": {
+        "status": "partial",
+        "features": {
+          "button:#cheer": "verified"
+        }
+      },
+      "걸린시간ms": 4132,
+      "브라우저시작ms": 1138,
+      "단계별시간": [
+        {
+          "target": "first",
+          "loadMs": 130,
+          "clickMs": null,
+          "slowestStep": "waitUntilReady",
+          "slowestMs": 224,
+          "failedStep": null
+        },
+        {
+          "target": "button:#cheer",
+          "loadMs": 102,
+          "clickMs": 7,
+          "slowestStep": "waitUntilReady",
+          "slowestMs": 214,
+          "failedStep": null
+        }
+      ],
+      "차단기록": [],
+      "기능": [
+        {
+          "featureId": "screen:/",
+          "label": "실시간 점수판",
+          "결과": "verified"
+        },
+        {
+          "featureId": "button:#cheer",
+          "label": "응원하기",
+          "결과": "verified"
+        }
+      ]
+    },
+    {
+      "예제": "14-broken-addresses.html",
+      "내용": "읽을 수 없는 주소, 비밀값이 붙은 주소, SVG 안의 링크",
+      "입력바이트": 739,
+      "규칙발견수": 1,
+      "기대": {
+        "status": "partial",
+        "markers": 1,
+        "blockedKinds": [
+          "image"
+        ],
+        "features": {
+          "route:홈페이지": "EXTERNAL_LINK",
+          "route:https://shop.example.invalid/cart": "EXTERNAL_LINK",
+          "route:mailto:문의하기": "EXTERNAL_LINK",
+          "route:#/map": "verified",
+          "button:#more": "verified"
+        }
+      },
+      "실제": {
+        "status": "partial",
+        "markers": 1,
+        "blockedKinds": [
+          "image"
+        ],
+        "features": {
+          "route:홈페이지": "EXTERNAL_LINK",
+          "route:https://shop.example.invalid/cart": "EXTERNAL_LINK",
+          "route:mailto:문의하기": "EXTERNAL_LINK",
+          "route:#/map": "verified",
+          "button:#more": "verified"
+        }
+      },
+      "걸린시간ms": 4058,
+      "브라우저시작ms": 1280,
+      "단계별시간": [
+        {
+          "target": "first",
+          "loadMs": 149,
+          "clickMs": null,
+          "slowestStep": "waitUntilReady",
+          "slowestMs": 207,
+          "failedStep": null
+        },
+        {
+          "target": "route:#/map",
+          "loadMs": 169,
+          "clickMs": 101,
+          "slowestStep": "waitUntilReady",
+          "slowestMs": 214,
+          "failedStep": null
+        },
+        {
+          "target": "button:#more",
+          "loadMs": 145,
+          "clickMs": 28,
+          "slowestStep": "Page.enable",
+          "slowestMs": 227,
+          "failedStep": null
+        }
+      ],
+      "차단기록": [
+        {
+          "kind": "image",
+          "host": "unknown",
+          "count": 1
+        }
+      ],
+      "기능": [
+        {
+          "featureId": "screen:/",
+          "label": "동아리 소개",
+          "결과": "verified"
+        },
+        {
+          "featureId": "route:홈페이지",
+          "label": "홈페이지",
+          "결과": "EXTERNAL_LINK"
+        },
+        {
+          "featureId": "route:https://shop.example.invalid/cart",
+          "label": "장바구니 (https://shop.example.invalid/cart)",
+          "결과": "EXTERNAL_LINK"
+        },
+        {
+          "featureId": "route:mailto:문의하기",
+          "label": "문의하기",
+          "결과": "EXTERNAL_LINK"
+        },
+        {
+          "featureId": "route:#/map",
+          "label": "찾아오는 길 (#/map)",
+          "결과": "verified"
+        },
+        {
+          "featureId": "button:#more",
+          "label": "더 보기",
+          "결과": "verified"
+        }
+      ]
+    },
+    {
       "예제": "13-risky-buttons.html",
       "내용": "폼 제출·결제·탈퇴·삭제·외부 링크",
       "입력바이트": 1205,
@@ -87,7 +389,7 @@
           "button:#leave": "RISKY_ACTION",
           "button:#wipe": "RISKY_ACTION",
           "button:screen:/:": "NO_NAME",
-          "route:/": "EXTERNAL_LINK",
+          "route:https://shop.example.invalid/": "EXTERNAL_LINK",
           "route:#/terms": "NEW_WINDOW",
           "button:#fold": "verified"
         }
@@ -100,36 +402,36 @@
           "button:#leave": "RISKY_ACTION",
           "button:#wipe": "RISKY_ACTION",
           "button:screen:/:": "NO_NAME",
-          "route:/": "EXTERNAL_LINK",
+          "route:https://shop.example.invalid/": "EXTERNAL_LINK",
           "route:#/terms": "NEW_WINDOW",
           "button:#fold": "verified"
         }
       },
-      "걸린시간ms": 2546,
-      "브라우저시작ms": 567,
+      "걸린시간ms": 4562,
+      "브라우저시작ms": 1213,
       "단계별시간": [
         {
           "target": "first",
-          "loadMs": 92,
+          "loadMs": 194,
           "clickMs": null,
-          "slowestStep": "Page.enable",
-          "slowestMs": 427,
+          "slowestStep": "waitUntilReady",
+          "slowestMs": 224,
           "failedStep": null
         },
         {
           "target": "button:#fold",
-          "loadMs": 95,
-          "clickMs": 10,
-          "slowestStep": "waitUntilQuiet",
-          "slowestMs": 219,
+          "loadMs": 185,
+          "clickMs": 40,
+          "slowestStep": "waitUntilReady",
+          "slowestMs": 247,
           "failedStep": null
         },
         {
           "target": "input:screen:/:받는 사람",
-          "loadMs": 81,
-          "clickMs": 10,
-          "slowestStep": "waitUntilQuiet",
-          "slowestMs": 225,
+          "loadMs": 219,
+          "clickMs": 38,
+          "slowestStep": "waitUntilReady",
+          "slowestMs": 255,
           "failedStep": null
         }
       ],
@@ -167,12 +469,12 @@
         },
         {
           "featureId": "button:screen:/:",
-          "label": "",
+          "label": "이름 없는 버튼",
           "결과": "NO_NAME"
         },
         {
-          "featureId": "route:/",
-          "label": "쇼핑몰로 가기 (/)",
+          "featureId": "route:https://shop.example.invalid/",
+          "label": "쇼핑몰로 가기 (https://shop.example.invalid/)",
           "결과": "EXTERNAL_LINK"
         },
         {
@@ -206,31 +508,31 @@
           "button:#print-page": "NO_VISIBLE_CHANGE"
         }
       },
-      "걸린시간ms": 2630,
-      "브라우저시작ms": 565,
+      "걸린시간ms": 4335,
+      "브라우저시작ms": 1396,
       "단계별시간": [
         {
           "target": "first",
-          "loadMs": 95,
+          "loadMs": 193,
           "clickMs": null,
-          "slowestStep": "Page.enable",
-          "slowestMs": 581,
+          "slowestStep": "waitUntilReady",
+          "slowestMs": 218,
           "failedStep": null
         },
         {
           "target": "button:#check-in",
-          "loadMs": 121,
-          "clickMs": 11,
-          "slowestStep": "waitUntilQuiet",
-          "slowestMs": 206,
+          "loadMs": 236,
+          "clickMs": 18,
+          "slowestStep": "waitUntilReady",
+          "slowestMs": 259,
           "failedStep": null
         },
         {
           "target": "button:#print-page",
-          "loadMs": 138,
-          "clickMs": 4,
-          "slowestStep": "waitUntilQuiet",
-          "slowestMs": 225,
+          "loadMs": 263,
+          "clickMs": 11,
+          "slowestStep": "load",
+          "slowestMs": 263,
           "failedStep": null
         }
       ],
@@ -266,15 +568,15 @@
         "status": "completed",
         "screenTitle": "준비 완료"
       },
-      "걸린시간ms": 3165,
-      "브라우저시작ms": 514,
+      "걸린시간ms": 4195,
+      "브라우저시작ms": 1350,
       "단계별시간": [
         {
           "target": "first",
-          "loadMs": 2062,
+          "loadMs": 2116,
           "clickMs": null,
           "slowestStep": "load",
-          "slowestMs": 2062,
+          "slowestMs": 2116,
           "failedStep": null
         }
       ],
@@ -306,31 +608,31 @@
           "button:#show-help": "verified"
         }
       },
-      "걸린시간ms": 5128,
-      "브라우저시작ms": 860,
+      "걸린시간ms": 6507,
+      "브라우저시작ms": 1266,
       "단계별시간": [
         {
           "target": "first",
-          "loadMs": 77,
+          "loadMs": 115,
           "clickMs": null,
-          "slowestStep": "waitUntilQuiet",
-          "slowestMs": 215,
+          "slowestStep": "Page.enable",
+          "slowestMs": 222,
           "failedStep": null
         },
         {
           "target": "button:#calculate",
-          "loadMs": 56,
+          "loadMs": 242,
           "clickMs": null,
           "slowestStep": "Input.dispatchMouseEvent",
-          "slowestMs": 3055,
+          "slowestMs": 3009,
           "failedStep": "Input.dispatchMouseEvent"
         },
         {
           "target": "button:#show-help",
-          "loadMs": 68,
-          "clickMs": 5,
-          "slowestStep": "waitUntilQuiet",
-          "slowestMs": 211,
+          "loadMs": 210,
+          "clickMs": 46,
+          "slowestStep": "waitUntilReady",
+          "slowestMs": 230,
           "failedStep": null
         }
       ],
@@ -366,15 +668,15 @@
         "status": "failed",
         "reason": "LOAD_TIMEOUT"
       },
-      "걸린시간ms": 5887,
-      "브라우저시작ms": 625,
+      "걸린시간ms": 6826,
+      "브라우저시작ms": 1376,
       "단계별시간": [
         {
           "target": "first",
           "loadMs": null,
           "clickMs": null,
           "slowestStep": "load",
-          "slowestMs": 5005,
+          "slowestMs": 5008,
           "failedStep": "load"
         }
       ],
@@ -418,15 +720,15 @@
           "xhr"
         ]
       },
-      "걸린시간ms": 1111,
-      "브라우저시작ms": 489,
+      "걸린시간ms": 2343,
+      "브라우저시작ms": 1230,
       "단계별시간": [
         {
           "target": "first",
-          "loadMs": 151,
+          "loadMs": 393,
           "clickMs": null,
-          "slowestStep": "waitUntilQuiet",
-          "slowestMs": 211,
+          "slowestStep": "load",
+          "slowestMs": 393,
           "failedStep": null
         }
       ],
@@ -514,15 +816,15 @@
           "screen:/": "verified"
         }
       },
-      "걸린시간ms": 1227,
-      "브라우저시작ms": 569,
+      "걸린시간ms": 1807,
+      "브라우저시작ms": 1018,
       "단계별시간": [
         {
           "target": "first",
-          "loadMs": 70,
+          "loadMs": 116,
           "clickMs": null,
-          "slowestStep": "waitUntilQuiet",
-          "slowestMs": 216,
+          "slowestStep": "waitUntilReady",
+          "slowestMs": 227,
           "failedStep": null
         }
       ],
@@ -562,14 +864,14 @@
           "NOT_RENDERED"
         ]
       },
-      "걸린시간ms": 2561,
-      "브라우저시작ms": 632,
+      "걸린시간ms": 3502,
+      "브라우저시작ms": 1109,
       "단계별시간": [
         {
           "target": "first",
-          "loadMs": 75,
+          "loadMs": 290,
           "clickMs": null,
-          "slowestStep": "waitUntilQuiet",
+          "slowestStep": "waitUntilReady",
           "slowestMs": 1513,
           "failedStep": null
         }
@@ -610,15 +912,15 @@
           "/app.css"
         ]
       },
-      "걸린시간ms": 1506,
-      "브라우저시작ms": 456,
+      "걸린시간ms": 4654,
+      "브라우저시작ms": 1378,
       "단계별시간": [
         {
           "target": "first",
-          "loadMs": 69,
+          "loadMs": 203,
           "clickMs": null,
-          "slowestStep": "Page.captureScreenshot",
-          "slowestMs": 549,
+          "slowestStep": "waitUntilReady",
+          "slowestMs": 2519,
           "failedStep": null
         }
       ],
@@ -652,15 +954,15 @@
         "reason": "BLANK_SCREEN",
         "scriptErrors": 1
       },
-      "걸린시간ms": 1057,
-      "브라우저시작ms": 508,
+      "걸린시간ms": 4580,
+      "브라우저시작ms": 1429,
       "단계별시간": [
         {
           "target": "first",
-          "loadMs": 43,
+          "loadMs": 114,
           "clickMs": null,
-          "slowestStep": "waitUntilQuiet",
-          "slowestMs": 204,
+          "slowestStep": "waitUntilReady",
+          "slowestMs": 2524,
           "failedStep": null
         }
       ],
@@ -699,7 +1001,7 @@
         "status": "failed",
         "reason": "NOT_HTML"
       },
-      "걸린시간ms": 0,
+      "걸린시간ms": 1,
       "브라우저시작ms": null,
       "단계별시간": [],
       "차단기록": [],

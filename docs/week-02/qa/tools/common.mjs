@@ -1,4 +1,5 @@
 // 통합 확인 도구들이 함께 쓰는 부분: 실행 옵션, 예제 읽기, 결과 기록.
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 export const option = (name) => { const at = process.argv.indexOf(name); return at > 0 ? process.argv[at + 1] : null; };
@@ -13,6 +14,8 @@ const crlfFiles = ['F1-memo.html', 'F1-memo-fixed.html', 'F2-memo-lost-button.ht
 const evidence = new URL('../evidence/', import.meta.url);
 mkdirSync(evidence, { recursive: true });
 export const save = (name, data) => writeFileSync(new URL(name, evidence), data);
+// ZIP을 그 폴더에 푼다. Windows에 들어 있는 tar는 ZIP도 연다.
+export const extract = (folder, name) => execFileSync(process.platform === 'win32' ? 'C:/Windows/System32/tar.exe' : 'tar', ['-xf', name], { cwd: folder });
 
 // 방법: '실제'(제품 서버·실제 브라우저), '시험 시계', '대역'(바깥 서비스 응답을 정해 둠). 대역으로 통과한 것은 실제 연결 확인이 아니다.
 export function startReport() {

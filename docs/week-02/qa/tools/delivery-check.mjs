@@ -1,14 +1,13 @@
 // I-2·I-3·D6·D9·D10 · 제품 서버에서 수정 승인 → 재검사 → ZIP·PDF·PR → 만료·삭제를 차례로 확인한다.
-// 화면(PR #18)이 아직 이 API를 부르지 않아 서버에 직접 요청한다. 시계와 OpenAI·GitHub 응답은 대역이고, 바깥으로 요청하지 않는다.
+// 화면을 거치지 않고 서버에 직접 요청한다. 화면의 버튼으로 하는 확인은 flow-check.mjs에 있다. 시계와 OpenAI·GitHub 응답은 대역이고, 바깥으로 요청하지 않는다.
 //
 // 사용: node docs/week-02/qa/tools/delivery-check.mjs --product <PR들을 합친 폴더> [--source <커밋>]
-import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { compareFeatures, previewCode } from '../../../../preview/preview.js';
-import { fixture, option, same, save, startReport } from './common.mjs';
+import { extract, fixture, option, same, save, startReport } from './common.mjs';
 import { pdfLines } from './pdf-text.mjs';
 import { startProduct, wait } from './ui-driver.mjs';
 
@@ -74,7 +73,7 @@ async function blockUnverified() {
   const { proposalId } = await propose(unknown.inspectionId);
   const { verification } = await decide(proposalId, true);
   const zip = await make(proposalId, 'zip');
-  check('I-2', '사용자가 적은 기능을 화면에서 찾지 못하면 미확인으로 두고 ZIP을 만들지 않는다', verdicts(verification)['사용자 추가'] === 'unknown NOT_OBSERVED' && zip.http === 409, answer(zip));
+  check('I-2', '사용자가 적은 기능을 화면에서 찾지 못하면 미확인으로 두고 ZIP을 만들지 않는다', verdicts(verification)['사용자 추가'] === 'unknown NOT_OBSERVED' && zip.http === 409, `검사 ${unknown.status}, 판정 ${verdicts(verification)['사용자 추가']}, ZIP ${answer(zip)}`);
 
   const broken = code.replace('</body>', '<script>throw new Error("합성 오류")</script></body>');
   const partial = await inspect(broken);
@@ -104,7 +103,7 @@ async function openFiles({ run, applied, proposalId, record }) {
   const folder = mkdtempSync(path.join(tmpdir(), 'vg-zip-'));
   try {
     writeFileSync(path.join(folder, 'result.zip'), files[0].file);
-    execFileSync(process.platform === 'win32' ? 'C:/Windows/System32/tar.exe' : 'tar', ['-xf', 'result.zip'], { cwd: folder });
+    extract(folder, 'result.zip');
     const names = readdirSync(folder).filter((name) => name !== 'result.zip');
     const html = readFileSync(path.join(folder, 'index.html'), 'utf8');
     check('I-3', 'ZIP을 풀면 승인한 수정본과 같은 index.html 하나가 나온다', same(names, ['index.html']) && html === applied.correctedCode && html !== code, `${files[0].file.length}바이트`);
