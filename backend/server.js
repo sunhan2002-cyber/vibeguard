@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { inspect, MAX_BYTES } from './inspection.js';
 import { inspectWithAi, AiInspectionError } from './ai-inspection.js';
 import { proposeCorrection, applyCorrection, CorrectionError } from './correction.js';
+import { createIntegration } from './integration.js';
 
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.VG_PORT || 8765);
@@ -13,8 +14,23 @@ function send(res, status, value) {
   res.end(JSON.stringify(value));
 }
 
-export function makeServer(runInspection = inspect, runAiInspection = inspectWithAi) {
+export function makeServer(runInspection = inspect, runAiInspection = inspectWithAi, integration = null) {
   return http.createServer(async (req, res) => {
+    const runId = req.url?.match(/^\/api\/scan-runs\/([0-9a-f-]{36})$/i)?.[1];
+    const imageId = req.url?.match(/^\/api\/previews\/([0-9a-f-]{36})\.png$/i)?.[1];
+    const featureRunId = req.url?.match(/^\/api\/scan-runs\/([0-9a-f-]{36})\/features$/i)?.[1];
+    if (req.method === 'GET' && integration && runId) {
+      try { send(res, 200, integration.getRun(runId)); }
+      catch (error) { send(res, error.code === 'SCAN_RUN_NOT_FOUND' ? 404 : 500,
+        { error: { code: error.code === 'SCAN_RUN_NOT_FOUND' ? error.code : 'STORE_FAILED', message: '검사 기록을 읽을 수 없습니다.' } }); }
+      return;
+    }
+    if (req.method === 'GET' && integration && imageId) {
+      const image = integration.getImage(imageId);
+      if (!image) send(res, 404, { error: { code: 'PREVIEW_NOT_FOUND', message: '화면 이미지를 찾을 수 없습니다.' } });
+      else { res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'no-store' }); res.end(image); }
+      return;
+    }
     if (req.method === 'GET' && req.url === '/api/ai/status') {
       send(res, 200, { configured: Boolean(process.env.OPENAI_API_KEY) });
       return;
@@ -22,7 +38,8 @@ export function makeServer(runInspection = inspect, runAiInspection = inspectWit
     const ai = req.url === '/api/ai/inspections';
     const proposal = req.url === '/api/corrections/propose';
     const application = req.url === '/api/corrections/apply';
-    if (req.method !== 'POST' || (!ai && !proposal && !application && req.url !== '/api/inspections')) {
+    const features = req.method === 'PUT' && integration && featureRunId;
+    if (!features && (req.method !== 'POST' || (!ai && !proposal && !application && req.url !== '/api/inspections'))) {
       send(res, 404, { error: { code: 'NOT_FOUND', message: '요청한 API가 없습니다.' } });
       return;
     }
@@ -49,6 +66,16 @@ export function makeServer(runInspection = inspect, runAiInspection = inspectWit
         send(res, 400, { error: { code: 'UNREADABLE_INPUT', message: '입력을 JSON 텍스트로 읽을 수 없습니다.' } });
         return;
       }
+      if (features) {
+        if (!input || !Number.isInteger(input.baseVersion) || !Array.isArray(input.features)) {
+          send(res, 422, { error: { code: 'INVALID_INPUT', message: 'baseVersion과 features 목록이 필요합니다.' } });
+          return;
+        }
+        try { send(res, 200, { scanRunId: featureRunId, featureListVersion: integration.saveFeatures(featureRunId, input) }); }
+        catch (error) { send(res, error.code === 'SCAN_RUN_NOT_FOUND' ? 404 : 409,
+          { error: { code: error.code || 'FEATURE_SAVE_FAILED', message: '기능 목록을 저장할 수 없습니다.' } }); }
+        return;
+      }
       if (!input || typeof input !== 'object' || Array.isArray(input) || typeof input.code !== 'string') {
         send(res, 422, { error: { code: 'INVALID_INPUT', message: 'code 문자열이 필요합니다.' } });
         return;
@@ -65,7 +92,7 @@ export function makeServer(runInspection = inspect, runAiInspection = inspectWit
         send(res, 200, applyCorrection(input.code, input.proposalToken, input.approved));
         return;
       }
-      const result = await (ai ? runAiInspection(input.code) : runInspection(input.code));
+      const result = await (integration ? integration.run(input.code, ai) : ai ? runAiInspection(input.code) : runInspection(input.code));
       send(res, 200, { ...result, workflow: result.workflow || { scanRunId: result.inspectionId } });
     } catch (error) {
       if (error instanceof CorrectionError) {
@@ -87,5 +114,11 @@ export function makeServer(runInspection = inspect, runAiInspection = inspectWit
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  makeServer().listen(PORT, HOST, () => console.log(`VibeGuard inspection API listening on http://${HOST}:${PORT}`));
+  createIntegration().then(integration => {
+    makeServer(inspect, inspectWithAi, integration).listen(PORT, HOST,
+      () => console.log(`VibeGuard inspection API listening on http://${HOST}:${PORT}`));
+  }).catch(error => {
+    console.error(`STARTUP ${error.code || 'INTEGRATION_UNAVAILABLE'}`);
+    process.exitCode = 1;
+  });
 }
