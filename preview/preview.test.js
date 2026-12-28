@@ -1,13 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { findBrowser, launchBrowser } from './browser.js';
+import { bigPage } from '../docs/week-02/qa/tools/big-page.mjs';
+import { findBrowser, launchBrowser, NETWORK_OFF_FLAGS } from './browser.js';
 import { startCanary } from './canary.js';
 import { openPage } from './page.js';
 import { decodePng, findColorBox } from './png.js';
-import { compareFeatures, DEFAULT_LIMITS, DEFAULT_VIEWPORT, looksLikeHtml, previewCode } from './preview.js';
+import { compareFeatures, DEFAULT_LIMITS, DEFAULT_VIEWPORT, looksLikeHtml, MAX_CODE_BYTES, previewCode } from './preview.js';
+import { accessibilityIsOn, readWindowsOf } from './screen-reader.js';
 import { mapSource } from './source-map.js';
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -41,6 +43,14 @@ test('닫히지 않은 태그를 반복한 1MB 입력도 1초 안에 훑는다',
 test('화면으로 그릴 수 있는지는 확장자가 아니라 내용으로 정한다', () => {
   for (const code of ['<!doctype html><p>', '\uFEFF <!-- 메모 --> <div>', '<svg width="1">']) assert.equal(looksLikeHtml(code), true);
   for (const code of ['회의 메모', 'import x from "y"; <p>', '<?php echo 1;', '< p>', '<!-- 닫지 않음']) assert.equal(looksLikeHtml(code), false);
+});
+
+test('크기 한도는 글자 수가 아니라 바이트로 세고, 1바이트만 넘어도 열지 않는다', async () => {
+  const code = `<p>${'가'.repeat(400_000)}</p>`; // 글자는 40만 개지만 120만 바이트다
+  const over = '<p>'.padEnd(MAX_CODE_BYTES + 1, 'a');
+  const results = await Promise.all([code, over].map((text) => previewCode({ code: text, scanRunId: 'r', launch: () => assert.fail('브라우저를 띄우면 안 된다') })));
+  assert.deepEqual(results.map(({ status, reason }) => [status, reason]), [['failed', 'INPUT_TOO_LARGE'], ['failed', 'INPUT_TOO_LARGE']]);
+  assert.match(results[0].skippedRules[0].reason, /100만 바이트.*확인하지 않았습니다/);
 });
 
 const verified = (featureId, effect, label = featureId) => ({ featureId, type: 'button', label, status: 'verified', effect });
@@ -194,8 +204,26 @@ test('실제 브라우저', inBrowser, async (t) => {
         assert.ok(files.length > 10);
         assert.deepEqual(holding, []);
       } finally { await browser.close(); }
+      assert.equal(await browser.removed, true);
       assert.equal(existsSync(browser.profile), false);
       assert.deepEqual(processesUsing(browser.profile), []);
+    }),
+    t.test('다른 프로그램이 임시 폴더를 붙잡고 있어도 끝난 결과를 늦추거나 버리지 않고, 놓으면 지운다', async () => {
+      let browser, holder;
+      const startedAt = Date.now();
+      const launch = async () => {
+        browser = await launchBrowser();
+        holder = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60_000)'], { cwd: browser.profile, stdio: 'ignore' });
+        return browser;
+      };
+      try {
+        const { status, observation } = await open('<h1>합성 화면</h1><p>글</p>', { launch });
+        assert.equal(status, 'completed');
+        assert.ok(Date.now() - startedAt - observation.durationMs < 1000);
+        if (process.platform === 'win32') assert.equal(existsSync(browser.profile), true); // 정말 붙잡혀 있었는지
+      } finally { holder?.kill(); }
+      assert.equal(await browser.removed, true);
+      assert.equal(existsSync(browser.profile), false);
     }),
     t.test('이름이 같은 버튼 둘 중 하나가 사라지면 유지로 판정하지 않고, 버튼이 너무 많으면 끝까지 봤다고 하지 않는다', async () => {
       const row = (name) => `<p id="${name}">0</p><button type="button" onclick="${name}.textContent++">추가</button>`;
@@ -209,6 +237,39 @@ test('실제 브라우저', inBrowser, async (t) => {
       const [before, after] = await Promise.all([app('<input id="author" aria-label="작성자">'), app('')].map((code) => open(code)));
       const found = Object.fromEntries(compareFeatures(before, after).features.map((item) => [item.featureId, item.reason || item.status]));
       assert.deepEqual(found, { 'screen:/': 'retained', 'input:#title': 'retained', 'input:#author': 'NOT_ON_SCREEN', 'input:#fixed': 'NO_VISIBLE_CHANGE', 'input:#agree': 'INPUT_NOT_TRIED', 'button:#go': 'retained' });
+    }),
+    t.test('한도를 꽉 채운 1,000,000바이트 화면도 열고 버튼까지 확인하며, 화면마다 걸린 시간을 남긴다', async () => {
+      const code = bigPage(MAX_CODE_BYTES);
+      assert.equal(Buffer.byteLength(code), 1_000_000);
+      const { status, workflow, observation } = await open(code);
+      assert.equal(status, 'completed');
+      assert.equal(workflow.features.find((item) => item.featureId === 'button:#count').status, 'verified');
+      assert.deepEqual(observation.timings.map((item) => [item.target, item.loadMs > 0, item.clickMs > 0, item.failedStep]), [['first', true, false, null], ['button:#count', true, true, null]]);
+      assert.ok(observation.browser.startMs > 0);
+    }),
+    t.test('멈춘 화면은 어느 화면의 어느 단계에서 멈췄는지 남긴다', async () => {
+      const { workflow, observation } = await open('<h1>합성</h1><button id="stuck" type="button" onclick="for (;;);">멈춤</button>', { limits: { ...PATIENT, stepMs: 4000 } });
+      assert.equal(workflow.features.find((item) => item.featureId === 'button:#stuck').reason, 'NOT_RESPONDING');
+      assert.deepEqual(observation.timings.map(({ target, failedStep }) => [target, failedStep]), [['first', null], ['button:#stuck', 'Input.dispatchMouseEvent']]);
+    }),
+    t.test('다른 프로그램이 브라우저 창을 조회해도 접근성 정보를 만들지 않는다', { skip: process.platform === 'win32' ? false : 'Windows에서만 확인한다' }, async () => {
+      const states = await Promise.all([NETWORK_OFF_FLAGS, undefined].map(async (flags) => {
+        const browser = await launchBrowser({ flags });
+        try {
+          assert.ok(await readWindowsOf(browser.pid) > 0);
+          return await accessibilityIsOn(browser);
+        } finally { await browser.close(); }
+      }));
+      assert.deepEqual(states, [true, false]); // 옵션이 없으면 켜지는 것을 함께 보여야, 꺼진 결과가 의미를 갖는다
+    }),
+    t.test('줄바꿈이 CRLF인 같은 코드도 줄 번호·좌표·기능 판정이 LF와 같다', async () => {
+      const lf = fixture('F1-memo.html').replace(/\r\n/g, '\n');
+      const [a, b] = await Promise.all([lf, lf.replace(/\n/g, '\r\n')].map((code) => open(code, { findings: [findImage(code)] })));
+      const seen = ({ findings, workflow }) => [workflow.preview.markers.map(({ rect, element }) => [rect, element]), findings.map((item) => item.location)];
+      assert.equal(a.workflow.preview.markers.length, 2);
+      assert.deepEqual(seen(b), seen(a));
+      const { features } = compareFeatures(a, b);
+      assert.deepEqual([...new Set(features.map((item) => item.reason || item.status))].sort(), ['COVERED', 'RISKY_ACTION', 'retained']);
     }),
     t.test('메모리를 끝없이 쓰는 화면은 실패로 끝나고 서버는 계속 돈다', async () => {
       const result = await open('<h1>가</h1><script>const all = []; for (;;) all.push(new Array(1e5).fill(Math.random()));</script>');

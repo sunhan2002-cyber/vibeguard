@@ -6,7 +6,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { inspect } from '../../../../backend/inspection.js';
 import { findBrowser, launchBrowser } from '../../../../preview/browser.js';
 import { decodePng, findColorBox } from '../../../../preview/png.js';
-import { compareFeatures, MAX_CODE_BYTES, previewCode } from '../../../../preview/preview.js';
+import { compareFeatures, previewCode } from '../../../../preview/preview.js';
+import { bigPage } from './big-page.mjs';
 
 const fixtures = new URL('../fixtures/', import.meta.url);
 const evidence = new URL('../evidence/', import.meta.url);
@@ -85,14 +86,9 @@ if (!wanted.length || wanted.includes('f1')) {
 
 if (!wanted.length || wanted.includes('f3')) {
   const expected = JSON.parse(read('F3/expected.json'));
-  const bigPage = (bytes) => {
-    const row = '<li>합성 항목입니다</li>\n';
-    const head = '<!doctype html><meta charset="utf-8"><h1>큰 입력</h1><button id="count" type="button" onclick="this.textContent=document.querySelectorAll(\'li\').length+\'개\'">개수 세기</button><ul>\n';
-    return head + row.repeat(Math.floor((bytes - Buffer.byteLength(head)) / Buffer.byteLength(row)));
-  };
   const cases = [
-    { file: '(만들어 씀) 한도 안의 큰 입력', what: `${MAX_CODE_BYTES.toLocaleString()}바이트에 가까운 화면(큰 입력)`, status: 'completed', code: bigPage(MAX_CODE_BYTES - 1000), features: { 'button:#count': 'verified' } },
-    { file: '(만들어 씀) 한도를 넘는 입력', what: '한도보다 큰 입력(큰 입력)', status: 'failed', reason: 'INPUT_TOO_LARGE', code: bigPage(MAX_CODE_BYTES + 100_000) },
+    { file: '(만들어 씀) 한도 안의 큰 입력', what: '998,972바이트 화면(큰 입력)', status: 'completed', code: bigPage(998_972), features: { 'button:#count': 'verified' } },
+    { file: '(만들어 씀) 한도를 넘는 입력', what: '1,099,996바이트 화면(큰 입력)', status: 'failed', reason: 'INPUT_TOO_LARGE', code: bigPage(1_099_996) },
     ...expected.map((item) => ({ ...item, code: read(`F3/${item.file}`) })).reverse(),
   ];
   const results = await threeAtATime(cases, (item) => run(item.code));
@@ -116,7 +112,7 @@ if (!wanted.length || wanted.includes('f3')) {
     check('QA-2', `${file} · ${what}`, !differing.length && honest,
       differing.length ? `다른 값 ${JSON.stringify(Object.fromEntries(differing.map((key) => [key, { 기대: expect[key], 실제: found[key] }])))}` : `${preview.status}${preview.reason ? ` ${preview.reason}` : ''}, ${observation.durationMs}ms`);
     if (image && /^0[5-8]|^1/.test(file)) save(`qa2-${file.replace('.html', '')}.png`, image);
-    return { 예제: file, 내용: what, 입력바이트: Buffer.byteLength(code), 규칙발견수: inspection.findings.length, 기대: expect, 실제: found, 걸린시간ms: observation.durationMs, 차단기록: observation.blocked, 기능: workflow.features.map((entry) => ({ featureId: entry.featureId, label: entry.label, 결과: outcomeOf(entry) })) };
+    return { 예제: file, 내용: what, 입력바이트: Buffer.byteLength(code), 규칙발견수: inspection.findings.length, 기대: expect, 실제: found, 걸린시간ms: observation.durationMs, 브라우저시작ms: observation.browser?.startMs ?? null, 단계별시간: observation.timings, 차단기록: observation.blocked, 기능: workflow.features.map((entry) => ({ featureId: entry.featureId, label: entry.label, 결과: outcomeOf(entry) })) };
   });
   save('qa2-edge-cases.json', { ...about, 결과: records });
 }

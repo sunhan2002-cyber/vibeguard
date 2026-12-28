@@ -47,6 +47,10 @@ export const NETWORK_OFF_FLAGS = [
   '--disable-quic',
 ];
 
+// 화면 읽기나 원격 제어 같은 프로그램이 창을 조회하면, Edge는 화면의 모든 요소에 대해 접근성 정보를 만든다.
+// 항목이 3만 개인 화면에서는 이것 때문에 한 단계가 3초를 넘어 실패했다(2026-12-28, Edge 159). 미리보기에는 필요 없어 끈다.
+export const NO_ACCESSIBILITY_FLAG = '--disable-platform-accessibility-integration';
+
 export class PreviewError extends Error {
   constructor(reason) {
     super(reason);
@@ -62,9 +66,10 @@ export function within(promise, ms, reason) {
 
 export const findBrowser = () => BROWSER_PATHS.find((candidate) => candidate && existsSync(candidate));
 
-export async function launchBrowser({ flags = NETWORK_OFF_FLAGS, disableFeatures = [] } = {}) {
+export async function launchBrowser({ flags = [...NETWORK_OFF_FLAGS, NO_ACCESSIBILITY_FLAG], disableFeatures = [] } = {}) {
   const executable = findBrowser();
   if (!executable) throw new PreviewError('BROWSER_NOT_FOUND');
+  const startedAt = performance.now();
   const profile = mkdtempSync(path.join(tmpdir(), 'vg-preview-'));
   // 이 옵션은 여러 번 쓰면 마지막 하나만 적용되므로 한 줄로 합친다.
   const featuresOff = `--disable-features=${[...UNUSED_FEATURES, ...disableFeatures].join(',')}`;
@@ -127,7 +132,9 @@ export async function launchBrowser({ flags = NETWORK_OFF_FLAGS, disableFeatures
       else try { process.kill(-child.pid, 'SIGKILL'); } catch { /* 이미 끝남 */ }
     }
     if (child.pid) await exited;
-    await rm(profile, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
+    // 임시 폴더는 뒤에서 지운다. 기다렸을 때는, 다른 프로그램이 폴더를 붙잡고 있으면 끝난 결과가 11초 늦어진 뒤 버려졌다.
+    // 못 지우면 조금씩 간격을 늘려 1분쯤 다시 시도한다. 연 코드의 내용은 이 폴더에 남지 않는다(preview.test.js).
+    browser.removed ??= rm(profile, { recursive: true, force: true, maxRetries: 50, retryDelay: 50 }).then(() => true, () => false);
   }
 
   const browser = {
@@ -136,6 +143,7 @@ export async function launchBrowser({ flags = NETWORK_OFF_FLAGS, disableFeatures
   };
   try {
     browser.version = (await within(send('Browser.getVersion'), START_LIMIT_MS, 'BROWSER_NOT_RESPONDING')).product;
+    browser.startMs = Math.round(performance.now() - startedAt);
   } catch (error) {
     await close();
     throw error;

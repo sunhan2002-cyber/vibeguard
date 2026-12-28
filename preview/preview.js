@@ -80,18 +80,27 @@ function mergeSeen(pages) {
     blocked: [...blocked.values()],
     missingFiles: [...new Set(pages.flatMap((page) => page.missingFiles))],
     scriptErrors: pages[0]?.scriptErrors ?? [],
+    timings: pages.map(({ timing }) => ({ ...timing })),
   };
 }
+
+// 사용자가 스스로 알 수 있는 원인은 풀어서 알린다. 나머지는 '화면을 열지 못했다'고만 한다.
+const NOT_OPENED = {
+  INPUT_TOO_LARGE: `코드가 ${MAX_CODE_BYTES / 10_000}만 바이트(약 1MB)를 넘어 화면을 열지 않았습니다. 이 항목은 확인하지 않았습니다.`,
+  NOT_HTML: 'HTML이 아니라 화면으로 바로 열 수 없는 코드입니다. 이 항목은 확인하지 않았습니다.',
+};
 
 const sameRect = (a, b) => a && b && ['x', 'y', 'width', 'height'].every((key) => Math.abs(a[key] - b[key]) < 1);
 
 export async function previewCode({
   code, scanRunId, findings = [], imageUrl = null, viewport = DEFAULT_VIEWPORT, limits: customLimits = {},
+  launch = launchBrowser, // 시험에서만 바꾼다
 }) {
   const limits = { ...DEFAULT_LIMITS, ...customLimits };
   const startedAt = Date.now();
   const deadline = startedAt + limits.totalMs;
   const pages = [];
+  let browser;
   // skipped: 화면 규칙을 적용하지 못한 이유. 비어 있으면 적용한 것이다. 적용하지 않은 것을 '문제 없음'으로 읽지 않게 함께 알린다.
   const result = ({ status, reason = null, image = null, preview, features = [], browserFindings = [], skipped = null, unplaced = [], observation = {} }) => ({
     scanRunId, status, reason, image,
@@ -100,12 +109,16 @@ export async function previewCode({
     workflow: { scanRunId, preview, features },
     findings: browserFindings,
     unplaced,
-    observation: { viewport, limits, durationMs: Date.now() - startedAt, ...mergeSeen(pages), ...observation },
+    observation: {
+      viewport, limits, durationMs: Date.now() - startedAt,
+      browser: browser ? { version: browser.version, startMs: browser.startMs } : null,
+      ...mergeSeen(pages), ...observation,
+    },
   });
   const failed = (reason) => result({
     status: 'failed', reason,
     preview: { status: 'failed', errorCode: 'PREVIEW_FAILED', reason },
-    skipped: '화면을 열지 못해 이 항목은 확인하지 않았습니다.',
+    skipped: NOT_OPENED[reason] ?? '화면을 열지 못해 이 항목은 확인하지 않았습니다.',
     unplaced: findings.map(({ findingId }) => ({ findingId, evidence: 'unavailable', reason: 'PREVIEW_FAILED' })),
   });
 
@@ -113,13 +126,12 @@ export async function previewCode({
   if (inputProblem) return failed(inputProblem);
 
   const { html, tags, links } = mapSource(code, findings);
-  let browser;
   let hardStop;
   try {
-    browser = await launchBrowser();
+    browser = await launch();
     hardStop = setTimeout(() => void browser.close('TIME_LIMIT'), deadline - Date.now());
-    const openFresh = async () => {
-      const page = await openPage(browser, html, { viewport, limits });
+    const openFresh = async (target) => {
+      const page = await openPage(browser, html, { viewport, limits, target });
       pages.push(page.seen);
       await page.load();
       return page;

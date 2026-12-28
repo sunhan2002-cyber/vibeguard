@@ -178,7 +178,7 @@ export async function observeFeatures(openFresh, firstScreen, { limits, deadline
   async function run({ targets, screen, act }) {
     let page;
     try {
-      page = await openFresh();
+      page = await openFresh(targets.map((item) => item.featureId).join(', '));
       await act(page, targets, screen);
     } catch (error) {
       if (!(error instanceof PreviewError)) throw error;

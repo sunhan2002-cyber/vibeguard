@@ -1,0 +1,513 @@
+{
+  "설명": "998,972바이트 화면의 실패 원인 시험. 고치기 전은 접근성 정보를 끄는 옵션만 뺀 것이다.",
+  "실행시각": "2026-12-28T02:35:04.891Z",
+  "환경": {
+    "운영체제": "Windows_NT 10.0.26300",
+    "CPU": "13th Gen Intel(R) Core(TM) i7-1360P",
+    "스레드": 16,
+    "메모리GB": 32,
+    "Node": "v22.23.2"
+  },
+  "제한": {
+    "입력바이트": 1000000,
+    "loadMs": 5000,
+    "stepMs": 3000,
+    "settleMs": 1500,
+    "totalMs": 12000,
+    "maxActions": 20,
+    "parallel": 3
+  },
+  "브라우저": "Edg/159.0.4402.78",
+  "확인": [
+    {
+      "확인": "시간 제한과 크기 한도가 그대로다",
+      "결과": "통과",
+      "값": "화면 열기 5000ms, 동작 하나 3000ms, 전체 12000ms, 1,000,000바이트"
+    },
+    {
+      "확인": "고친 뒤 · 창 조회 있음 · 이 컴퓨터 속도 그대로",
+      "결과": "통과",
+      "값": "완료 2번 · 전체 2508/2508ms · 화면 열기 604/685ms · 클릭 21/21ms"
+    },
+    {
+      "확인": "고친 뒤 · 창 조회 있음 · 3배 느리게",
+      "결과": "통과",
+      "값": "완료 3번 · 전체 6417/6718ms · 화면 열기 2103/2209ms · 클릭 84/89ms"
+    }
+  ],
+  "결과": [
+    {
+      "설정": "고치기 전 · 창 조회 있음",
+      "속도": "이 컴퓨터 속도 그대로",
+      "횟수": 2,
+      "결과": {
+        "완료": 2
+      },
+      "전체": {
+        "중앙값": 6970,
+        "최대": 6970
+      },
+      "화면열기": {
+        "중앙값": 606,
+        "최대": 2168
+      },
+      "클릭": {
+        "중앙값": 26,
+        "최대": 26
+      },
+      "반복": [
+        {
+          "입력바이트": 998972,
+          "상태": "completed",
+          "이유": null,
+          "button:#count": "verified",
+          "전체ms": 6970,
+          "브라우저시작ms": 363,
+          "첫화면열기ms": 2168,
+          "다시열기ms": 561,
+          "클릭ms": 20,
+          "멈춘단계": null,
+          "단계": [
+            {
+              "target": "first",
+              "loadMs": 2168,
+              "clickMs": null,
+              "slowestStep": "load",
+              "slowestMs": 2168,
+              "failedStep": null
+            },
+            {
+              "target": "button:#count",
+              "loadMs": 561,
+              "clickMs": 20,
+              "slowestStep": "waitUntilQuiet",
+              "slowestMs": 908,
+              "failedStep": null
+            }
+          ]
+        },
+        {
+          "입력바이트": 998972,
+          "상태": "completed",
+          "이유": null,
+          "button:#count": "verified",
+          "전체ms": 6560,
+          "브라우저시작ms": 396,
+          "첫화면열기ms": 606,
+          "다시열기ms": 524,
+          "클릭ms": 26,
+          "멈춘단계": null,
+          "단계": [
+            {
+              "target": "first",
+              "loadMs": 606,
+              "clickMs": null,
+              "slowestStep": "Page.createIsolatedWorld",
+              "slowestMs": 1070,
+              "failedStep": null
+            },
+            {
+              "target": "button:#count",
+              "loadMs": 524,
+              "clickMs": 26,
+              "slowestStep": "waitUntilQuiet",
+              "slowestMs": 951,
+              "failedStep": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "설정": "고친 뒤 · 창 조회 있음",
+      "속도": "이 컴퓨터 속도 그대로",
+      "횟수": 2,
+      "결과": {
+        "완료": 2
+      },
+      "전체": {
+        "중앙값": 2508,
+        "최대": 2508
+      },
+      "화면열기": {
+        "중앙값": 604,
+        "최대": 685
+      },
+      "클릭": {
+        "중앙값": 21,
+        "최대": 21
+      },
+      "반복": [
+        {
+          "입력바이트": 998972,
+          "상태": "completed",
+          "이유": null,
+          "button:#count": "verified",
+          "전체ms": 2508,
+          "브라우저시작ms": 395,
+          "첫화면열기ms": 604,
+          "다시열기ms": 604,
+          "클릭ms": 20,
+          "멈춘단계": null,
+          "단계": [
+            {
+              "target": "first",
+              "loadMs": 604,
+              "clickMs": null,
+              "slowestStep": "load",
+              "slowestMs": 604,
+              "failedStep": null
+            },
+            {
+              "target": "button:#count",
+              "loadMs": 604,
+              "clickMs": 20,
+              "slowestStep": "load",
+              "slowestMs": 604,
+              "failedStep": null
+            }
+          ]
+        },
+        {
+          "입력바이트": 998972,
+          "상태": "completed",
+          "이유": null,
+          "button:#count": "verified",
+          "전체ms": 2488,
+          "브라우저시작ms": 376,
+          "첫화면열기ms": 563,
+          "다시열기ms": 685,
+          "클릭ms": 21,
+          "멈춘단계": null,
+          "단계": [
+            {
+              "target": "first",
+              "loadMs": 563,
+              "clickMs": null,
+              "slowestStep": "load",
+              "slowestMs": 563,
+              "failedStep": null
+            },
+            {
+              "target": "button:#count",
+              "loadMs": 685,
+              "clickMs": 21,
+              "slowestStep": "load",
+              "slowestMs": 685,
+              "failedStep": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "설정": "고치기 전 · 창 조회 없음",
+      "속도": "3배 느리게",
+      "횟수": 3,
+      "결과": {
+        "완료": 3
+      },
+      "전체": {
+        "중앙값": 6182,
+        "최대": 6654
+      },
+      "화면열기": {
+        "중앙값": 2064,
+        "최대": 2244
+      },
+      "클릭": {
+        "중앙값": 66,
+        "최대": 68
+      },
+      "반복": [
+        {
+          "입력바이트": 998972,
+          "상태": "completed",
+          "이유": null,
+          "button:#count": "verified",
+          "전체ms": 6182,
+          "브라우저시작ms": 368,
+          "첫화면열기ms": 2244,
+          "다시열기ms": 1777,
+          "클릭ms": 66,
+          "멈춘단계": null,
+          "단계": [
+            {
+              "target": "first",
+              "loadMs": 2244,
+              "clickMs": null,
+              "slowestStep": "load",
+              "slowestMs": 2244,
+              "failedStep": null
+            },
+            {
+              "target": "button:#count",
+              "loadMs": 1777,
+              "clickMs": 66,
+              "slowestStep": "load",
+              "slowestMs": 1777,
+              "failedStep": null
+            }
+          ]
+        },
+        {
+          "입력바이트": 998972,
+          "상태": "completed",
+          "이유": null,
+          "button:#count": "verified",
+          "전체ms": 6085,
+          "브라우저시작ms": 365,
+          "첫화면열기ms": 2008,
+          "다시열기ms": 2095,
+          "클릭ms": 40,
+          "멈춘단계": null,
+          "단계": [
+            {
+              "target": "first",
+              "loadMs": 2008,
+              "clickMs": null,
+              "slowestStep": "load",
+              "slowestMs": 2008,
+              "failedStep": null
+            },
+            {
+              "target": "button:#count",
+              "loadMs": 2095,
+              "clickMs": 40,
+              "slowestStep": "load",
+              "slowestMs": 2095,
+              "failedStep": null
+            }
+          ]
+        },
+        {
+          "입력바이트": 998972,
+          "상태": "completed",
+          "이유": null,
+          "button:#count": "verified",
+          "전체ms": 6654,
+          "브라우저시작ms": 580,
+          "첫화면열기ms": 2052,
+          "다시열기ms": 2064,
+          "클릭ms": 68,
+          "멈춘단계": null,
+          "단계": [
+            {
+              "target": "first",
+              "loadMs": 2052,
+              "clickMs": null,
+              "slowestStep": "load",
+              "slowestMs": 2052,
+              "failedStep": null
+            },
+            {
+              "target": "button:#count",
+              "loadMs": 2064,
+              "clickMs": 68,
+              "slowestStep": "load",
+              "slowestMs": 2064,
+              "failedStep": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "설정": "고치기 전 · 창 조회 있음",
+      "속도": "3배 느리게",
+      "횟수": 3,
+      "결과": {
+        "failed · NOT_RESPONDING · 첫 화면의 Page.createIsolatedWorld": 3
+      },
+      "전체": {
+        "중앙값": 5915,
+        "최대": 7185
+      },
+      "화면열기": {
+        "중앙값": 2741,
+        "최대": 4029
+      },
+      "클릭": null,
+      "반복": [
+        {
+          "입력바이트": 998972,
+          "상태": "failed",
+          "이유": "NOT_RESPONDING",
+          "button:#count": null,
+          "전체ms": 5775,
+          "브라우저시작ms": 402,
+          "첫화면열기ms": 2582,
+          "다시열기ms": null,
+          "클릭ms": null,
+          "멈춘단계": "첫 화면의 Page.createIsolatedWorld",
+          "단계": [
+            {
+              "target": "first",
+              "loadMs": 2582,
+              "clickMs": null,
+              "slowestStep": "Page.createIsolatedWorld",
+              "slowestMs": 3004,
+              "failedStep": "Page.createIsolatedWorld"
+            }
+          ]
+        },
+        {
+          "입력바이트": 998972,
+          "상태": "failed",
+          "이유": "NOT_RESPONDING",
+          "button:#count": null,
+          "전체ms": 7185,
+          "브라우저시작ms": 430,
+          "첫화면열기ms": 4029,
+          "다시열기ms": null,
+          "클릭ms": null,
+          "멈춘단계": "첫 화면의 Page.createIsolatedWorld",
+          "단계": [
+            {
+              "target": "first",
+              "loadMs": 4029,
+              "clickMs": null,
+              "slowestStep": "load",
+              "slowestMs": 4029,
+              "failedStep": "Page.createIsolatedWorld"
+            }
+          ]
+        },
+        {
+          "입력바이트": 998972,
+          "상태": "failed",
+          "이유": "NOT_RESPONDING",
+          "button:#count": null,
+          "전체ms": 5915,
+          "브라우저시작ms": 405,
+          "첫화면열기ms": 2741,
+          "다시열기ms": null,
+          "클릭ms": null,
+          "멈춘단계": "첫 화면의 Page.createIsolatedWorld",
+          "단계": [
+            {
+              "target": "first",
+              "loadMs": 2741,
+              "clickMs": null,
+              "slowestStep": "Page.createIsolatedWorld",
+              "slowestMs": 3009,
+              "failedStep": "Page.createIsolatedWorld"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "설정": "고친 뒤 · 창 조회 있음",
+      "속도": "3배 느리게",
+      "횟수": 3,
+      "결과": {
+        "완료": 3
+      },
+      "전체": {
+        "중앙값": 6417,
+        "최대": 6718
+      },
+      "화면열기": {
+        "중앙값": 2103,
+        "최대": 2209
+      },
+      "클릭": {
+        "중앙값": 84,
+        "최대": 89
+      },
+      "반복": [
+        {
+          "입력바이트": 998972,
+          "상태": "completed",
+          "이유": null,
+          "button:#count": "verified",
+          "전체ms": 6417,
+          "브라우저시작ms": 390,
+          "첫화면열기ms": 2209,
+          "다시열기ms": 1769,
+          "클릭ms": 89,
+          "멈춘단계": null,
+          "단계": [
+            {
+              "target": "first",
+              "loadMs": 2209,
+              "clickMs": null,
+              "slowestStep": "load",
+              "slowestMs": 2209,
+              "failedStep": null
+            },
+            {
+              "target": "button:#count",
+              "loadMs": 1769,
+              "clickMs": 89,
+              "slowestStep": "load",
+              "slowestMs": 1769,
+              "failedStep": null
+            }
+          ]
+        },
+        {
+          "입력바이트": 998972,
+          "상태": "completed",
+          "이유": null,
+          "button:#count": "verified",
+          "전체ms": 6718,
+          "브라우저시작ms": 461,
+          "첫화면열기ms": 2103,
+          "다시열기ms": 1974,
+          "클릭ms": 56,
+          "멈춘단계": null,
+          "단계": [
+            {
+              "target": "first",
+              "loadMs": 2103,
+              "clickMs": null,
+              "slowestStep": "load",
+              "slowestMs": 2103,
+              "failedStep": null
+            },
+            {
+              "target": "button:#count",
+              "loadMs": 1974,
+              "clickMs": 56,
+              "slowestStep": "load",
+              "slowestMs": 1974,
+              "failedStep": null
+            }
+          ]
+        },
+        {
+          "입력바이트": 998972,
+          "상태": "completed",
+          "이유": null,
+          "button:#count": "verified",
+          "전체ms": 6333,
+          "브라우저시작ms": 452,
+          "첫화면열기ms": 2150,
+          "다시열기ms": 1799,
+          "클릭ms": 84,
+          "멈춘단계": null,
+          "단계": [
+            {
+              "target": "first",
+              "loadMs": 2150,
+              "clickMs": null,
+              "slowestStep": "load",
+              "slowestMs": 2150,
+              "failedStep": null
+            },
+            {
+              "target": "button:#count",
+              "loadMs": 1799,
+              "clickMs": 84,
+              "slowestStep": "load",
+              "slowestMs": 1799,
+              "failedStep": null
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

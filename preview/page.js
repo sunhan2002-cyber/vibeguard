@@ -21,17 +21,34 @@ function hostOf(url) {
   try { return new URL(url).host || new URL(url).protocol; } catch { return 'unknown'; }
 }
 
-export async function openPage(browser, html, { viewport, limits }) {
+// target: 이 화면을 연 이유. 처음 여는 화면은 'first', 기능을 확인하려고 다시 연 화면은 그 기능의 ID다.
+export async function openPage(browser, html, { viewport, limits, target = 'first' }) {
   const { browserContextId } = await browser.send('Target.createBrowserContext', { disposeOnDetach: true });
   const { targetId } = await browser.send('Target.createTarget', { url: 'about:blank', browserContextId });
   const { sessionId } = await browser.send('Target.attachToTarget', { targetId, flatten: true });
   let markCrashed;
   const crashed = new Promise((_, reject) => { markCrashed = () => reject(new PreviewError('CRASHED')); });
   crashed.catch(() => {});
-  const send = (method, params) => within(Promise.race([browser.send(method, params, sessionId), crashed]), limits.stepMs, 'NOT_RESPONDING');
+  const command = (method, params) => within(Promise.race([browser.send(method, params, sessionId), crashed]), limits.stepMs, 'NOT_RESPONDING');
+
+  // 어느 단계가 오래 걸렸고 어디서 멈췄는지 남긴다. 다른 컴퓨터에서만 나는 실패의 원인을 찾을 때 쓴다.
+  const timing = { target, loadMs: null, clickMs: null, slowestStep: null, slowestMs: 0, failedStep: null };
+  async function timed(step, work) {
+    const startedAt = performance.now();
+    try {
+      return await work;
+    } catch (error) {
+      if (error instanceof PreviewError) timing.failedStep ??= step;
+      throw error;
+    } finally {
+      const ms = Math.round(performance.now() - startedAt);
+      if (ms > timing.slowestMs) Object.assign(timing, { slowestStep: step, slowestMs: ms });
+    }
+  }
+  const send = (method, params) => timed(method, command(method, params));
 
   // refused: 격리 때문에 주지 않은 것의 수. refusedCode: 그중 버튼의 동작을 바꿀 수 있는 것.
-  const seen = { blocked: [], missingFiles: [], scriptErrors: [], dialogs: [], refused: 0, refusedCode: 0 };
+  const seen = { blocked: [], missingFiles: [], scriptErrors: [], dialogs: [], refused: 0, refusedCode: 0, timing };
   const refuse = (kind) => { seen.refused++; if (!LOOKS_ONLY.has(kind)) seen.refusedCode++; };
   // 주소에 비밀값이 섞일 수 있어 호스트까지만 남긴다.
   const block = (kind, url) => {
@@ -45,11 +62,11 @@ export async function openPage(browser, html, { viewport, limits }) {
   let documentLoads = 0;
   function answerRequest({ requestId, request, resourceType, frameId }) {
     const url = new URL(request.url);
-    if (url.protocol === 'data:' || url.protocol === 'blob:') return send('Fetch.continueRequest', { requestId });
+    if (url.protocol === 'data:' || url.protocol === 'blob:') return command('Fetch.continueRequest', { requestId });
     const mainDocument = resourceType === 'Document' && frameId === targetId;
     if (url.origin === PREVIEW_ORIGIN) {
       if (mainDocument && ['/', '/index.html'].includes(url.pathname) && ++documentLoads <= MAX_DOCUMENT_LOADS) {
-        return send('Fetch.fulfillRequest', {
+        return command('Fetch.fulfillRequest', {
           requestId, responseCode: 200, responseHeaders: DOCUMENT_HEADERS, body: Buffer.from(html).toString('base64'),
         });
       }
@@ -60,7 +77,7 @@ export async function openPage(browser, html, { viewport, limits }) {
       }
     } else block(resourceType.toLowerCase(), request.url);
     // 화면 자체를 옮기려는 요청은 'Aborted'로 끊어야 보던 화면이 그대로 남는다.
-    return send('Fetch.failRequest', { requestId, errorReason: mainDocument ? 'Aborted' : 'BlockedByClient' });
+    return command('Fetch.failRequest', { requestId, errorReason: mainDocument ? 'Aborted' : 'BlockedByClient' });
   }
 
   let onLoaded = () => {};
@@ -70,7 +87,7 @@ export async function openPage(browser, html, { viewport, limits }) {
     else if (method === 'Network.webSocketCreated') block('websocket', params.url);
     else if (method === 'Page.javascriptDialogOpening') {
       seen.dialogs.push({ type: params.type, message: params.message.slice(0, 80) });
-      send('Page.handleJavaScriptDialog', { accept: false }).catch(() => {});
+      command('Page.handleJavaScriptDialog', { accept: false }).catch(() => {});
     } else if (method === 'Runtime.exceptionThrown') {
       // 오류 문장에는 코드 내용이 섞일 수 있어 종류만 남긴다.
       seen.scriptErrors.push(params.exceptionDetails.exception?.className || 'Error');
@@ -85,29 +102,33 @@ export async function openPage(browser, html, { viewport, limits }) {
   async function evaluate(fn, arg) {
     // 검사 대상 스크립트가 바꿔치기한 함수의 영향을 받지 않도록 분리된 실행 공간에서 관측한다.
     const { executionContextId } = await send('Page.createIsolatedWorld', { frameId: targetId, worldName: 'vibeguard' });
-    const { result, exceptionDetails } = await send('Runtime.callFunctionOn', {
+    const { result, exceptionDetails } = await timed(fn.name, command('Runtime.callFunctionOn', {
       functionDeclaration: String(fn), executionContextId, arguments: [{ value: arg }], returnByValue: true, awaitPromise: true,
-    });
+    }));
     if (exceptionDetails) throw new Error(`관측 함수 오류: ${exceptionDetails.exception?.description || exceptionDetails.text}`);
     return result.value;
   }
 
   // 화면이 200ms 동안 바뀌지 않으면 멈춘 것으로 본다. 계속 바뀌는 화면은 상한까지만 기다린다.
-  const settle = () => evaluate((limit) => new Promise((resolve) => {
-    let timer;
-    const finish = (quiet) => { observer.disconnect(); clearTimeout(timer); clearTimeout(cap); resolve(quiet); };
-    const restart = () => { clearTimeout(timer); timer = setTimeout(finish, 200, true); };
-    const observer = new MutationObserver(restart);
-    const cap = setTimeout(finish, limit, false);
-    observer.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
-    restart();
-  }), limits.settleMs);
+  const settle = () => evaluate(function waitUntilQuiet(limit) {
+    return new Promise((resolve) => {
+      let timer;
+      const finish = (quiet) => { observer.disconnect(); clearTimeout(timer); clearTimeout(cap); resolve(quiet); };
+      const restart = () => { clearTimeout(timer); timer = setTimeout(finish, 200, true); };
+      const observer = new MutationObserver(restart);
+      const cap = setTimeout(finish, limit, false);
+      observer.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+      restart();
+    });
+  }, limits.settleMs);
 
   async function click({ x, y }) {
+    const startedAt = performance.now();
     await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
     for (const type of ['mousePressed', 'mouseReleased']) {
       await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
     }
+    timing.clickMs = Math.max(timing.clickMs, Math.round(performance.now() - startedAt)); // 여러 번 눌렀으면 가장 긴 것
   }
 
   async function load() {
@@ -119,8 +140,10 @@ export async function openPage(browser, html, { viewport, limits }) {
     await send('Page.setInterceptFileChooserDialog', { enabled: true });
     await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.print = () => {};' });
     const loaded = new Promise((resolve) => { onLoaded = resolve; });
+    const startedAt = performance.now();
     const navigation = send('Page.navigate', { url: `${PREVIEW_ORIGIN}/` });
-    await within(Promise.race([Promise.all([navigation, loaded]), crashed]), limits.loadMs, 'LOAD_TIMEOUT');
+    await timed('load', within(Promise.race([Promise.all([navigation, loaded]), crashed]), limits.loadMs, 'LOAD_TIMEOUT'));
+    timing.loadMs = Math.round(performance.now() - startedAt);
     return settle();
   }
 

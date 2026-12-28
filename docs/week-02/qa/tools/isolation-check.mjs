@@ -51,7 +51,7 @@ const settings = [
   ['격리 없음 (비교용)', [], openFromServer],
   ['요청 가로채기만', [], openLikeProduct],
   ['통신 차단 옵션만', NETWORK_OFF_FLAGS, (browser, html) => openPlainly(browser, `${PREVIEW_ORIGIN}/`, html)],
-  ['둘 다 (미리보기 설정)', NETWORK_OFF_FLAGS, openLikeProduct],
+  ['둘 다 (미리보기 기본 설정)', undefined, openLikeProduct],
 ];
 let version;
 const results = await Promise.all(settings.map(async ([name, flags, open]) => {

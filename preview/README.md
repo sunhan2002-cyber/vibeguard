@@ -4,7 +4,7 @@
 
 - 외부 패키지는 쓰지 않는다. 컴퓨터에 설치된 Edge나 Chrome을 쓰고, 다른 위치에 있으면 환경 변수 `BROWSER_PATH`로 알려 준다.
 - 시험: `npm test --prefix preview`
-- **아직 `backend/`에 연결하지 않았다.** 아래 방식으로 이으면 태환의 PR #18 화면에 그대로 나오는 것은 확인했다([결과](../docs/week-02/qa/README.md)).
+- 제품 서버와 잇는 코드는 원광의 PR #22에 있다. 태환의 PR #18 화면까지 합친 후보에서 확인한 결과는 [QA 보고서](../docs/week-02/qa/README.md)에 있다.
 
 ## 서버에서 부르기
 
@@ -36,6 +36,7 @@ const { performed, reason, features } = compareFeatures(before, after, userFeatu
 서버에서 지킬 것:
 
 - **동시에 여는 미리보기 수를 제한한다.** 7개를 함께 열었을 때 정상 코드도 시간 제한에 걸렸고, 3개까지는 안정적이었다.
+- **`status`가 `partial`이어도 이미지와 기능 목록을 버리지 않는다.** 바깥 글꼴이나 스크립트를 쓰는 앱은 화면이 열려도 늘 `partial`이다. 확인하지 못한 기능에는 이유가 붙어 있으므로 그대로 저장하고 비교하면 된다.
 - 이미지, `features[].effect`, `observation`에는 사용자 화면의 글자가 들어 있다. DB나 로그에 남기지 않는 것을 제안한다.
 
 ## 돌려주는 값
@@ -51,6 +52,8 @@ const { performed, reason, features } = compareFeatures(before, after, userFeatu
 | `appliedRules`, `skippedRules` | `SCR01`을 적용했는지, 못 했다면 그 이유 |
 | `unplaced` | 마커를 찍지 못한 문제와 이유 |
 | `observation` | 막은 요청, 누른 순서, 걸린 시간 |
+| `observation.timings` | 화면을 연 순서대로, 연 이유(`first` 또는 기능 ID), 화면 열기(`loadMs`)와 클릭(`clickMs`) 시간, 가장 느린 단계(`slowestStep`, `slowestMs`), 멈춘 단계(`failedStep`) |
+| `observation.browser` | 브라우저 버전과 시작 시간. 브라우저를 띄우지 않았으면 `null` |
 
 **마커 좌표**는 이미지 왼쪽 위에서부터 센 픽셀이다. `evidence`가 `observed`면 규칙이 짚은 줄·칸의 요소를 화면에서 찾은 것이고, `inferred`면 줄 번호만 알아 추정한 것이다. AI 의견(`AI01`)은 칸 번호가 정확하지 않아 항상 `inferred`다.
 
@@ -113,11 +116,12 @@ const { performed, reason, features } = compareFeatures(before, after, userFeatu
 
 ## 격리 방법
 
-1. 실행할 때마다 임시 프로필로 브라우저를 새로 띄우고, 끝나면 프로세스와 폴더를 지운다. 오류 보고용 보조 프로세스(약 11MB)가 1분 안쪽으로 더 남을 때가 있지만 스스로 끝난다.
+1. 실행할 때마다 임시 폴더로 브라우저를 새로 띄우고, 끝나면 프로세스를 끝낸다. 폴더는 결과를 돌려준 뒤에 지운다. 다른 프로그램이 폴더를 붙잡고 있으면 1분쯤 다시 시도하고, 그래도 안 되면 남는다. 연 코드의 내용은 이 폴더에 남지 않는다. 오류 보고용 보조 프로세스(약 11MB)가 1분 안쪽으로 더 남을 때가 있지만 스스로 끝난다.
 2. 코드는 메모리에서 바로 넘긴다. 그 밖의 요청은 모두 끊고 종류와 호스트만 기록한다.
 3. 프로세스 전체의 통신도 끊는다. 2번만으로는 WebSocket과 WebRTC가 새어 나가는 것을 확인했다.
 4. 새 창, 폼 제출, 내려받기를 브라우저가 거부하게 한다.
 5. 화면 열기 5초, 동작 하나 3초, 전체 12초, 스크립트 메모리 512MB로 제한한다.
+6. 화면 읽기나 원격 제어 같은 다른 프로그램이 브라우저 창을 조회해도 답하지 않게 한다. 답하면 Edge가 화면의 모든 요소에 접근성 정보를 만들어, 항목이 3만 개인 화면은 시간 제한에 걸렸다.
 
 ## 한계
 
@@ -128,4 +132,5 @@ const { performed, reason, features } = compareFeatures(before, after, userFeatu
 - 시각이나 무작위 값을 보여 주는 화면은 그대로여도 `changed`로 나올 수 있다.
 - 이미지는 첫 화면만 찍고 높이 8,000px까지다.
 - 브라우저 자체의 보안 허점까지 막지는 못한다. 실제 서비스에서는 권한이 낮은 별도 컴퓨터나 컨테이너에서 돌리는 것이 안전하다.
-- Windows 11과 Edge 159에서만 확인했다.
+- 1MB에 가까운 코드는 느린 컴퓨터에서 시간 제한에 걸릴 수 있다. 이때는 실패나 미확인으로 알리고, 어디서 멈췄는지는 `observation.timings`에 남는다.
+- Windows 11과 Edge 159에서만 확인했다. 브라우저 버전이 바뀌면 격리와 접근성 옵션이 그대로 듣는지 `npm test --prefix preview`로 확인해야 한다.
