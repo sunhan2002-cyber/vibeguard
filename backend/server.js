@@ -1,7 +1,9 @@
 import http from 'node:http';
+import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { inspect, MAX_BYTES } from './inspection.js';
 import { inspectWithAi, AiInspectionError } from './ai-inspection.js';
+import { proposeCorrection, applyCorrection, CorrectionError } from './correction.js';
 
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.VG_PORT || 8765);
@@ -18,7 +20,9 @@ export function makeServer(runInspection = inspect, runAiInspection = inspectWit
       return;
     }
     const ai = req.url === '/api/ai/inspections';
-    if (req.method !== 'POST' || (!ai && req.url !== '/api/inspections')) {
+    const proposal = req.url === '/api/corrections/propose';
+    const application = req.url === '/api/corrections/apply';
+    if (req.method !== 'POST' || (!ai && !proposal && !application && req.url !== '/api/inspections')) {
       send(res, 404, { error: { code: 'NOT_FOUND', message: '요청한 API가 없습니다.' } });
       return;
     }
@@ -53,13 +57,31 @@ export function makeServer(runInspection = inspect, runAiInspection = inspectWit
         send(res, 422, { error: { code: 'EMPTY_INPUT', message: '검사할 코드가 비어 있습니다.' } });
         return;
       }
-      send(res, 200, await (ai ? runAiInspection(input.code) : runInspection(input.code)));
-    } catch (error) {
-      if (error instanceof AiInspectionError) {
-        send(res, error.status, { error: { code: error.code, message: 'AI 검사를 완료하지 못했습니다.' } });
+      if (proposal) {
+        send(res, 200, proposeCorrection(input.code));
         return;
       }
-      send(res, 500, { error: { code: 'INSPECTION_FAILED', message: '검사를 완료하지 못했습니다.' } });
+      if (application) {
+        send(res, 200, applyCorrection(input.code, input.proposalToken, input.approved));
+        return;
+      }
+      const result = await (ai ? runAiInspection(input.code) : runInspection(input.code));
+      send(res, 200, { ...result, workflow: result.workflow || { scanRunId: result.inspectionId } });
+    } catch (error) {
+      if (error instanceof CorrectionError) {
+        send(res, error.status, { error: { code: error.code, message: '이 코드에는 수정안을 적용할 수 없습니다.' } });
+        return;
+      }
+      if (error instanceof AiInspectionError) {
+        send(res, error.status, { inspectionId: randomUUID(), status: 'failed', error: {
+          code: error.code, message: 'AI 검사를 완료하지 못했습니다.', retryable: error.retryable,
+          attempts: error.attempts,
+        } });
+        return;
+      }
+      send(res, 500, { inspectionId: randomUUID(), status: 'failed', error: {
+        code: 'INSPECTION_FAILED', message: '검사를 완료하지 못했습니다.', retryable: false, attempts: 1,
+      } });
     }
   });
 }
