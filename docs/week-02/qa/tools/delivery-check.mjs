@@ -7,7 +7,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { compareFeatures, previewCode } from '../../../../preview/preview.js';
-import { extract, fixture, option, same, save, startReport } from './common.mjs';
+import { extract, fixture, option, readWhenFree, same, save, startReport } from './common.mjs';
 import { pdfLines } from './pdf-text.mjs';
 import { startProduct, wait } from './ui-driver.mjs';
 
@@ -90,7 +90,7 @@ async function blockUnverified() {
 async function keepAiTextOut() {
   const run = await call('POST', '/api/ai/inspections', { code });
   const record = JSON.stringify(await stored(run.inspectionId));
-  const files = readdirSync(server.data).map((name) => readFileSync(path.join(server.data, name)));
+  const files = await Promise.all(readdirSync(server.data).map((name) => readWhenFree(path.join(server.data, name))));
   check('D10', 'AI 설명은 검사 응답에만 있고 다시 조회한 기록과 DB 파일에는 없다',
     JSON.stringify(run.findings).includes(marker) && record.includes(`${run.inspectionId}:ai:`) && !record.includes(marker) && !files.some((bytes) => bytes.includes(marker)), `DB 파일 ${files.length}개 검색`, { 방법: '대역' });
   return run.inspectionId;

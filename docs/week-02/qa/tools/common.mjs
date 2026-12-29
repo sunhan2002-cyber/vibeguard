@@ -14,6 +14,12 @@ const crlfFiles = ['F1-memo.html', 'F1-memo-fixed.html', 'F2-memo-lost-button.ht
 const evidence = new URL('../evidence/', import.meta.url);
 mkdirSync(evidence, { recursive: true });
 export const save = (name, data) => writeFileSync(new URL(name, evidence), data);
+// DB가 쓰는 중인 파일은 Windows가 읽지 못하게 막는다. 쓰기가 끝날 때까지 다시 읽어 본다.
+export async function readWhenFree(file) {
+  for (const end = Date.now() + 10_000; ; await new Promise((resolve) => setTimeout(resolve, 100))) {
+    try { return readFileSync(file); } catch (error) { if (error.code !== 'EBUSY' || Date.now() > end) throw error; }
+  }
+}
 // ZIP을 그 폴더에 푼다. Windows에 들어 있는 tar는 ZIP도 연다.
 export const extract = (folder, name) => execFileSync(process.platform === 'win32' ? 'C:/Windows/System32/tar.exe' : 'tar', ['-xf', name], { cwd: folder });
 
