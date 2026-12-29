@@ -4,7 +4,7 @@ import { launchBrowser, PreviewError } from './browser.js';
 import { observeFeatures } from './features.js';
 import { MAX_NOTES, openPage } from './page.js';
 import { isSingleColor, pngSize } from './png.js';
-import { aimAt, confirmPoints, readScreen, scrollThrough } from './probe.js';
+import { aimAt, confirmPoints } from './probe.js';
 import { mapSource, SOURCE_ATTRIBUTE } from './source-map.js';
 
 export { compareFeatures } from './features.js';
@@ -130,16 +130,17 @@ export async function previewCode({
     const { html, tags, links } = mapSource(code, findings);
     browser = await launch();
     hardStop = setTimeout(() => void browser.close('TIME_LIMIT'), deadline - Date.now());
-    const habits = { loads: true, scrolls: true };
-    const openFresh = async (target) => {
+    const habits = { loads: true, scrolls: true, endless: new Set() };
+    const openFresh = async (target, atLoad) => {
       const page = await openPage(browser, html, { viewport, limits, target, habits });
       pages.push(page.seen);
-      await page.load();
+      await page.load(atLoad && (() => atLoad(page)));
       return page;
     };
-    const first = await openFresh();
-    const wanted = { sourceAttribute: SOURCE_ATTRIBUTE, tagIndexes: links.filter((link) => link.tag).map((link) => link.tag.index) };
-    const screen = await first.evaluate(readScreen, wanted);
+    const wanted = { tagIndexes: links.filter((link) => link.tag).map((link) => link.tag.index) };
+    let atLoad;
+    const first = await openFresh('first', async (page) => { atLoad = await page.look(wanted); });
+    const screen = await first.look(wanted);
     const { cssContentSize } = await first.send('Page.getLayoutMetrics');
     const imageSide = (side) => Math.min(Math.max(cssContentSize[side], viewport[side]), MAX_IMAGE[side]);
     const { data } = await first.send('Page.captureScreenshot', Math.max(cssContentSize.width, cssContentSize.height) > VERY_LARGE_PAGE ? { format: 'png' } : {
@@ -147,7 +148,7 @@ export async function previewCode({
     });
     const image = Buffer.from(data, 'base64');
     const size = pngSize(image);
-    const afterCapture = await first.evaluate(readScreen, wanted);
+    const afterCapture = await first.look(wanted);
     if (isSingleColor(image)) return failed('BLANK_SCREEN');
 
     // 바깥 스타일이나 그림이 빠진 화면은 배치가 실제와 달라, 겹쳐 보여도 코드의 문제라고 할 수 없다.
@@ -180,11 +181,7 @@ export async function previewCode({
       else skip(findingId, 'MOVING');
     });
 
-    const readAgain = async () => {
-      await first.evaluate(scrollThrough, { screens: 0 }); // 위치를 확인하느라 내려간 화면을 맨 위로 돌린다. '맨 위로' 버튼을 늦게 나타난 것으로 세지 않는다.
-      return first.evaluate(readScreen, { sourceAttribute: SOURCE_ATTRIBUTE });
-    };
-    const { features, steps, complete: exploredAll, appearedLater } = await observeFeatures(openFresh, screen, { limits, deadline, readAgain });
+    const { features, steps, complete: exploredAll, appearedLater, lookedAhead } = await observeFeatures(openFresh, first, [atLoad, screen, afterCapture], { limits, deadline });
     const seen = mergeSeen(pages);
     const incomplete = !exploredAll || seen.blocked.length || seen.missingFiles.length || seen.scriptErrors.length;
     return result({
@@ -193,7 +190,7 @@ export async function previewCode({
       preview: { status: 'ready', imageUrl, ...size, viewport, markers },
       features, browserFindings, unplaced,
       skipped: layoutChanged ? '바깥 파일을 막아 배치가 실제와 다를 수 있어 이 항목은 확인하지 않았습니다.' : null,
-      observation: { screen: { route: screen.route, title: screen.title, lines: screen.lines }, controls: screen.controls, steps, exploredAll, appearedLater },
+      observation: { screen: { route: screen.route, title: screen.title, lines: screen.lines }, controls: screen.controls, steps, exploredAll, appearedLater, lookedAhead },
     });
   } catch (error) {
     // 던지지 않는다. 화면을 못 열었다고 이미 끝난 코드 검사까지 실패하면 안 된다. 원인은 코드 위치만 남긴다(글에는 폴더 이름이 섞일 수 있다).

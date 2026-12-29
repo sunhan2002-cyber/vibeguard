@@ -7,6 +7,7 @@ import path from 'node:path';
 import { bigPage } from '../docs/week-02/qa/tools/big-page.mjs';
 import { browserEnv, findBrowser, launchBrowser, NETWORK_OFF_FLAGS } from './browser.js';
 import { startCanary } from './canary.js';
+import { describeEffect, describeIdle, hideClock } from './effect.js';
 import { featureIdOf } from './features.js';
 import { openPage, PREVIEW_ORIGIN } from './page.js';
 import { decodePng, findColorBox } from './png.js';
@@ -73,6 +74,61 @@ test('전후 모두 눌러 같은 결과를 본 기능만 유지로 판정한다
   assert.equal(verdict(add, [verified('new-id', { added: ['점검용 문구'] }, '새 이름')]), 'changed RENAMED');
 });
 
+test('입력칸은 글자가 들어가도 전에 보이던 반응이 없으면 사라짐으로 판정한다', () => {
+  const input = (effect) => ({ featureId: 'search', type: 'input', label: '검색', status: 'verified', effect: { accepts: true, ...effect } });
+  const search = input({ typing: { removed: ['컵'] } });
+  assert.equal(verdict(search, [search]), 'retained');
+  assert.equal(verdict(input(), [input()]), 'retained');
+  assert.equal(verdict(search, [input()]), 'removed NO_VISIBLE_CHANGE');
+  assert.equal(verdict(search, [input({ enter: { removed: ['컵'] } })]), 'changed DIFFERENT_RESULT');
+});
+
+test('새로 열린 화면은 글이 바뀌어도 유지로 보고, 같은 글의 숫자만 다르면 달라졌다고 판정한다', () => {
+  const opens = (...figures) => verified('submit', { title: '결과', figures });
+  assert.equal(verdict(opens('3문제 중 2개 맞혔어요'), [opens('3문제 중 2개 맞혔어요', '1위')]), 'retained');
+  assert.equal(verdict(opens('3문제 중 2개 맞혔어요'), [opens('모두 3문제, 맞힌 것 2개')]), 'retained');
+  assert.equal(verdict(opens('3문제 중 2개 맞혔어요'), [opens('3문제 중 0개 맞혔어요')]), 'changed DIFFERENT_RESULT');
+  assert.equal(verdict(opens('9,000원', '500원'), [opens('500원', '9,000원')]), 'retained');
+});
+
+test('지금 시각은 비교하기 전에 지우고, 지금과 먼 타이머의 숫자는 그대로 둔다', () => {
+  const at = [15, 24, 59];
+  assert.equal(hideClock('저장 2026. 12. 29. 오후 3:25:02', at), '저장 2026. 12. 29. 오후 (시각)');
+  assert.equal(hideClock('15:24에 추가 · 오후 3시 24분 58초', at), '(시각)에 추가 · 오후 (시각)');
+  for (const text of ['25:00', '05:00', '남은 시간 01:24:59', '3:45', '오후 3시', '15:24:20', '1:2']) assert.equal(hideClock(text, at), text);
+});
+
+test('시각으로 만든 접수 번호와 걸린 시간은 달라도 같은 결과로 보고, 그 밖의 번호가 달라지면 달라졌다고 판정한다', () => {
+  const [first, second] = [Date.UTC(2026, 11, 29, 6, 4, 5, 123), Date.UTC(2026, 11, 29, 6, 9, 41, 7)];
+  const made = (text, seenAt) => ({ ...verified('send', { added: [text] }), seenAt: seenAt + 3000 });
+  const compared = (write) => verdict(made(write(first), first), [made(write(second), second)]);
+  for (const write of [
+    (now) => `접수 번호 ${now}`, (now) => `R-${String(now).slice(-6)}`, (now) => new Date(now).toISOString(), (now) => new Date(now).toUTCString(),
+    (now) => `런던 ${new Date(now).toISOString().slice(11, 16)}`, (now) => `결과 3개 (0.0${now % 7}초)`,
+  ]) assert.equal(compared(write), 'retained', write(first));
+  assert.equal(compared((now) => (now === first ? `접수 번호 ${now}` : '접수 번호 NaN')), 'changed DIFFERENT_RESULT');
+  assert.equal(compared((now) => (now === first ? '합계 1450000원' : '합계 2900000원')), 'changed DIFFERENT_RESULT');
+});
+
+test('동작의 결과에서 저절로 바뀐 것은 빼고, 둘이 겹쳐 가릴 수 없으면 미확인으로 남긴다', () => {
+  const view = (age, ...lines) => ({ age, lines, route: '/', title: '합성', states: [], controls: [], dialogs: [] });
+  // 1초 뒤에 저절로 '준비 중'이 '컵'으로 바뀌고, 그 뒤로는 그대로인 화면
+  const idle = describeIdle([view(0, '준비 중'), ...[1000, 2000, 3000, 4000, 5000, 6000].map((age) => view(age, '컵'))]);
+  const press = (at, ...lists) => { const { effect, unsure } = describeEffect(view(...at), lists.map((list) => view(...list)), idle); return [effect, unsure]; };
+  assert.equal(idle.calmAt, 1);
+  assert.deepEqual(press([3000, '컵'], [3100, '컵'], [4200, '컵', '담았어요']), [{ added: ['담았어요'] }, false]);
+  assert.deepEqual(press([3000, '컵'], [3100, '컵'], [4200, '컵']), [null, false]);
+  assert.deepEqual(press([3000, '컵'], [3100, '준비 중']), [{ added: ['준비 중'], removed: ['컵'] }, false]);
+  assert.deepEqual(press([700, '준비 중'], [900, '컵']), [null, true]);
+
+  const add = verified('add', { added: ['점검용 문구'] });
+  const less = { ...verified('add', { added: ['다른 문구'] }), unsure: true };
+  assert.equal(verdict(add, [less]), 'unknown SELF_CHANGING');
+  assert.equal(verdict(less, [add]), 'unknown SELF_CHANGING');
+  assert.equal(verdict(less, [less]), 'retained');
+  assert.equal(verdict(add, [other('add', 'unverified', 'SELF_CHANGING')]), 'unknown SELF_CHANGING');
+});
+
 test('누르지 못했거나 끝까지 보지 못했으면 미확인으로 남긴다', () => {
   const add = verified('add', { added: ['점검용 문구'] });
   assert.equal(verdict(add, [], false), 'unknown CHECK_INCOMPLETE');
@@ -81,6 +137,14 @@ test('누르지 못했거나 끝까지 보지 못했으면 미확인으로 남�
   assert.equal(verdict(other('wipe', 'skipped', 'RISKY_ACTION'), [other('wipe', 'skipped', 'RISKY_ACTION')]), 'unknown RISKY_ACTION');
   assert.equal(verdict({ ...add, sameName: 2 }, [add]), 'unknown FEWER_SAME_NAME');
   assert.equal(verdict(add, [{ ...add, sameName: 2 }]), 'retained');
+  // 저절로 뜨는 안내 창이 덮기 전에 누른 버튼은, 다른 검사에서 때를 놓쳐 가려져 있었어도 코드가 달라진 것이 아니다.
+  const covered = other('add', 'unverified', 'COVERED');
+  assert.equal(verdict({ ...add, passes: 'covered' }, [covered]), 'unknown COVERED');
+  assert.equal(verdict(covered, [{ ...add, passes: 'covered' }]), 'unknown COVERED');
+  assert.equal(verdict(add, [covered]), 'removed COVERED');
+  assert.equal(verdict(covered, [add]), 'changed NOW_WORKS');
+  assert.equal(verdict({ ...add, passes: 'covered' }, []), 'removed NOT_ON_SCREEN');
+  assert.equal(verdict({ ...add, passes: 'gone' }, []), 'unknown SELF_CHANGING');
   assert.equal(verdict(other('x', 'unverified', 'NO_VISIBLE_CHANGE'), [other('x', 'unverified', 'NO_VISIBLE_CHANGE')]), 'unknown NO_VISIBLE_CHANGE');
 });
 
@@ -174,6 +238,15 @@ test('실제 브라우저', inBrowser, async (t) => {
       // 고정 요소는 캡처할 때 자리가 달라질 수 있다. 맞게 표시하거나, 표시하지 않아야 한다.
       if (pinned.marker) assert.deepEqual(pinned.marker.rect, pinned.box);
       else assert.equal(pinned.unplaced.length, 1);
+    }),
+    t.test('화면이 열리는 중이거나 시계를 돌리는 중에 멈춰도, 전체 제한 시간이 되면 바로 끝낸다', async () => {
+      const [opening, watching] = await Promise.all([
+        ['<h1>합성</h1><script>for (;;);</script>', 5000],
+        ['<h1>합성</h1><button id="go" type="button" onclick="setTimeout(() => { for (;;); }, 600)">가기</button>', 10_000],
+      ].map(([code, totalMs]) => open(code, { limits: { ...PATIENT, totalMs } })));
+      assert.deepEqual([opening.status, opening.reason], ['failed', 'TIME_LIMIT']);
+      assert.equal(watching.workflow.features.find((item) => item.featureId === 'button:#go').reason, 'TIME_LIMIT');
+      for (const { observation } of [opening, watching]) assert.ok(observation.durationMs < observation.limits.totalMs + 5000, `${observation.durationMs}ms`);
     }),
     t.test('줄 번호용 속성을 넣어도 화면 그림은 원본과 같다', async () => {
       const code = fixture('F1-memo.html');
@@ -311,11 +384,12 @@ test('실제 브라우저', inBrowser, async (t) => {
       const results = await Promise.all(odd.map((piece) => open(`<h1>합성</h1><button id="go" type="button" onclick="this.textContent='됨'">가기</button>${piece}`)));
       assert.deepEqual(results.map(({ workflow }) => workflow.features.find((item) => item.featureId === 'button:#go')?.status), odd.map(() => 'verified'));
     }),
-    t.test('다른 버튼이 겹쳐 있으면 그 버튼이 대신 눌리지 않게 누르지 않고, 휴지통 그림만 있는 버튼도 누르지 않는다', async () => {
+    t.test('다른 것이 겹쳐 있으면 그것이 대신 눌리지 않게 누르지 않고, 휴지통 그림만 있는 버튼도 누르지 않는다', async () => {
       const wipe = (style) => `<button type="button" style="${style}" onclick="out.textContent='지워짐'">🗑️</button>`;
-      const { workflow } = await open(`<h1>합성</h1><p id="out">그대로</p><div style="position:relative;height:60px"><button id="save" type="button" style="position:absolute;width:200px;height:60px">저장</button>${wipe('position:absolute;left:60px;top:15px;width:80px;height:30px')}</div>`);
+      const { workflow } = await open(`<h1>합성</h1><p id="out">그대로</p><div style="position:relative;height:60px"><button id="save" type="button" style="position:absolute;width:200px;height:60px">저장</button>${wipe('position:absolute;left:60px;top:15px;width:80px;height:30px')}</div>
+        <div style="position:relative;height:40px"><input id="memo" aria-label="메모" style="width:200px"><span style="position:absolute;inset:0;background:#fdd">공지</span></div>`);
       const found = Object.fromEntries(workflow.features.map((item) => [item.featureId, item.reason || item.status]));
-      assert.deepEqual(found, { 'screen:/': 'verified', 'button:#save': 'COVERED', 'button:screen:/:🗑️': 'RISKY_ACTION' });
+      assert.deepEqual(found, { 'screen:/': 'verified', 'button:#save': 'COVERED', 'button:screen:/:🗑️': 'RISKY_ACTION', 'input:#memo': 'COVERED' });
       assert.doesNotMatch(JSON.stringify(workflow), /지워짐/);
       // 링크 안에 버튼을 넣은 흔한 모양은 둘 다 확인하고, 안에 든 것이 삭제나 폼 제출이면 바깥도 누르지 않는다.
       const nested = await open(`<h1>합성</h1><a href="#/memos"><button type="button">메모 보기</button></a><div id="row" onclick="out.textContent='열림'" style="width:200px;text-align:center"><button type="button" id="erase">비우기</button></div><p id="out"></p>`);
@@ -324,12 +398,13 @@ test('실제 브라우저', inBrowser, async (t) => {
       });
     }),
     t.test('보지 못한 버튼이 있으면 끝까지 봤다고 하지 않고, 스크롤할 때만 보이는 맨 위로 버튼은 세지 않는다', async () => {
-      const [late, top] = await Promise.all([
+      const [late, growing, top] = await Promise.all([
         `<h1>합성</h1><button id="go" type="button" onclick="this.textContent='됨'">가기</button><script>setTimeout(() => document.body.insertAdjacentHTML('beforeend', '<button id="late" type="button">늦은 버튼</button>'), 500)</script>`,
+        `<h1>합성</h1><button id="go" type="button" onclick="this.textContent='됨'">가기</button><script>setInterval(() => document.body.insertAdjacentHTML('beforeend', '<button type="button">새 글</button>'), 1500)</script>`,
         `<h1>합성</h1><div style="height:2000px"></div><button id="go" type="button" onclick="this.textContent='됨'">가기</button><div style="height:2000px"></div><button id="top" type="button" hidden style="position:fixed;bottom:0">맨 위로</button><script>addEventListener('scroll', () => { document.getElementById('top').hidden = scrollY < 300; })</script>`,
       ].map((code) => open(code)));
-      const listed = late.workflow.features.some((item) => item.featureId === 'button:#late'); // 느린 컴퓨터에서는 처음부터 보일 수 있다
-      assert.deepEqual([late.status, late.observation.appearedLater], listed ? ['completed', 0] : ['partial', 1]);
+      assert.deepEqual([late.status, late.observation.appearedLater, late.workflow.features.map((item) => item.reason || item.status)], ['completed', 0, ['verified', 'verified', 'NO_VISIBLE_CHANGE']]);
+      assert.deepEqual([growing.status, growing.observation.appearedLater > 0, growing.workflow.features.map((item) => item.status)], ['partial', true, ['verified', 'verified']]);
       assert.deepEqual([top.status, top.observation.appearedLater, top.workflow.features.map((item) => item.status)], ['completed', 0, ['verified', 'verified']]);
     }),
     t.test('아주 넓은 화면, 아주 긴 값, 아주 많은 요청이 이미지와 결과를 끝없이 키우지 못한다', async () => {
@@ -338,6 +413,126 @@ test('실제 브라우저', inBrowser, async (t) => {
         for (let i = 0; i < 300; i++) new Image().src = 'https://h' + i + '.example.invalid/';</script>`);
       assert.deepEqual([workflow.preview.width, rest.observation.blocked.length], [4000, 100]);
       assert.ok(JSON.stringify({ workflow, ...rest }).length < 100_000);
+    }),
+    t.test('검색칸이 있어도 목록의 버튼을 누르고, 검색이나 Enter로 추가하기가 망가지면 유지로 판정하지 않는다', async () => {
+      // 검색은 글자를 넣고 0.3초 뒤에 걸러진다. 다른 버튼을 누르기 전에 검색칸까지 채우면 '담기'가 모두 사라진다.
+      const app = ({ search = 'item.includes(word.value)', enter = "event.key === 'Enter'" } = {}) => `<h1>합성 가게</h1><input id="word" aria-label="검색"><ul id="items"></ul><p>담은 수 <b id="count">0</b></p>
+        <input id="memo" aria-label="메모"><ul id="memos"></ul><form><input id="name" aria-label="이름"><button>보내기</button></form><script>
+        const draw = () => { items.innerHTML = ['컵', '조명', '의자'].filter((item) => ${search}).map((item) => '<li>' + item + ' <button type="button" onclick="count.textContent++">담기</button></li>').join(''); };
+        let timer; word.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(draw, 300); }); draw();
+        memo.addEventListener('keydown', (event) => { if (${enter}) { memos.insertAdjacentHTML('beforeend', '<li>' + memo.value + '</li>'); memo.value = ''; } });</script>`;
+      const [works, again, noSearch, noEnter] = await Promise.all([app(), app(), app({ search: 'true' }), app({ enter: 'false' })].map((code) => open(code)));
+      const judged = (after) => Object.fromEntries(compareFeatures(works, after).features.map((item) => [item.label, [item.status, item.reason].filter(Boolean).join(' ')]));
+      const same = { '합성 가게': 'retained', 검색: 'retained', 메모: 'retained', 이름: 'retained', 담기: 'retained', 보내기: 'unknown FORM_SUBMIT' };
+      assert.deepEqual(judged(again), same);
+      assert.deepEqual(judged(noSearch), { ...same, 검색: 'removed NO_VISIBLE_CHANGE' });
+      assert.deepEqual(judged(noEnter), { ...same, 메모: 'removed NO_VISIBLE_CHANGE' });
+    }),
+    t.test('시작을 눌러도 시간이 가지 않으면 유지가 아니고, 저절로 바뀌는 숫자는 버튼의 결과로 세지 않는다', async () => {
+      const app = (tick) => `<h1>합성 타이머</h1><p id="sale">마감까지 500초</p><p id="left">25:00</p><button id="start" type="button">시작</button><button id="dead" type="button">먹통</button><script>
+        let sec = 500; setInterval(() => { sale.textContent = '마감까지 ' + --sec + '초'; }, 700);
+        let rest = 1500; start.addEventListener('click', () => { start.textContent = '일시정지'; setInterval(() => { ${tick} }, 1000); });</script>`;
+      const [works, again, stuck] = await Promise.all(["rest--; left.textContent = Math.floor(rest / 60) + ':' + String(rest % 60).padStart(2, '0');", null, ''].map((tick, index, all) => open(app(tick ?? all[0]))));
+      const judged = (after) => Object.fromEntries(compareFeatures(works, after).features.map((item) => [item.featureId, [item.status, item.reason].filter(Boolean).join(' ')]));
+      const same = { 'screen:/': 'retained', 'button:#start': 'retained', 'button:#dead': 'unknown NO_VISIBLE_CHANGE' };
+      assert.deepEqual(judged(again), same);
+      assert.deepEqual(judged(stuck), { ...same, 'button:#start': 'changed DIFFERENT_RESULT' });
+    }),
+    t.test('조금 뒤에 뜨는 목록은 뜰 때까지 기다려 그 안의 버튼까지 누르고, 저절로 뜬 것을 버튼의 결과로 세지 않는다', async () => {
+      // '계산'은 누를 때 다른 스레드를 새로 만들어 맡긴다. 1초쯤 걸리는 이 계산은 시계를 빨리 돌려도 빨라지지 않는다.
+      const code = `<h1>합성 가게</h1><p id="count">담은 수 0</p><button id="dead" type="button">먹통</button><button id="sum" type="button">계산</button><p id="out"></p><ul id="items"></ul><script>
+        let added = 0; const add = () => { count.textContent = '담은 수 ' + ++added; };
+        setTimeout(() => { items.innerHTML = ['컵', '조명'].map((name) => '<li><button type="button" onclick="add()">' + name + ' 담기</button></li>').join(''); }, 400);
+        const job = 'let odd = 0; for (let i = 0; i < 1e9; i++) odd += i % 2; postMessage(odd)';
+        sum.addEventListener('click', () => { new Worker(URL.createObjectURL(new Blob([job]))).onmessage = ({ data }) => { out.textContent = '답 ' + data; }; });</script>`;
+      const [before, after] = await Promise.all([open(code), open(code)]);
+      assert.deepEqual(before.workflow.features.map((item) => [item.label, item.reason ?? item.effect.added?.join()]), [
+        ['합성 가게', undefined], ['먹통', 'NO_VISIBLE_CHANGE'], ['계산', '답 500000000'], ['컵 담기', '담은 수 1'], ['조명 담기', '담은 수 1'],
+      ]);
+      assert.deepEqual([before.status, compareFeatures(before, after).features.map((item) => item.status)], ['completed', ['retained', 'unknown', 'retained', 'retained', 'retained']]);
+    }),
+    t.test('다른 스레드의 계산이 끝나지 않으면 결과가 없다고 하지 않고, 화면을 다시 열 때는 기다리지 않는다', async () => {
+      const limits = { ...PATIENT, stepMs: 4000 };
+      const code = `<h1>합성 계산</h1><p id="out">메모 0개</p><button id="long" type="button">오래 계산</button><button id="memo" type="button">메모 더하기</button><script>
+        const run = () => new Worker(URL.createObjectURL(new Blob(['for (;;);']))); run();
+        long.addEventListener('click', run); memo.addEventListener('click', () => { out.textContent = '메모 1개'; });</script>`;
+      const browser = await launchBrowser();
+      const habits = { loads: true, scrolls: true, endless: new Set() };
+      const late = [];
+      const checked = open(code, { limits });
+      try {
+        for (let i = 0; i < 2; i++) {
+          const page = await openPage(browser, code, { viewport: DEFAULT_VIEWPORT, limits, habits });
+          await page.load();
+          late.push(page.seen.late);
+          page.close();
+        }
+      } finally { await browser.close(); }
+      assert.deepEqual(late, [1, 0]);
+      const { status, workflow } = await checked;
+      assert.deepEqual([status, workflow.features.map((item) => [item.label, item.reason ?? item.effect])], ['partial', [
+        ['합성 계산', { title: '합성 계산' }], ['오래 계산', 'NOT_RESPONDING'], ['메모 더하기', { added: ['메모 1개'], removed: ['메모 0개'] }],
+      ]]);
+    }),
+    t.test('저절로 뜬 안내 창이 화면을 덮어도, 덮이기 전의 버튼과 입력칸을 해 보고 창 속 버튼도 눌러 본다', async () => {
+      // 창 가운데의 상자가 버튼 바로 위에 온다. 그 뒤의 배너는 끝없이 바뀐다.
+      const { status, workflow } = await open(`<h1>합성 계산</h1><p id="banner">배너 가</p><input id="food" aria-label="식비"><input id="rent" aria-label="월세"><button id="sum" type="button" onclick="out.textContent = '글자 수 ' + (food.value + rent.value).length">더하기</button><button id="dead" type="button">먹통</button><p id="out"></p><script>
+        setInterval(() => { banner.textContent = banner.textContent === '배너 가' ? '배너 나' : '배너 가'; }, 1300);
+        setTimeout(() => document.body.insertAdjacentHTML('beforeend', '<div id="popup" style="position:fixed;inset:0;background:#0009"><div style="background:#fff;height:300px"><p>첫 구매 할인</p><button id="close" type="button" onclick="popup.remove()">닫기</button></div></div>'), 3000);</script>`);
+      assert.deepEqual(Object.fromEntries(workflow.features.map((item) => [item.label, item.reason ?? item.effect])), {
+        '합성 계산': { title: '합성 계산' }, 식비: { accepts: true }, 월세: { accepts: true }, 더하기: { added: ['글자 수 12'] }, 먹통: 'NO_VISIBLE_CHANGE', 닫기: { removed: ['첫 구매 할인', '닫기'] },
+      });
+      assert.deepEqual(workflow.features.map((item) => item.passes), [undefined, undefined, 'covered', 'covered', 'covered', 'covered']);
+      assert.equal(status, 'completed');
+    }),
+    t.test('저절로 지나가는 소개 화면을 한쪽 검사에서만 보아도 사라졌다고 하지 않는다', async () => {
+      const app = (ms) => `<main id="app"><h1>어서 오세요</h1><button type="button">건너뛰기</button></main><script>
+        setTimeout(() => { app.innerHTML = '<h1>홈</h1><button type="button" onclick="this.after(this.id || 1)">인사</button>'; }, ${ms});</script>`;
+      const [seen, missed] = await Promise.all([open(app(1000)), open(app(0))]);
+      const judged = (...runs) => compareFeatures(...runs).features.map((item) => [item.label, item.reason ?? item.status]);
+      assert.deepEqual(judged(seen, missed), [['홈', 'retained'], ['인사', 'retained'], ['어서 오세요', 'SELF_CHANGING'], ['건너뛰기', 'SELF_CHANGING']]);
+      assert.deepEqual(judged(missed, seen), [['홈', 'retained'], ['인사', 'retained']]);
+    }),
+    t.test('문제를 섞는 퀴즈도 같은 코드면 유지이고, 점수 계산이 망가지면 유지로 판정하지 않는다', async () => {
+      // 세 버튼이 같은 결과 화면을 연다. 먼저 끝난 버튼으로 들어가면 그 화면의 내용이 열 때마다 달라지므로, 늘 맨 앞 버튼으로 들어가야 한다. 맨 앞 버튼만 느리게 해 둔다.
+      const app = (score) => `<main id="main"></main><script>
+        const names = ['물', '불', '흙'].sort(() => Math.random() - 0.5); let spent = 0;
+        const show = (html) => { main.innerHTML = html; };
+        const pick = (name) => {
+          if (name === names[0]) for (let i = 0; i < 4e8; i++) spent ^= i;
+          show('<h1>결과</h1><p>1문제 중 ' + (${score}) + '개 맞혔어요</p><button type="button" onclick="this.textContent = \\'' + name + ' 공유함\\'">공유</button>');
+        };
+        show('<h1>합성 퀴즈</h1>' + names.map((name) => '<button type="button" onclick="pick(\\'' + name + '\\')">' + name + '</button>').join(''));</script>`;
+      const right = "name === '물' ? 1 : 0";
+      const [works, again, broken] = await Promise.all([right, right, '0'].map((score) => open(app(score))));
+      const [, firstButton, , , , share] = works.workflow.features;
+      assert.deepEqual(share.effect.added, [`${firstButton.label} 공유함`]);
+      const judged = (after) => Object.fromEntries(compareFeatures(works, after).features.map((item) => [item.label, item.status]));
+      const same = { '합성 퀴즈': 'retained', 물: 'retained', 불: 'retained', 흙: 'retained', 결과: 'retained', 공유: 'retained' };
+      assert.deepEqual(judged(again), same);
+      assert.deepEqual(judged(broken), { ...same, 물: 'changed' });
+    }),
+    t.test('제목이 같은 화면도 다른 길로 들어가 버튼이 더 있으면, 더 있는 버튼까지 목록에 넣는다', async () => {
+      const { workflow } = await open(`<main id="main"></main><script>
+        const logs = [];
+        const show = (title, more) => { main.innerHTML = '<h1>' + title + '</h1><button type="button" onclick="openLogs()">기록</button>' + more; };
+        const openLogs = () => show('지난 기록', logs.length ? '<button type="button">기록 지우기</button>' : '<p>없음</p>');
+        const check = () => { logs.push(1); show('결과', ''); };
+        show('합성 검사', '<button type="button" onclick="check()">검사하기</button>');</script>`);
+      // '기록' 화면에서 '기록'을 다시 누르면 그대로다. 같은 버튼을 두 번 봤다고 이름이 같은 버튼이 둘 있는 것으로 세지 않는다.
+      assert.deepEqual(workflow.features.filter((item) => item.type === 'button').map((item) => [item.label, item.reason || item.status, item.sameName ?? 1]), [
+        ['기록', 'verified', 1], ['검사하기', 'verified', 1], ['기록', 'NO_VISIBLE_CHANGE', 1], ['기록', 'verified', 1], ['기록 지우기', 'RISKY_ACTION', 1],
+      ]);
+    }),
+    t.test('순서를 무작위로 섞거나 지금 시각을 보여 주는 앱도 같은 코드끼리 비교하면 달라졌다고 하지 않는다', async () => {
+      const code = `<h1 id="clock"></h1><button id="draw" type="button">문제 뽑기</button><button id="send" type="button">접수하기</button><p id="number"></p><ul id="out"></ul><script>
+        send.addEventListener('click', () => { number.textContent = '접수 번호 R-' + String(Date.now()).slice(-6); });
+        const tick = () => { clock.textContent = '지금 ' + new Date().toLocaleTimeString('ko-KR'); }; tick(); setInterval(tick, 1000);
+        draw.addEventListener('click', () => { out.innerHTML = [...'가나다라마바사아'].sort(() => Math.random() - 0.5).map((name) => '<li>' + name + ' ' + new Date().toLocaleString('ko-KR') + '</li>').join(''); });</script>`;
+      const before = await open(code);
+      await wait(1100); // 시각이 반드시 달라지게 한다
+      const { features } = compareFeatures(before, await open(code));
+      assert.deepEqual(features.map((item) => [item.featureId, item.status]), [['screen:/', 'retained'], ['button:#draw', 'retained'], ['button:#send', 'retained']]);
     }),
     t.test('메모리를 끝없이 쓰는 화면은 실패로 끝나고 서버는 계속 돈다', async () => {
       const result = await open('<h1>가</h1><script>const all = []; for (;;) all.push(new Array(1e5).fill(Math.random()));</script>');
