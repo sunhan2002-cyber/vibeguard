@@ -128,19 +128,31 @@ export function initWorkflow({ $, el, locationText, readCode, renderRun }) {
       for (const [index, marker] of preview.markers.entries()) {
         const finding = findings.find((item) => item.findingId === marker.findingId);
         if (!finding) continue;
-        const button = minorButton(String(index + 1), () => {
-          detail.replaceChildren(
-            el('h3', { id: 'marker-title', tabindex: '-1' }, `문제 ${index + 1} · ${finding.ruleId}`),
+        const button = minorButton('!', () => {
+          const callout = el('section', { class: 'image-annotation', role: 'status', 'aria-label': `화면 문제 ${index + 1} 설명` },
+            el('button', { type: 'button', class: 'annotation-close', 'aria-label': '설명 닫기' }, '×'),
+            el('h3', {}, `문제 ${index + 1} · ${finding.ruleId}`),
             el('p', {}, finding.explanation || '쉬운 설명을 받지 못했어요.'),
             el('p', {}, `사용자 영향 · ${finding.impact || '사용자 영향이 확인되지 않았어요.'}`),
             el('p', {}, `고치는 법 · ${finding.action || '수정 안내를 받지 못했어요.'}`),
             el('p', {}, `코드 위치 · ${locationText(finding.location)}`),
             el('p', { class: 'small' }, `문제 ID · ${finding.findingId}`),
-            minorButton('코드에서 같은 문제 보기', () => {
+            minorButton('코드 문제도 보기', () => {
               go('scan');
               [...$('result').querySelectorAll('[data-finding-id]')]
                 .find((row) => row.dataset.findingId === finding.findingId)?.focus();
             }));
+          visual.querySelector('.image-annotation')?.remove();
+          visual.append(callout);
+          callout.querySelector('.annotation-close').addEventListener('click', () => {
+            callout.remove();
+            button.focus();
+          });
+          detail.replaceChildren(
+            el('h3', { id: 'marker-title', tabindex: '-1' }, `문제 ${index + 1} · ${finding.ruleId}`),
+            el('p', {}, finding.explanation || '쉬운 설명을 받지 못했어요.'),
+            el('p', {}, `사용자 영향 · ${finding.impact || '사용자 영향이 확인되지 않았어요.'}`),
+            el('p', {}, `고치는 법 · ${finding.action || '수정 안내를 받지 못했어요.'}`));
           detail.querySelector('h3').focus();
         }, { class: 'evidence-marker', 'aria-label': `화면 문제 ${index + 1} · ${finding.ruleId}` });
         button.style.left = `${marker.x / preview.width * 100}%`;

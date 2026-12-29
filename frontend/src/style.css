@@ -45,7 +45,27 @@ main { padding-bottom: 56px; }
   color: white;
   cursor: pointer;
   font-weight: 800;
+  z-index: 2;
 }
+.image-annotation {
+  position: absolute;
+  z-index: 3;
+  inset: 12px 12px auto auto;
+  width: min(380px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 16px;
+  border: 1px solid #d1ddd5;
+  border-left: 5px solid var(--green);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.97);
+  color: var(--ink);
+  box-shadow: 0 8px 28px rgba(20, 36, 29, 0.24);
+}
+.image-annotation h3 { margin: 0 36px 10px 0; }
+.image-annotation p { margin: 8px 0; overflow-wrap: anywhere; }
+.annotation-close { position: sticky; float: right; top: 0; padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; background: white; cursor: pointer; font-size: 20px; }
 .marker-detail { border-left: 3px solid var(--green); padding-inline: 14px; }
 .workflow-list { list-style: none; padding: 0; }
 .workflow-list li { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); padding: 12px 0; overflow-wrap: anywhere; }

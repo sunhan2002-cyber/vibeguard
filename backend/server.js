@@ -80,11 +80,11 @@ export function makeServer(runInspection = inspect, runAiInspection = inspectWit
     try {
       for await (const chunk of req) {
         size += chunk.length;
-        if (size > MAX_BYTES) {
-          send(res, 413, { error: { code: 'INPUT_TOO_LARGE', message: '요청 크기 한도를 넘었습니다.' } });
-          return;
-        }
-        chunks.push(chunk);
+        if (size <= MAX_BYTES) chunks.push(chunk);
+      }
+      if (size > MAX_BYTES) {
+        send(res, 413, { error: { code: 'INPUT_TOO_LARGE', message: '요청 크기 한도를 넘었습니다.' } });
+        return;
       }
       let input;
       try {
@@ -127,6 +127,9 @@ export function makeServer(runInspection = inspect, runAiInspection = inspectWit
       const result = await (integration ? integration.run(input.code, ai, input) : ai ? runAiInspection(input.code) : runInspection(input.code));
       send(res, 200, { ...result, workflow: result.workflow || { scanRunId: result.inspectionId } });
     } catch (error) {
+      if ((application || proposal) && ['PROPOSAL_EXPIRED','INPUT_RUN_MISMATCH','INVALID_TRANSITION','OTHER_PROPOSAL_APPLIED','SCAN_RUN_NOT_FOUND'].includes(error.code)) {
+        send(res, 409, { error: { code: error.code, message: '검사와 수정안의 상태가 바뀌었어요. 코드를 다시 검사해 주세요.' } }); return;
+      }
       if (delivery && /^[A-Z][A-Z0-9_]+$/.test(error.code || '')) {
         send(res, 409, { error: { code: error.code, message: '산출물을 생성할 조건을 확인해 주세요.' } }); return;
       }

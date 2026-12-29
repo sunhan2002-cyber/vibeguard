@@ -27,12 +27,18 @@ export async function reportPdf(record) {
   if (!existsSync(font)) throw Object.assign(Error('PDF_FONT_MISSING'), { code: 'PDF_FONT_MISSING' });
   pdf.font(font).fontSize(18).text('VibeGuard 점검 결과');
   pdf.fontSize(10).text(`실행 ID: ${record.scanRunId}`);
+  pdf.text(`검사 시각: ${record.finishedAt || record.requestedAt}`);
+  if (record.workflow?.verification) pdf.text(`재검사 ID: ${record.workflow.verification.afterScanRunId}`);
   pdf.text(`상태: ${record.status}`);
   pdf.text(`검사 범위: ${record.appliedRules.join(', ')}`);
   pdf.text('미확인: 외부 파일, 모든 언어 및 모든 사용자 동작을 보장하지 않습니다.');
   for (const finding of record.findings) pdf.text(`${finding.ruleId} / ${finding.severity} / ${finding.location?.line ?? '?'}행`);
   pdf.text(`수정: ${record.workflow?.correction?.status || '없음'}`);
-  for (const feature of record.workflow?.verification?.features || []) pdf.text(`기능 판정: ${feature.status} (${feature.reason || '관측됨'})`);
+  const labels = new Map(record.workflow?.features?.map(f => [f.featureId, f.label]));
+  const states = { retained: '유지', changed: '변경', removed: '사라짐', unknown: '미확인' };
+  for (const feature of record.workflow?.verification?.features || []) {
+    pdf.text(`기능 판정: ${labels.get(feature.featureId) || '기능'} · ${states[feature.status] || '미확인'}`);
+  }
   pdf.end();
   return done;
 }

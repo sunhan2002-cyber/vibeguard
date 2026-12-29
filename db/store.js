@@ -348,6 +348,31 @@ export function openStore({
     artifacts: run("UPDATE artifact SET status = 'failed', error_code = 'SERVER_INTERRUPTED', finished_at = ? WHERE status IN ('pending', 'running')", time()),
   }));
 
+  // Rechecks and retries share one retention period with their original scan.
+  const deleteRun = atomic(id => {
+    runRow(id);
+    const linked = all(`WITH RECURSIVE family(id) AS (
+      VALUES (?)
+      UNION SELECT r.scan_run_id FROM scan_run r JOIN family f
+        ON r.previous_scan_run_id=f.id OR r.retry_of_scan_run_id=f.id
+      UNION SELECT r.previous_scan_run_id FROM scan_run r JOIN family f ON r.scan_run_id=f.id WHERE r.previous_scan_run_id IS NOT NULL
+      UNION SELECT r.retry_of_scan_run_id FROM scan_run r JOIN family f ON r.scan_run_id=f.id WHERE r.retry_of_scan_run_id IS NOT NULL
+    ) SELECT id FROM family`, id).map(row => row.id);
+    const ids = JSON.stringify(linked);
+    for (const table of ['artifact', 'feature_check', 'correction', 'scan_run']) {
+      run(`DELETE FROM ${table} WHERE scan_run_id IN (SELECT value FROM json_each(?))`, ids);
+    }
+    return linked;
+  });
+  function sweepExpiredRuns(date = now()) {
+    const cutoff = new Date(date.getTime() - 30 * 86400000).toISOString();
+    const removed = new Set();
+    for (const { id } of all('SELECT scan_run_id AS id FROM scan_run WHERE requested_at <= ?', cutoff)) {
+      if (!removed.has(id)) for (const key of deleteRun(id)) removed.add(key);
+    }
+    return [...removed];
+  }
+
   // ---- 조회 ----
   function describeVerification(id) {
     const check = one('SELECT * FROM feature_check WHERE scan_run_id = ?', id);
@@ -416,7 +441,7 @@ export function openStore({
   }
 
   return {
-    startRun, markRunning, finishRun, getRun, saveFeatures, saveCorrection, decideCorrection, linkRecheck, saveVerification,
+    deleteRun, sweepExpiredRuns, startRun, markRunning, finishRun, getRun, saveFeatures, saveCorrection, decideCorrection, linkRecheck, saveVerification,
     createArtifact, startArtifact, finishArtifact, failArtifact, openArtifact, discardArtifact, sweepArtifacts, recoverInterrupted,
     close: () => db.close(),
   };

@@ -15,15 +15,20 @@ export async function createIntegration({ dbPath = process.env.VG_DB_PATH, previ
   ]);
   const store = openStore({ path: dbPath, now });
   store.recoverInterrupted();
-  const retentionTimer = setInterval(() => {
-    if (typeof store.sweepExpiredRuns === 'function') store.sweepExpiredRuns(now());
-  }, 60000);
+  const retentionTimer = setInterval(() => clearRuns(store.sweepExpiredRuns(now())), 60000);
   retentionTimer.unref();
   const images = new Map();
   const artifacts = new Map();
   const proposals = new Map();
   const observations = new Map();
   const inputKeys = new Map();
+  function clearRuns(ids) {
+    const removed = new Set(ids);
+    for (const id of removed) { images.delete(id); observations.delete(id); inputKeys.delete(id); }
+    for (const [id, item] of artifacts) if (removed.has(item.scanRunId)) artifacts.delete(id);
+    for (const [id, item] of proposals) if (removed.has(item.scanRunId)) proposals.delete(id);
+  }
+  clearRuns(store.sweepExpiredRuns(now()));
   const bindingKey = randomBytes(32);
   const fingerprint = code => createHmac('sha256', bindingKey).update(code).digest('hex');
   let activePreviews = 0;
@@ -45,11 +50,11 @@ export async function createIntegration({ dbPath = process.env.VG_DB_PATH, previ
       // The current DB adapter only marks preview.status === 'failed' as a failed part.
       // Keep the captured image, but mark incomplete observation as a failed part so
       // the overall run cannot be stored as fully completed.
-      return seen.status === 'partial' ? { ...seen, status: 'failed', reason: 'OBSERVATION_INCOMPLETE' } : seen;
+      return seen;
     }
     finally { activePreviews--; waiting.shift()?.(); }
   };
-  const run = async (code, ai, links = {}) => {
+  const run = async (code, ai, links = {}, compareEdit = true) => {
     const id = randomUUID();
     store.startRun({ scanRunId: id, code, previousScanRunId: links.previousScanRunId, retryOfScanRunId: links.retryOfScanRunId });
     store.markRunning(id);
@@ -62,7 +67,7 @@ export async function createIntegration({ dbPath = process.env.VG_DB_PATH, previ
       savePreview(id, seen);
       const skipped = ['NOT_HTML', 'EMPTY_INPUT', 'INPUT_TOO_LARGE'].includes(seen.reason);
       const parts = [{ kind: 'rules', status: 'succeeded' }, ...(result.parts || []),
-        { kind: 'preview', status: skipped ? 'skipped' : seen.status === 'failed' ? 'failed' : 'succeeded', reason: seen.reason }];
+        { kind: 'preview', status: skipped ? 'skipped' : ['partial','failed'].includes(seen.status) ? 'failed' : 'succeeded', reason: seen.reason || (seen.status === 'partial' ? 'OBSERVATION_INCOMPLETE' : undefined) }];
       const response = { ...result, status: parts.some(p => p.status === 'failed') ? 'partial' : 'completed',
         findings: [...result.findings, ...(seen.findings || [])],
         appliedRules: [...result.appliedRules, ...(seen.appliedRules || [])],
@@ -71,6 +76,18 @@ export async function createIntegration({ dbPath = process.env.VG_DB_PATH, previ
       store.finishRun(id, { ...response, preview: seen.workflow.preview,
         features: seen.status === 'failed' ? undefined : seen.workflow.features,
         markers: [...(seen.workflow.preview.markers || []), ...(seen.unplaced || [])] });
+      if (compareEdit && links.previousScanRunId) {
+        const before = store.getRun(links.previousScanRunId);
+        if (before.workflow.featureListVersion) {
+          const comparison = compareFeatures(observations.get(links.previousScanRunId), seen, before.workflow.features.filter(f => !f.excluded && f.source === 'user'));
+          const enabled = new Set(before.workflow.features.filter(f => !f.excluded).map(f => f.featureId));
+          comparison.features = comparison.features.filter(f => enabled.has(f.featureId));
+          store.saveVerification(id, { ...comparison, listVersion: before.workflow.featureListVersion });
+          response.workflow.verification = store.getRun(id).workflow.verification;
+          response.previousScanRunId = links.previousScanRunId;
+          response.workflow.comparedFeatures = before.workflow.features;
+        }
+      }
       inputKeys.set(id, fingerprint(code));
       setTimeout(() => inputKeys.delete(id), IMAGE_TTL_MS).unref();
       return response;
@@ -107,7 +124,7 @@ export async function createIntegration({ dbPath = process.env.VG_DB_PATH, previ
       }
       const correction = applyCorrection(input.code, proposal.token, true);
       store.decideCorrection(input.proposalId, 'applied');
-      const result = await run(correction.correctedCode, false, { previousScanRunId: proposal.scanRunId });
+      const result = await run(correction.correctedCode, false, { previousScanRunId: proposal.scanRunId }, false);
       store.linkRecheck(input.proposalId, result.inspectionId);
       const before = store.getRun(proposal.scanRunId);
       const afterObservation = observations.get(result.inspectionId);
@@ -127,13 +144,15 @@ export async function createIntegration({ dbPath = process.env.VG_DB_PATH, previ
     },
     createArtifact: async (input) => {
       const proposal = proposals.get(input.proposalId);
-      if (!proposal?.verified) throw Object.assign(Error('VERIFICATION_REQUIRED'), { code: 'VERIFICATION_REQUIRED' });
-      const current = store.getRun(proposal.scanRunId);
-      if (current.workflow.featureListVersion !== current.workflow.verification?.featureListVersion) {
+      const plainReport = input.type === 'pdf' && input.scanRunId && !input.proposalId;
+      if (!plainReport && !proposal?.verified) throw Object.assign(Error('VERIFICATION_REQUIRED'), { code: 'VERIFICATION_REQUIRED' });
+      const originId = plainReport ? input.scanRunId : proposal.scanRunId;
+      const current = store.getRun(originId);
+      if (!plainReport && current.workflow.featureListVersion !== current.workflow.verification?.featureListVersion) {
         throw Object.assign(Error('FEATURE_LIST_CHANGED'), { code: 'FEATURE_LIST_CHANGED' });
       }
-      const correction = applyCorrection(input.code, proposal.token, true);
-      const id = store.createArtifact({ scanRunId: proposal.scanRunId, type: input.type,
+      const correction = plainReport ? null : applyCorrection(input.code, proposal.token, true);
+      const id = store.createArtifact({ scanRunId: originId, type: input.type,
         proposalId: input.proposalId, userConfirmed: input.approved });
       store.startArtifact(id);
       try {
@@ -142,8 +161,8 @@ export async function createIntegration({ dbPath = process.env.VG_DB_PATH, previ
           store.finishArtifact(id, { prUrl: url }); return { artifactId: id, url };
         }
         if (!['zip', 'pdf'].includes(input.type)) throw Object.assign(Error('INVALID_ARTIFACT_TYPE'), { code: 'INVALID_ARTIFACT_TYPE' });
-        const data = input.type === 'zip' ? await zipCode(correction.correctedCode) : await reportPdf(store.getRun(proposal.scanRunId));
-        artifacts.set(id, { data, type: input.type, scanRunId: proposal.scanRunId });
+        const data = input.type === 'zip' ? await zipCode(correction.correctedCode) : await reportPdf(current);
+        artifacts.set(id, { data, type: input.type, scanRunId: originId });
         setTimeout(() => artifacts.delete(id), 3600000).unref();
         store.finishArtifact(id, { byteSize: data.length, ttlMs: 3600000 });
         return store.openArtifact(id);
@@ -153,14 +172,11 @@ export async function createIntegration({ dbPath = process.env.VG_DB_PATH, previ
     deleteRun: (id) => {
       if (typeof store.deleteRun !== 'function') throw Object.assign(Error('RETENTION_STORE_NOT_READY'), { code: 'RETENTION_STORE_NOT_READY' });
       const result = store.deleteRun(id);
-      images.delete(id); observations.delete(id); inputKeys.delete(id);
-      // Clear transient delivery data after a deletion; no original code is persisted.
-      for (const [artifactId, item] of artifacts) if (item.scanRunId === id) artifacts.delete(artifactId);
-      for (const [proposalId, item] of proposals) if (item.scanRunId === id) proposals.delete(proposalId);
+      clearRuns(result);
       return result;
     },
     run,
-    getRun: (id) => store.getRun(id, { imageUrl: getImage(id) ? imageUrl(id) : null }),
+    getRun: (id) => { clearRuns(store.sweepExpiredRuns(now())); return store.getRun(id, { imageUrl: getImage(id) ? imageUrl(id) : null }); },
     saveFeatures: (id, payload) => store.saveFeatures(id, payload),
     getImage,
     close: () => { clearInterval(retentionTimer); inputKeys.clear(); images.clear(); artifacts.clear(); proposals.clear(); observations.clear(); store.close(); },
