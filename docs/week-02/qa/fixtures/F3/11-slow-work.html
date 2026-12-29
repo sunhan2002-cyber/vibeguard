@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>오래 걸리지만 끝나는 화면</title></head>
+<body>
+  <h1 id="title">준비 중</h1>
+  <script>
+    const until = performance.now() + 2000;
+    while (performance.now() < until) { /* 2초 동안 계산한다 */ }
+    document.getElementById('title').textContent = '준비 완료';
+  </script>
+</body>
+</html>

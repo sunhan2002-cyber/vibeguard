@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>일부만 그려지는 화면</title>
+  <link rel="stylesheet" href="app.css">
+  <script src="https://cdn.example.invalid/ui-kit.js"></script>
+</head>
+<body>
+  <h1>주간 일정</h1>
+  <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='80'%3E%3Crect width='200' height='80' fill='%237c3aed'/%3E%3C/svg%3E">
+  <div id="calendar">일정을 불러오는 중…</div>
+  <script>
+    // 바깥에서 받아 오는 도구(UiKit)가 없어 달력을 그리지 못하고 '불러오는 중'에서 멈춘다.
+    UiKit.drawCalendar(document.getElementById('calendar'));
+  </script>
+</body>
+</html>

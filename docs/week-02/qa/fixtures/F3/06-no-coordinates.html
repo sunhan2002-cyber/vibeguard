@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>위치를 정할 수 없는 그림</title>
+  <style>
+    body { margin: 32px; font: 16px/1.7 "Malgun Gothic", sans-serif; }
+    img { display: block; width: 120px; height: 60px; }
+    .closed { display: none; }
+    .far { position: absolute; left: -9999px; }
+    .slides { width: 120px; overflow: hidden; }
+    .slides div { display: flex; width: 240px; }
+    .moving { position: relative; }
+  </style>
+</head>
+<body>
+  <h1>위치를 정할 수 없는 그림</h1>
+  <p>아래 그림은 모두 설명(alt)이 없지만, 화면에서 볼 수 있는 것은 첫 번째뿐입니다.</p>
+  <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='999' height='999' fill='%23be185d'/%3E%3C/svg%3E">
+  <img class="closed" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3C/svg%3E">
+  <img class="far" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3C/svg%3E">
+  <div class="slides"><div>
+    <span style="width: 120px; flex: none">첫 장</span>
+    <img style="flex: none" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='999' height='999' fill='%23111827'/%3E%3C/svg%3E">
+  </div></div>
+  <img class="moving" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='999' height='999' fill='%230369a1'/%3E%3C/svg%3E">
+  <!-- <img src="old-banner.png"> -->
+  <script>
+    let step = 0;
+    setInterval(() => { document.querySelector('.moving').style.left = `${(step += 7) % 600}px`; }, 16);
+  </script>
+</body>
+</html>
