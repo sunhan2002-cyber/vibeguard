@@ -1,0 +1,175 @@
+{
+  "e1": {
+    "missing": {
+      "status": 503,
+      "code": "OPENAI_KEY_MISSING",
+      "runStatus": null,
+      "hasId": false,
+      "serverRetry": null,
+      "ui": {
+        "message": "서버에 OpenAI API 키가 설정되지 않았어요. 기본 규칙으로도 검사할 수 있어요.",
+        "retry": false
+      },
+      "messageShown": true,
+      "buttons": [],
+      "activeDownloads": 0
+    },
+    "invalid": {
+      "status": 502,
+      "code": "OPENAI_KEY_INVALID",
+      "runStatus": null,
+      "hasId": false,
+      "serverRetry": null,
+      "ui": {
+        "message": "OpenAI API 키가 거부됐어요. 서버 설정을 확인해 주세요.",
+        "retry": false
+      },
+      "messageShown": true,
+      "buttons": [],
+      "activeDownloads": 0
+    },
+    "quota": {
+      "status": 503,
+      "code": "OPENAI_RATE_LIMITED",
+      "runStatus": null,
+      "hasId": false,
+      "serverRetry": null,
+      "ui": {
+        "message": "OpenAI가 사용량을 제한했어요. 현재 서버 응답으로는 일시 제한인지 할당량 부족인지 구분할 수 없어요.",
+        "retry": false
+      },
+      "messageShown": true,
+      "buttons": [],
+      "activeDownloads": 0
+    },
+    "rate": {
+      "status": 503,
+      "code": "OPENAI_RATE_LIMITED",
+      "runStatus": null,
+      "hasId": false,
+      "serverRetry": null,
+      "ui": {
+        "message": "OpenAI가 사용량을 제한했어요. 현재 서버 응답으로는 일시 제한인지 할당량 부족인지 구분할 수 없어요.",
+        "retry": false
+      },
+      "messageShown": true,
+      "buttons": [],
+      "activeDownloads": 0
+    },
+    "network": {
+      "status": 502,
+      "code": "OPENAI_UNAVAILABLE",
+      "runStatus": null,
+      "hasId": false,
+      "serverRetry": null,
+      "ui": {
+        "message": "OpenAI에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.",
+        "retry": true
+      },
+      "messageShown": true,
+      "buttons": [
+        "다시 시도"
+      ],
+      "activeDownloads": 0
+    },
+    "timeout": {
+      "status": 502,
+      "code": "OPENAI_UNAVAILABLE",
+      "runStatus": null,
+      "hasId": false,
+      "serverRetry": null,
+      "ui": {
+        "message": "OpenAI에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.",
+        "retry": true
+      },
+      "messageShown": true,
+      "buttons": [
+        "다시 시도"
+      ],
+      "activeDownloads": 0
+    },
+    "upstream": {
+      "status": 502,
+      "code": "OPENAI_UNAVAILABLE",
+      "runStatus": null,
+      "hasId": false,
+      "serverRetry": null,
+      "ui": {
+        "message": "OpenAI에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.",
+        "retry": true
+      },
+      "messageShown": true,
+      "buttons": [
+        "다시 시도"
+      ],
+      "activeDownloads": 0
+    },
+    "malformed": {
+      "status": 502,
+      "code": "OPENAI_BAD_RESPONSE",
+      "runStatus": null,
+      "hasId": false,
+      "serverRetry": null,
+      "ui": {
+        "message": "AI 응답을 검사 결과로 읽을 수 없어요.",
+        "retry": false
+      },
+      "messageShown": true,
+      "buttons": [],
+      "activeDownloads": 0
+    },
+    "part": {
+      "status": 502,
+      "code": "OPENAI_UNAVAILABLE",
+      "runStatus": null,
+      "hasId": false,
+      "serverRetry": null,
+      "ui": {
+        "message": "OpenAI에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.",
+        "retry": true
+      },
+      "messageShown": true,
+      "buttons": [
+        "다시 시도"
+      ],
+      "activeDownloads": 0
+    }
+  },
+  "artifacts": {
+    "3599000": [
+      [
+        "zip",
+        "ready"
+      ],
+      [
+        "pdf",
+        "ready"
+      ]
+    ],
+    "3600000": [
+      [
+        "zip",
+        "ARTIFACT_EXPIRED"
+      ],
+      [
+        "pdf",
+        "ARTIFACT_EXPIRED"
+      ]
+    ]
+  },
+  "history": {
+    "2591999999": [
+      "completed",
+      "completed"
+    ],
+    "2592000000": [
+      "completed",
+      "completed"
+    ],
+    "2678400000": [
+      "completed",
+      "completed"
+    ]
+  },
+  "deleteMethods": []
+}

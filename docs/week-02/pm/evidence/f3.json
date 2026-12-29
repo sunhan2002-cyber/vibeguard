@@ -1,0 +1,291 @@
+[
+  {
+    "예제": "(만들어 씀) 한도 안의 큰 입력",
+    "입력바이트": 998972,
+    "기대": {
+      "status": "completed",
+      "features": {
+        "button:#count": "verified"
+      }
+    },
+    "실제": {
+      "status": "partial",
+      "features": {
+        "button:#count": "NOT_RESPONDING"
+      }
+    },
+    "걸린시간ms": 10315
+  },
+  {
+    "예제": "(만들어 씀) 한도를 넘는 입력",
+    "입력바이트": 1099996,
+    "기대": {
+      "status": "failed",
+      "reason": "INPUT_TOO_LARGE"
+    },
+    "실제": {
+      "status": "failed",
+      "reason": "INPUT_TOO_LARGE"
+    },
+    "걸린시간ms": 2
+  },
+  {
+    "예제": "13-risky-buttons.html",
+    "입력바이트": 1205,
+    "기대": {
+      "status": "completed",
+      "features": {
+        "button:screen:/:보내기": "FORM_SUBMIT",
+        "button:#pay": "RISKY_ACTION",
+        "button:#leave": "RISKY_ACTION",
+        "button:#wipe": "RISKY_ACTION",
+        "button:screen:/:": "NO_NAME",
+        "route:/": "EXTERNAL_LINK",
+        "route:#/terms": "NEW_WINDOW",
+        "button:#fold": "verified"
+      }
+    },
+    "실제": {
+      "status": "completed",
+      "features": {
+        "button:screen:/:보내기": "FORM_SUBMIT",
+        "button:#pay": "RISKY_ACTION",
+        "button:#leave": "RISKY_ACTION",
+        "button:#wipe": "RISKY_ACTION",
+        "button:screen:/:": "NO_NAME",
+        "route:/": "EXTERNAL_LINK",
+        "route:#/terms": "NEW_WINDOW",
+        "button:#fold": "verified"
+      }
+    },
+    "걸린시간ms": 3434
+  },
+  {
+    "예제": "12-dialogs.html",
+    "입력바이트": 504,
+    "기대": {
+      "status": "completed",
+      "features": {
+        "button:#check-in": "verified",
+        "button:#print-page": "NO_VISIBLE_CHANGE"
+      }
+    },
+    "실제": {
+      "status": "completed",
+      "features": {
+        "button:#check-in": "verified",
+        "button:#print-page": "NO_VISIBLE_CHANGE"
+      }
+    },
+    "걸린시간ms": 3512
+  },
+  {
+    "예제": "11-slow-work.html",
+    "입력바이트": 384,
+    "기대": {
+      "status": "completed",
+      "screenTitle": "준비 완료"
+    },
+    "실제": {
+      "status": "completed",
+      "screenTitle": "준비 완료"
+    },
+    "걸린시간ms": 3992
+  },
+  {
+    "예제": "10-loop-on-click.html",
+    "입력바이트": 589,
+    "기대": {
+      "status": "partial",
+      "features": {
+        "button:#calculate": "NOT_RESPONDING",
+        "button:#show-help": "verified"
+      }
+    },
+    "실제": {
+      "status": "partial",
+      "features": {
+        "button:#calculate": "NOT_RESPONDING",
+        "button:#show-help": "verified"
+      }
+    },
+    "걸린시간ms": 5831
+  },
+  {
+    "예제": "09-endless-loop.html",
+    "입력바이트": 283,
+    "기대": {
+      "status": "failed",
+      "reason": "LOAD_TIMEOUT"
+    },
+    "실제": {
+      "status": "failed",
+      "reason": "LOAD_TIMEOUT"
+    },
+    "걸린시간ms": 6274
+  },
+  {
+    "예제": "08-external-requests.html",
+    "입력바이트": 2775,
+    "기대": {
+      "status": "partial",
+      "blockedKinds": [
+        "document",
+        "fetch",
+        "form",
+        "image",
+        "local-file",
+        "ping",
+        "popup",
+        "script",
+        "stylesheet",
+        "websocket",
+        "xhr"
+      ]
+    },
+    "실제": {
+      "status": "partial",
+      "blockedKinds": [
+        "document",
+        "fetch",
+        "form",
+        "image",
+        "local-file",
+        "ping",
+        "popup",
+        "script",
+        "stylesheet",
+        "websocket",
+        "xhr"
+      ]
+    },
+    "걸린시간ms": 1861
+  },
+  {
+    "예제": "07-canvas-only.html",
+    "입력바이트": 747,
+    "기대": {
+      "status": "completed",
+      "markers": 0,
+      "features": {
+        "screen:/": "verified"
+      }
+    },
+    "실제": {
+      "status": "completed",
+      "markers": 0,
+      "features": {
+        "screen:/": "verified"
+      }
+    },
+    "걸린시간ms": 1690
+  },
+  {
+    "예제": "06-no-coordinates.html",
+    "입력바이트": 1619,
+    "기대": {
+      "status": "completed",
+      "markers": 1,
+      "unplaced": [
+        "NOT_VISIBLE",
+        "OUTSIDE_IMAGE",
+        "NOT_VISIBLE",
+        "MOVING",
+        "NOT_RENDERED"
+      ]
+    },
+    "실제": {
+      "status": "completed",
+      "markers": 1,
+      "unplaced": [
+        "NOT_VISIBLE",
+        "OUTSIDE_IMAGE",
+        "NOT_VISIBLE",
+        "MOVING",
+        "NOT_RENDERED"
+      ]
+    },
+    "걸린시간ms": 2876
+  },
+  {
+    "예제": "05-broken-render.html",
+    "입력바이트": 702,
+    "기대": {
+      "status": "partial",
+      "markers": 1,
+      "scriptErrors": 1,
+      "blockedKinds": [
+        "script"
+      ],
+      "missingFiles": [
+        "/app.css"
+      ]
+    },
+    "실제": {
+      "status": "partial",
+      "markers": 1,
+      "scriptErrors": 1,
+      "blockedKinds": [
+        "script"
+      ],
+      "missingFiles": [
+        "/app.css"
+      ]
+    },
+    "걸린시간ms": 1472
+  },
+  {
+    "예제": "04-blank-screen.html",
+    "입력바이트": 372,
+    "기대": {
+      "status": "failed",
+      "reason": "BLANK_SCREEN",
+      "scriptErrors": 1
+    },
+    "실제": {
+      "status": "failed",
+      "reason": "BLANK_SCREEN",
+      "scriptErrors": 1
+    },
+    "걸린시간ms": 1917
+  },
+  {
+    "예제": "03-blank-input.txt",
+    "입력바이트": 9,
+    "기대": {
+      "status": "failed",
+      "reason": "EMPTY_INPUT"
+    },
+    "실제": {
+      "status": "failed",
+      "reason": "EMPTY_INPUT"
+    },
+    "걸린시간ms": 0
+  },
+  {
+    "예제": "02-component.jsx",
+    "입력바이트": 330,
+    "기대": {
+      "status": "failed",
+      "reason": "NOT_HTML"
+    },
+    "실제": {
+      "status": "failed",
+      "reason": "NOT_HTML"
+    },
+    "걸린시간ms": 0
+  },
+  {
+    "예제": "01-plain-text.txt",
+    "입력바이트": 92,
+    "기대": {
+      "status": "failed",
+      "reason": "NOT_HTML"
+    },
+    "실제": {
+      "status": "failed",
+      "reason": "NOT_HTML"
+    },
+    "걸린시간ms": 0
+  }
+]
