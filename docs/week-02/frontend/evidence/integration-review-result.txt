@@ -1,0 +1,15 @@
+v24.22.3
+Chromium 156.0.8078.79 built on Debian GNU/Linux 13 (trixie)
+ℹ tests 14
+ℹ pass 14
+ℹ fail 0
+✓ built in 488ms
+PRODUCT F1 preview · partial · BROWSER_EXITED
+REPLAY FE-추가-1 · QA F1 pixels within 1px at 1240/390, SCR01 matches its finding ID and line
+BACKEND/DB FE-추가-2 · input present; add, rename and exclude saved v2; reload retained; v1 rejected with 409
+BACKEND/REPLAY FE-추가-3 · cancel preserves code; applied result and comparison v2; risky button unknown
+CONTROLLED GITHUB FE-추가-4 · actual backend GITHUB_PERMISSION_DENIED; upstream GET only; no PR link; ZIP/PDF remain downloadable
+BACKEND FE-추가-5 · ZIP and PDF +1h returned 410; DELETE 501 and history remained; no stored AI summary field
+BACKEND/CONTROLLED UPSTREAM AI partial · successful and failed parts shown; no clean result
+STUB/LABELED FE-추가-3 · recorded QA F2 comparison renders removed and unknown
+BACKEND/CONTROLLED UPSTREAM FE-추가-6 · invalid, quota, throttle, network, timeout, 5xx, bad response and retryability
