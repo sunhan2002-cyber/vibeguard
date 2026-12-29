@@ -53,28 +53,52 @@ const rewriteFormat = {
 };
 
 export class AiInspectionError extends Error {
-  constructor(code, status = 502) { super(code); this.code = code; this.status = status; }
+  constructor(code, status = 502, retryable = false, attempts = 1) {
+    super(code); this.code = code; this.status = status; this.retryable = retryable; this.attempts = attempts;
+  }
 }
 
-async function requestJson(input, instructions, responseFormat, apiKey, fetcher) {
+async function requestJson(input, instructions, responseFormat, apiKey, fetcher, metrics) {
   let response;
-  try {
-    response = await fetcher('https://api.openai.com/v1/responses', {
-      method: 'POST',
-      headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ model: MODEL, store: false, max_output_tokens: 1200,
-        reasoning: { effort: 'none' }, instructions, input, text: { format: responseFormat } }),
-      signal: AbortSignal.timeout(30000),
-    });
-  } catch { throw new AiInspectionError('OPENAI_UNAVAILABLE', 502); }
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    metrics.requests++;
+    try {
+      response = await fetcher('https://api.openai.com/v1/responses', {
+        method: 'POST',
+        headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ model: MODEL, store: false, max_output_tokens: 1200,
+          reasoning: { effort: 'none' }, instructions, input, text: { format: responseFormat } }),
+        signal: AbortSignal.timeout(30000),
+      });
+    } catch (error) {
+      const timeout = error?.name === 'TimeoutError' || error?.name === 'AbortError';
+      if (attempt === 2) throw new AiInspectionError(timeout ? 'OPENAI_TIMEOUT' : 'OPENAI_NETWORK_ERROR', 502, true, attempt);
+      await new Promise(resolve => setTimeout(resolve, 100 * attempt));
+      continue;
+    }
+    if (response.ok) break;
+    if (response.status === 401 || response.status === 403) throw new AiInspectionError('OPENAI_KEY_INVALID', 502, false, attempt);
+    if (response.status === 429) {
+      let detail;
+      try { detail = await response.json(); } catch { /* No sensitive response body is retained. */ }
+      const reason = String(detail?.error?.code || detail?.error?.type || '');
+      if (/quota|billing|insufficient/i.test(reason)) throw new AiInspectionError('OPENAI_QUOTA_EXCEEDED', 503, false, attempt);
+      if (attempt === 2) throw new AiInspectionError('OPENAI_TEMPORARY_RATE_LIMIT', 503, true, attempt);
+    } else if (response.status >= 500) {
+      if (attempt === 2) throw new AiInspectionError('OPENAI_UPSTREAM_ERROR', 502, true, attempt);
+    } else throw new AiInspectionError('OPENAI_UNAVAILABLE', 502, false, attempt);
+    await new Promise(resolve => setTimeout(resolve, 100 * attempt));
+  }
   if (!response.ok) {
-    if (response.status === 401) throw new AiInspectionError('OPENAI_KEY_INVALID', 502);
-    if (response.status === 429) throw new AiInspectionError('OPENAI_RATE_LIMITED', 503);
     throw new AiInspectionError('OPENAI_UNAVAILABLE', 502);
   }
   let data;
   try { data = await response.json(); } catch { throw new AiInspectionError('OPENAI_BAD_RESPONSE'); }
   if (data.status !== 'completed') throw new AiInspectionError('OPENAI_BAD_RESPONSE');
+  if (Number.isInteger(data.usage?.input_tokens)) metrics.inputTokens += data.usage.input_tokens;
+  else metrics.tokensMeasured = false;
+  if (Number.isInteger(data.usage?.output_tokens)) metrics.outputTokens += data.usage.output_tokens;
+  else metrics.tokensMeasured = false;
   const output = data.output?.flatMap((item) => item.content || [])
     .filter((item) => item.type === 'output_text').map((item) => item.text).join('');
   try { return JSON.parse(output); } catch { throw new AiInspectionError('OPENAI_BAD_RESPONSE'); }
@@ -161,9 +185,9 @@ async function mapLimited(items, limit, task) {
   return output;
 }
 
-async function analyzePart(chunk, apiKey, fetcher) {
+async function analyzePart(chunk, apiKey, fetcher, metrics) {
   const instructions = `${ANALYSIS_INSTRUCTIONS} Only report findings whose line is between ${chunk.coreStart} and ${chunk.coreEnd}; neighboring lines are context.`;
-  const draft = await requestJson(chunk.input, instructions, format, apiKey, fetcher);
+  const draft = await requestJson(chunk.input, instructions, format, apiKey, fetcher, metrics);
   const lineCount = chunk.input.split('\n').length;
   if (!Array.isArray(draft.findings) || draft.findings.length > 3 || !nonBlank(draft.summary) ||
       draft.findings.some((f) => !Number.isInteger(f?.line) || f.line < 1 || f.line > lineCount ||
@@ -175,7 +199,7 @@ async function analyzePart(chunk, apiKey, fetcher) {
   for (let attempt = 0; attempt < 2; attempt++) {
     plain = await requestJson(rewriteInput,
       REWRITE_INSTRUCTIONS + (attempt ? ' The previous rewrite still contained developer jargon. Use only everyday Korean.' : ''),
-      rewriteFormat, apiKey, fetcher);
+      rewriteFormat, apiKey, fetcher, metrics);
     if (!Array.isArray(plain.items) || plain.items.length !== draft.findings.length || !nonBlank(plain.summary) ||
         plain.items.some((item) => !nonBlank(item?.explanation) || !nonBlank(item?.recommendation))) {
       throw new AiInspectionError('OPENAI_BAD_RESPONSE');
@@ -187,12 +211,20 @@ async function analyzePart(chunk, apiKey, fetcher) {
 }
 
 export async function inspectWithAi(code, { apiKey = process.env.OPENAI_API_KEY, fetcher = fetch } = {}) {
-  if (!apiKey) throw new AiInspectionError('OPENAI_KEY_MISSING', 503);
-  if (Buffer.byteLength(code, 'utf8') > MAX_AI_CODE_BYTES) throw new AiInspectionError('AI_INPUT_TOO_LARGE', 413);
+  if (!apiKey) throw new AiInspectionError('OPENAI_KEY_MISSING', 503, false, 0);
+  if (Buffer.byteLength(code, 'utf8') > MAX_AI_CODE_BYTES) throw new AiInspectionError('AI_INPUT_TOO_LARGE', 413, false, 0);
+  const started = performance.now();
+  const metrics = { requests: 0, inputTokens: 0, outputTokens: 0, tokensMeasured: true };
   const chunks = addNeighborContext(splitCode(code), code);
-  const parts = await mapLimited(chunks, MAX_CONCURRENT_CHUNKS, (chunk) => analyzePart(chunk, apiKey, fetcher));
+  const outcomes = await mapLimited(chunks, MAX_CONCURRENT_CHUNKS, async (chunk) => {
+    try { return { status: 'succeeded', value: await analyzePart(chunk, apiKey, fetcher, metrics) }; }
+    catch (error) { return { status: 'failed', error }; }
+  });
+  const succeeded = outcomes.filter(outcome => outcome.status === 'succeeded').length;
+  if (!succeeded) throw outcomes[0].error;
   const result = inspect(code);
-  const aiFindings = parts.flatMap(({ draft, plain }, partIndex) => draft.findings.flatMap((finding, index) => {
+  const aiFindings = outcomes.flatMap((outcome, partIndex) => outcome.status !== 'succeeded' ? [] : outcome.value.draft.findings.flatMap((finding, index) => {
+    const { plain } = outcome.value;
     if (finding.line < chunks[partIndex].coreStart || finding.line > chunks[partIndex].coreEnd) return [];
     return [{
     findingId: `${result.inspectionId}:ai:${partIndex + 1}:${index + 1}`, ruleId: 'AI01',
@@ -205,10 +237,19 @@ export async function inspectWithAi(code, { apiKey = process.env.OPENAI_API_KEY,
   }));
   result.findings.push(...aiFindings);
   result.appliedRules.push('AI01');
+  result.status = succeeded === chunks.length ? 'completed' : 'partial';
+  result.parts = outcomes.map((outcome, index) => ({ kind: 'ai', partNo: index + 1, status: outcome.status,
+    ...(outcome.status === 'failed' ? { reason: outcome.error?.code || 'INSPECTION_FAILED' } : {}) }));
+  result.metrics = { elapsedMs: Math.round(performance.now() - started), requestCount: metrics.requests,
+    inputTokens: metrics.tokensMeasured ? metrics.inputTokens : null,
+    outputTokens: metrics.tokensMeasured ? metrics.outputTokens : null,
+    succeededParts: succeeded, failedParts: chunks.length - succeeded };
   result.model = MODEL;
   result.aiSummary = chunks.length === 1
-    ? parts[0].plain.summary.replace(secretMarkers, '[가림]').trim().slice(0, 700)
-    : `코드를 ${chunks.length}개 부분으로 나눠 모두 살펴봤어요. AI가 확인할 문제 ${aiFindings.length}개를 제안했어요. 아래에서 각 문제의 위치와 고치는 방법을 확인하세요.`;
-  result.aiCoverage = { analyzedParts: chunks.length, totalParts: chunks.length, inputBytes: Buffer.byteLength(code, 'utf8'), note: chunks.length > 1 ? '부분의 경계에 걸친 문제나 한 부분에 몰린 문제는 놓칠 수 있어요.' : null };
+    ? outcomes[0].value.plain.summary.replace(secretMarkers, '[가림]').trim().slice(0, 700)
+    : succeeded === chunks.length
+      ? `코드를 ${chunks.length}개 부분으로 나눠 모두 살펴봤어요. AI가 확인할 문제 ${aiFindings.length}개를 제안했어요. 아래에서 각 문제의 위치와 고치는 방법을 확인하세요.`
+      : `${chunks.length}개 부분 중 ${succeeded}개만 살펴봤어요. 나머지는 확인하지 못해 문제가 없다고 판단할 수 없어요.`;
+  result.aiCoverage = { analyzedParts: succeeded, totalParts: chunks.length, inputBytes: Buffer.byteLength(code, 'utf8'), note: succeeded < chunks.length ? '일부 구간 검사가 실패했습니다.' : chunks.length > 1 ? '부분의 경계에 걸친 문제나 한 부분에 몰린 문제는 놓칠 수 있어요.' : null };
   return result;
 }
