@@ -1,8 +1,8 @@
 // QA-1~QA-3·I-1·I-2 · 태환의 실제 화면에 나온 마커·문제·실행 ID·기능 목록이 실제 관측과 맞는지 대조한다.
 //
-// 제품 서버:   node docs/week-02/qa/tools/connect-check.mjs --product <PR들을 합친 폴더> [--frontend <빌드한 화면 폴더>]
+// 제품 서버:   node docs/week-02/qa/tools/connect-check.mjs --product <제품 폴더> [--frontend <빌드한 화면 폴더>]
 // 확인용 서버: node docs/week-02/qa/tools/connect-check.mjs --frontend <태환 화면 폴더>
-//   확인용 서버는 제품에 아직 없는 전후 비교(F1 수정본 → F2)를 이 파일이 대신 보낸다. 제품 서버가 아니므로 결과 파일도 따로 남긴다.
+//   제품 화면은 직접 고친 코드(F1 수정본 → F2)의 비교를 아직 요청하지 않는다. 그 판정이 어떻게 보이는지는 확인용 서버가 대신 보내 본다. 제품 서버가 아니므로 결과 파일도 따로 남긴다.
 // --source <글>에 시험한 커밋을 적는다. 폴더를 꺼내는 방법은 docs/week-02/qa/README.md에 있다.
 // 종료 코드: 0 모두 통과 · 1 실패 있음 · 2 실패는 없지만 대조하지 못한 것이 있음
 import { randomUUID } from 'node:crypto';
@@ -71,6 +71,7 @@ async function inspectOnScreen(screen, code) {
   return { answer, ms, result, points, preview: answer.workflow?.preview ?? {}, previewText: await screen.textOf('preview-body') };
 }
 const marker = (index) => `document.querySelectorAll('.evidence-marker')[${index}]`;
+const CLOSE = `document.querySelector('.annotation-close')`;
 const BANNER = [0x0f, 0x76, 0x6e];
 const NOTICE = [0xc2, 0x41, 0x0c];
 const EXPECTED = [{ ruleId: 'A01', line: 36 }, { ruleId: 'SCR01', line: 40 }];
@@ -112,21 +113,32 @@ async function checkMarkers(width, height) {
   await screen.ask(`document.querySelector('.workflow-nav').scrollIntoView({ block: 'start' })`);
   await film();
   for (const [index, { ruleId, line }] of EXPECTED.entries()) {
+    if (index) {
+      // 앞 문제의 설명 창이 다음 마커를 덮으면 사용자는 그 문제가 있는 줄도 모른다. 실패로 적고, 창을 닫은 뒤 이어서 확인한다.
+      const { x, y } = await screen.locate(marker(index));
+      const free = await screen.ask(`document.elementFromPoint(${x}, ${y}) === ${marker(index)}`);
+      check('I-1', `${width}px: ${index}번 설명을 연 채로 ${index + 1}번 마커를 누를 수 있다`, free, free ? '' : '설명 창이 마커를 덮는다. ×를 눌러 닫아야 보인다', { 담당: FE });
+      if (!free) {
+        if (server) save(`qa1-marker-covered-${width}.png`, await screen.shot());
+        await film(CLOSE);
+        await screen.press(CLOSE);
+      }
+    }
     await film(marker(index));
     await screen.press(marker(index));
     await film();
-    const detail = await screen.ask(`document.querySelector('.marker-detail').innerText`);
+    const detail = await screen.ask(`document.querySelector('.image-annotation')?.innerText ?? ''`);
     const finding = answer.findings.find((item) => item.findingId === preview.markers[index].findingId);
-    check('I-1', `${width}px: ${index + 1}번 마커를 누르면 같은 번호의 ${ruleId} 설명과 ${line}번째 줄이 나온다`,
+    check('I-1', `${width}px: ${index + 1}번 마커를 누르면 ${ruleId} 설명과 ${line}번째 줄이 나온다`,
       finding.ruleId === ruleId && detail.includes(finding.findingId) && detail.includes(finding.explanation) && detail.includes(`${line}번째 줄`), finding.findingId.replace(answer.inspectionId, '실행ID'));
   }
   await screen.ask(`document.getElementById('vg-dot')?.remove()`);
   if (server) save(`qa1-product-${width}.png`, await screen.shot());
-  const jump = screen.button('코드에서 같은 문제 보기');
+  const jump = screen.button('코드 문제도 보기');
   await film(jump);
   await screen.press(jump);
   await film();
-  check('I-1', `${width}px: ‘코드에서 같은 문제 보기’가 목록의 같은 문제로 이동한다`, await screen.ask(`document.activeElement.dataset.findingId`) === preview.markers[1].findingId);
+  check('I-1', `${width}px: ‘코드 문제도 보기’가 목록의 같은 문제로 이동한다`, await screen.ask(`document.activeElement.dataset.findingId`) === preview.markers[1].findingId);
   check('I-1', `${width}px: 화면에 적힌 실행 ID가 응답·문제·마커의 실행 ID와 같다`,
     result.includes(`실행 ID: ${answer.inspectionId}`) && answer.workflow.scanRunId === answer.inspectionId && [...answer.findings, ...preview.markers].every((item) => item.findingId.startsWith(`${answer.inspectionId}:`)));
   if (filming) save('qa1-product-click.png', makeApng(frames, 1300));
@@ -202,7 +214,7 @@ async function checkEdgeCases() {
   check('QA-2', '외부 요청: 감시 서버에 하나도 닿지 않고, 일부만 확인했다고 알린다', same(reached, {}) && outside.answer.status === 'partial' && outside.points.length === (outside.preview.markers ?? []).length, `닿은 연결 ${JSON.stringify(reached)}`);
 }
 
-// 4) 수정 전후 비교. 제품은 화면에 비교 결과를 보내지 않아, 네 가지 판정의 표시는 확인용 서버로만 대조한다.
+// 4) 직접 고친 코드의 전후 비교. 제품 화면은 아직 요청하지 않아(flow-check.mjs가 본다), 네 가지 판정의 표시는 확인용 서버로만 대조한다.
 async function checkReview() {
   const screen = await openUi(browser, ui.address, 1240, 1080);
   const { answer } = await inspectOnScreen(screen, fixture('F1-memo-fixed.html'));
@@ -233,6 +245,6 @@ try {
   await server?.stop();
 }
 finish(server ? 'qa1-product.json' : 'qa1-connect.json', {
-  설명: server ? '제품 서버(backend/server.js)와 태환 화면을 이은 결과. 합치기 전 PR들을 한 폴더에 모은 것이다.' : '연결 확인용 서버로 이은 결과. 제품 서버의 결과가 아니다.',
+  설명: server ? '제품 서버(backend/server.js)와 태환 화면을 이은 결과.' : '연결 확인용 서버로 이은 결과. 제품 서버의 결과가 아니다.',
   브라우저: browser.version,
 }, { 좌표: positions, F1응답: firstAnswer });

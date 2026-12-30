@@ -2,14 +2,14 @@
   "브라우저": "Edg/159.0.4402.78",
   "실행파일": "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
   "Node": "v22.23.2",
-  "실행시각": "2026-12-28T16:31:52.846Z",
+  "실행시각": "2026-12-30T01:32:13.684Z",
   "예제": "F1-memo.html",
   "코드검사": {
-    "inspectionId": "5285b341-752b-464a-93d6-4c26610c9e5e",
+    "inspectionId": "bf20644f-fe57-41e0-917d-61640063cd41",
     "status": "completed",
     "findings": [
       {
-        "findingId": "5285b341-752b-464a-93d6-4c26610c9e5e:1",
+        "findingId": "bf20644f-fe57-41e0-917d-61640063cd41:1",
         "ruleId": "A01",
         "severity": "high",
         "location": {
@@ -28,7 +28,7 @@
     "skippedRules": []
   },
   "미리보기": {
-    "scanRunId": "5285b341-752b-464a-93d6-4c26610c9e5e",
+    "scanRunId": "bf20644f-fe57-41e0-917d-61640063cd41",
     "status": "completed",
     "reason": null,
     "appliedRules": [
@@ -36,7 +36,7 @@
     ],
     "skippedRules": [],
     "workflow": {
-      "scanRunId": "5285b341-752b-464a-93d6-4c26610c9e5e",
+      "scanRunId": "bf20644f-fe57-41e0-917d-61640063cd41",
       "preview": {
         "status": "ready",
         "imageUrl": null,
@@ -49,7 +49,7 @@
         },
         "markers": [
           {
-            "findingId": "5285b341-752b-464a-93d6-4c26610c9e5e:1",
+            "findingId": "bf20644f-fe57-41e0-917d-61640063cd41:1",
             "x": 640,
             "y": 223,
             "rect": {
@@ -63,7 +63,7 @@
             "shown": 1
           },
           {
-            "findingId": "5285b341-752b-464a-93d6-4c26610c9e5e:browser:1",
+            "findingId": "bf20644f-fe57-41e0-917d-61640063cd41:browser:1",
             "x": 759,
             "y": 317,
             "rect": {
@@ -96,7 +96,8 @@
           "status": "verified",
           "effect": {
             "route": "#/memos"
-          }
+          },
+          "seenAt": 1798594339360
         },
         {
           "featureId": "route:#/guide",
@@ -107,7 +108,8 @@
           "effect": {
             "route": "#/guide",
             "title": "사용 안내"
-          }
+          },
+          "seenAt": 1798594339905
         },
         {
           "featureId": "input:#memo-input",
@@ -117,7 +119,8 @@
           "status": "verified",
           "effect": {
             "accepts": true
-          }
+          },
+          "seenAt": 1798594342265
         },
         {
           "featureId": "button:#add-memo",
@@ -136,7 +139,8 @@
             "states": [
               "memo-input {\"value\":\"\"}"
             ]
-          }
+          },
+          "seenAt": 1798594340754
         },
         {
           "featureId": "button:#sort-memo",
@@ -171,15 +175,16 @@
           "status": "verified",
           "effect": {
             "added": [
-              "메모는 이 화면을 닫으면 사라집니다."
+              "메모는 이 화면을 닫으면 사라집니다"
             ]
-          }
+          },
+          "seenAt": 1798594341496
         }
       ]
     },
     "findings": [
       {
-        "findingId": "5285b341-752b-464a-93d6-4c26610c9e5e:browser:1",
+        "findingId": "bf20644f-fe57-41e0-917d-61640063cd41:browser:1",
         "ruleId": "SCR01",
         "source": "browser",
         "severity": "medium",
@@ -210,10 +215,10 @@
         "maxActions": 20,
         "parallel": 3
       },
-      "durationMs": 6824,
+      "durationMs": 4865,
       "browser": {
         "version": "Edg/159.0.4402.78",
-        "startMs": 1317
+        "startMs": 518
       },
       "blocked": [],
       "missingFiles": [],
@@ -221,58 +226,58 @@
       "timings": [
         {
           "target": "first",
-          "loadMs": 116,
+          "loadMs": 122,
           "clickMs": null,
           "slowestStep": "waitUntilReady",
-          "slowestMs": 219,
-          "failedStep": null
-        },
-        {
-          "target": "route:#/memos",
-          "loadMs": 254,
-          "clickMs": 76,
-          "slowestStep": "load",
-          "slowestMs": 254,
-          "failedStep": null
-        },
-        {
-          "target": "route:#/guide",
-          "loadMs": 254,
-          "clickMs": 74,
-          "slowestStep": "load",
-          "slowestMs": 254,
-          "failedStep": null
-        },
-        {
-          "target": "button:#add-memo",
-          "loadMs": 281,
-          "clickMs": 11,
-          "slowestStep": "waitUntilReady",
-          "slowestMs": 351,
-          "failedStep": null
-        },
-        {
-          "target": "button:#sort-memo",
-          "loadMs": 252,
-          "clickMs": 27,
-          "slowestStep": "load",
-          "slowestMs": 251,
+          "slowestMs": 208,
           "failedStep": null
         },
         {
           "target": "input:#memo-input",
-          "loadMs": 171,
-          "clickMs": 28,
+          "loadMs": 48,
+          "clickMs": 3,
           "slowestStep": "waitUntilReady",
-          "slowestMs": 216,
+          "slowestMs": 218,
+          "failedStep": null
+        },
+        {
+          "target": "route:#/memos",
+          "loadMs": 37,
+          "clickMs": 31,
+          "slowestStep": "Page.enable",
+          "slowestMs": 290,
+          "failedStep": null
+        },
+        {
+          "target": "route:#/guide",
+          "loadMs": 42,
+          "clickMs": 122,
+          "slowestStep": "Page.enable",
+          "slowestMs": 689,
+          "failedStep": null
+        },
+        {
+          "target": "button:#add-memo",
+          "loadMs": 37,
+          "clickMs": 11,
+          "slowestStep": "Page.enable",
+          "slowestMs": 717,
+          "failedStep": null
+        },
+        {
+          "target": "button:#sort-memo",
+          "loadMs": 59,
+          "clickMs": 15,
+          "slowestStep": "Page.enable",
+          "slowestMs": 958,
           "failedStep": null
         },
         {
           "target": "button:#show-tip",
-          "loadMs": 133,
-          "clickMs": 70,
-          "slowestStep": "waitUntilReady",
-          "slowestMs": 222,
+          "loadMs": 53,
+          "clickMs": 67,
+          "slowestStep": "Page.enable",
+          "slowestMs": 496,
           "failedStep": null
         }
       ],
@@ -307,6 +312,7 @@
             "path": "/#/memos"
           },
           "newWindow": false,
+          "inForm": false,
           "submitsForm": false,
           "disabled": false,
           "rect": {
@@ -330,6 +336,7 @@
             "path": "/#/guide"
           },
           "newWindow": false,
+          "inForm": false,
           "submitsForm": false,
           "disabled": false,
           "rect": {
@@ -349,6 +356,7 @@
           "inputType": "text",
           "link": null,
           "newWindow": false,
+          "inForm": false,
           "submitsForm": false,
           "disabled": false,
           "rect": {
@@ -368,6 +376,7 @@
           "inputType": null,
           "link": null,
           "newWindow": false,
+          "inForm": false,
           "submitsForm": false,
           "disabled": false,
           "rect": {
@@ -387,6 +396,7 @@
           "inputType": null,
           "link": null,
           "newWindow": false,
+          "inForm": false,
           "submitsForm": false,
           "disabled": false,
           "rect": {
@@ -406,6 +416,7 @@
           "inputType": null,
           "link": null,
           "newWindow": false,
+          "inForm": false,
           "submitsForm": false,
           "disabled": false,
           "rect": {
@@ -418,6 +429,15 @@
         }
       ],
       "steps": [
+        {
+          "featureId": "input:#memo-input",
+          "screenId": "screen:/",
+          "label": "입력칸",
+          "actions": [
+            "#memo-input 입력칸에 \"점검용 문구\" 입력",
+            "Enter 누름"
+          ]
+        },
         {
           "featureId": "route:#/memos",
           "screenId": "screen:/",
@@ -454,14 +474,6 @@
           ]
         },
         {
-          "featureId": "input:#memo-input",
-          "screenId": "screen:/",
-          "label": "입력칸",
-          "actions": [
-            "#memo-input 입력칸에 \"점검용 문구\" 입력"
-          ]
-        },
-        {
           "featureId": "button:#show-tip",
           "screenId": "screen:#/guide",
           "label": "도움말 보기",
@@ -472,7 +484,8 @@
         }
       ],
       "exploredAll": true,
-      "appearedLater": 0
+      "appearedLater": 0,
+      "lookedAhead": true
     }
   }
 }

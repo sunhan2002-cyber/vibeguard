@@ -43,9 +43,31 @@ export async function scrollThrough({ screens }) {
   return changed;
 }
 
+// 화면이 한 번 그려질 때까지 기다린다. 그림을 그리며 가는 스톱워치도 지금 시각에 맞춰진다.
+export function nextFrame() {
+  return new Promise((resolve) => { requestAnimationFrame(() => resolve()); });
+}
+
+export function scrollToTop() {
+  scrollTo({ top: 0, left: 0, behavior: 'instant' });
+}
+
+// 글자를 넣던 입력칸의 내용을 모두 고른다.
+export function selectTyped() {
+  document.activeElement?.select?.();
+}
+
 // 지금 보이는 주소·제목·글자·입력 상태와 조작할 수 있는 요소, 원문 태그 번호가 붙은 요소의 위치를 한 번에 읽는다.
 // 화면이 아주 크면 앞부분까지만 읽는다. 읽지 못한 뒤쪽의 변화는 '변화 없음'이 되어 미확인으로 남는다.
-export function readScreen({ sourceAttribute, tagIndexes = [] }) {
+// opened: 마지막 동작으로 새 화면이 열렸다고 보고, 화면의 나이(age)를 그때부터 다시 센다.
+export function readScreen({ sourceAttribute, tagIndexes = [], opened = false }) {
+  // 나이는 화면 속 시계로 잰다. 서버에서 재면 컴퓨터가 바쁠 때 화면마다 다르게 어긋나, 저절로 바뀐 것과 동작의 결과를 가릴 수 없다.
+  const times = globalThis.vibeguardTimes ??= (() => {
+    const start = performance.getEntriesByType('navigation')[0]?.domInteractive ?? 0;
+    for (const type of ['mouseup', 'keydown', 'input']) addEventListener(type, () => { times.actedAt = performance.now(); }, true);
+    return { openedAt: start, actedAt: start };
+  })();
+  if (opened) times.openedAt = times.actedAt;
   const MAX_LINES = 2000;
   const MAX_CONTROLS = 500;
   const clean = (text) => (text || '').replace(/\s+/g, ' ').trim();
@@ -96,8 +118,13 @@ export function readScreen({ sourceAttribute, tagIndexes = [] }) {
     .filter(visible);
   const controls = allControls.slice(0, MAX_CONTROLS);
   globalThis.vibeguardControls = controls; // aimAt이 같은 요소를 다시 찾지 않고 그대로 쓴다
+  const now = new Date();
   return {
+    age: performance.now() - times.openedAt,
+    sinceAction: performance.now() - times.actedAt,
     route: brief(location.pathname + location.search + location.hash),
+    now: now.getTime(),
+    time: [now.getHours(), now.getMinutes(), now.getSeconds()],
     hasMoreControls: allControls.length > MAX_CONTROLS,
     title: (clean(heading?.innerText) || clean(document.title)).slice(0, 200).toWellFormed(),
     lines: (document.body?.innerText || '').split('\n').map(clean).filter(Boolean).slice(0, MAX_LINES).map(brief),
@@ -113,6 +140,7 @@ export function readScreen({ sourceAttribute, tagIndexes = [] }) {
       inputType: kindOf(element) === 'input' ? (element.type || 'text') : null,
       link: linkOf(element),
       newWindow: element.target === '_blank' || element.hasAttribute('download'),
+      inForm: Boolean(element.form),
       submitsForm: Boolean(element.form) && kindOf(element) === 'button' && element.type !== 'button',
       disabled: Boolean(element.disabled),
       rect: rectOf(element),

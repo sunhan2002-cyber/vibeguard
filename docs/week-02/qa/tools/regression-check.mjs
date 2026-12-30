@@ -1,7 +1,7 @@
 // I-5 · 1주차 시나리오를 합친 제품의 실제 화면에서 다시 검사한다. 기대값은 docs/week-01/qa-matrix.md §4다.
 // 1주차에는 제품이 없어 실행하지 못했다. 구현된 코드 규칙은 A01뿐이라 그 규칙의 기대값만 본다. Q-C09(재검사)는 delivery-check.mjs가 본다.
 //
-// 사용: node docs/week-02/qa/tools/regression-check.mjs --product <PR들을 합친 폴더> [--frontend <빌드한 화면 폴더>] [--source <커밋>]
+// 사용: node docs/week-02/qa/tools/regression-check.mjs --product <제품 폴더> [--frontend <빌드한 화면 폴더>] [--source <커밋>]
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';

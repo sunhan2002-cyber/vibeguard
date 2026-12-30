@@ -106,8 +106,11 @@ export async function launchBrowser({ flags = [...NETWORK_OFF_FLAGS, NO_ACCESSIB
   const listeners = new Set();
   let nextId = 0;
   let endReason = null;
+  let markEnded;
+  const ended = new Promise((resolve) => { markEnded = resolve; }); // 브라우저가 끝난 이유. 명령의 답이 아니라 신호를 기다리는 쪽이 쓴다
   const end = (reason) => {
     endReason ??= reason;
+    markEnded(endReason);
     for (const { reject } of waiting.values()) reject(new PreviewError(endReason));
     waiting.clear();
   };
@@ -163,7 +166,7 @@ export async function launchBrowser({ flags = [...NETWORK_OFF_FLAGS, NO_ACCESSIB
   const close = (reason = 'CLOSED') => (closing ??= shutDown(reason));
 
   const browser = {
-    send, close, profile, executable, pid: child.pid,
+    send, close, ended, profile, executable, pid: child.pid,
     on: (listener) => { listeners.add(listener); return () => listeners.delete(listener); },
   };
   try {

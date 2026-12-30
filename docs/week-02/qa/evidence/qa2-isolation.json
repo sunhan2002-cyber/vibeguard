@@ -1,6 +1,6 @@
 {
   "설명": "로컬 감시 서버(127.0.0.1)에 닿은 연결 기록. 실제 외부 사이트로는 요청하지 않았다.",
-  "실행시각": "2026-12-28T16:34:32.813Z",
+  "실행시각": "2026-12-30T01:30:29.367Z",
   "브라우저": "Edg/159.0.4402.78",
   "차단옵션": [
     "--proxy-server=http://127.0.0.1:9",
@@ -68,7 +68,7 @@
         },
         {
           "kind": "xhr",
-          "count": 5
+          "count": 6
         },
         {
           "kind": "ping",
@@ -123,7 +123,7 @@
         },
         {
           "kind": "xhr",
-          "count": 5
+          "count": 6
         },
         {
           "kind": "ping",
@@ -202,11 +202,6 @@
         "kind": "renderer",
         "readable": true,
         "names": []
-      },
-      {
-        "kind": "utility",
-        "readable": true,
-        "names": []
       }
     ],
     "미리보기설정": [
@@ -221,11 +216,6 @@
         "names": []
       },
       {
-        "kind": "utility",
-        "readable": true,
-        "names": []
-      },
-      {
         "kind": "gpu-process",
         "readable": true,
         "names": []
@@ -236,22 +226,22 @@
         "names": []
       },
       {
-        "kind": "renderer",
-        "readable": true,
-        "names": []
-      },
-      {
-        "kind": "renderer",
-        "readable": true,
-        "names": []
-      },
-      {
-        "kind": "renderer",
-        "readable": true,
-        "names": []
-      },
-      {
         "kind": "utility",
+        "readable": true,
+        "names": []
+      },
+      {
+        "kind": "renderer",
+        "readable": true,
+        "names": []
+      },
+      {
+        "kind": "renderer",
+        "readable": true,
+        "names": []
+      },
+      {
+        "kind": "renderer",
         "readable": true,
         "names": []
       }
