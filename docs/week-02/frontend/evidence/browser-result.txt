@@ -1,0 +1,8 @@
+Chromium 156.0.8078.79
+LIVE / I-5: extensionless UTF-8 upload → A01, clean HTML, unrecognized text, empty request blocked
+LIVE / I-4, I-5: OpenAI endpoint without a key → OPENAI_KEY_MISSING, no retry
+LIVE / FE-1: all five destinations, 390px width, keyboard focus and action feedback
+STUB / FE-2, I-1: click matched observed pixel coordinate and findingId; inferred/cross-run omitted
+STUB / FE-3, I-2: added/edited/excluded + origin, retained/removed/unknown; local consent/cancel, original intact
+STUB / FE-4, I-3: PDF download, ZIP expired/MIME rejection, PR permission denied; no artifact generation or real PR
+STUB / I-4: quota, temporary throttle, invalid AI response, network, preview and partial; no success artifacts on partial

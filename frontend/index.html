@@ -6,7 +6,7 @@
   <title>VibeGuard — 작업대</title>
 </head>
 <body>
-  <a class="skip" href="#code">코드 입력으로 건너뛰기</a>
+  <a class="skip" href="#stage-scan">검사로 건너뛰기</a>
   <div class="app-shell">
     <header class="topbar">
       <div class="brand"><span class="brand-mark" aria-hidden="true">V<span>G</span></span><span>VibeGuard</span></div>
@@ -14,13 +14,22 @@
     </header>
 
     <main>
-      <section class="intro" aria-labelledby="page-title"><h1 id="page-title">VibeGuard</h1></section>
+      <section class="intro" aria-labelledby="page-title">
+        <h1 id="page-title">배포 전 코드 점검</h1>
+      </section>
+      <nav class="workflow-nav" aria-label="점검 순서">
+        <button type="button" data-stage="scan" aria-controls="stage-scan" aria-current="step">검사</button>
+        <button type="button" data-stage="preview" aria-controls="stage-preview">화면 미리보기</button>
+        <button type="button" data-stage="features" aria-controls="stage-features">핵심 기능</button>
+        <button type="button" data-stage="review" aria-controls="stage-review">수정·재검사</button>
+        <button type="button" data-stage="delivery" aria-controls="stage-delivery">결과 받기</button>
+      </nav>
 
-      <div class="workspace">
+      <section class="workspace" id="stage-scan" tabindex="-1" aria-labelledby="scan-title">
         <div class="work-column">
           <section class="panel scan-panel" aria-labelledby="scan-title">
-            <div class="panel-head"><div><p class="section-index">01 / INSPECT</p><h2 id="scan-title">코드 검사</h2></div><span class="panel-symbol" aria-hidden="true">⌘</span></div>
-            <p class="panel-lead">코드를 직접 붙여넣거나 컴퓨터의 텍스트 파일을 불러오세요.</p>
+            <div class="panel-head"><div><h2 id="scan-title">코드 검사</h2></div></div>
+            <p class="panel-lead">코드를 붙여넣거나 텍스트 파일을 여세요. 파일 확장자에 제한이 없어요.</p>
             <form id="scan-form" novalidate>
               <fieldset class="mode-switch">
                 <legend>검사 방식</legend>
@@ -34,20 +43,35 @@
               <div class="input-head"><label class="field-label" for="code">검사할 코드</label><div class="input-tools"><label class="file-button" for="code-file">파일 선택<input id="code-file" type="file" aria-describedby="file-state"></label><button id="load-example" type="button" class="text-button">예제 불러오기</button></div></div>
               <p id="file-state" class="file-state" aria-live="polite">선택한 파일 없음 · 로컬 파일은 선택 후 검사할 때 전송됩니다.</p>
               <textarea id="code" rows="11" spellcheck="false" autocomplete="off" aria-describedby="code-hint code-help" placeholder="여기에 코드를 붙여넣거나 위에서 파일을 선택하세요."></textarea>
-              <p id="code-help" class="microcopy">비밀번호, API 키, 실제 고객 정보가 포함된 코드는 넣지 마세요.</p>
+              <p id="code-help" class="microcopy">검사할 때 코드를 서버에 전송하며 VibeGuard는 원본을 영구 보관하지 않습니다. 비밀번호·API 키·실제 고객 정보가 포함된 코드는 넣지 마세요.</p>
               <p id="code-hint" class="field-error" role="alert" hidden></p>
               <div class="action-row scan-actions"><span class="microcopy">파일은 브라우저에서 읽어 입력칸에 표시합니다.</span><button id="submit" class="primary" type="submit">코드 검사하기 <span aria-hidden="true">↗</span></button></div>
             </form>
           </section>
         </div>
         <aside class="result-column" aria-labelledby="result-title">
-          <div class="result-heading"><p class="section-index">02 / RESULT</p><h2 id="result-title">검사 결과</h2></div>
+          <div class="result-heading"><h2 id="result-title">검사 결과</h2></div>
           <section id="result" aria-live="polite" aria-label="검사 결과"><div class="result-placeholder"><span class="result-glyph" aria-hidden="true">{ }</span><strong>아직 검사한 코드가 없습니다</strong><p>코드를 입력하고 검사를 시작하면 이곳에 확인 결과가 나타납니다.</p></div></section>
           <p class="result-disclaimer">VibeGuard의 결과는 검사한 범위에 한정됩니다. AI 제안은 직접 확인해 주세요.</p>
         </aside>
-      </div>
+      </section>
+      <section class="workflow-stage" id="stage-preview" aria-labelledby="preview-title" hidden>
+        <h2 id="preview-title" tabindex="-1">화면 미리보기</h2>
+        <div id="preview-body"></div>
+      </section>
+      <section class="workflow-stage" id="stage-features" aria-labelledby="features-title" hidden>
+        <h2 id="features-title" tabindex="-1">핵심 기능</h2>
+        <div id="features-body"></div>
+      </section>
+      <section class="workflow-stage" id="stage-review" aria-labelledby="review-title" hidden>
+        <h2 id="review-title" tabindex="-1">수정·재검사</h2>
+        <div id="review-body"></div>
+      </section>
+      <section class="workflow-stage" id="stage-delivery" aria-labelledby="delivery-title" hidden>
+        <h2 id="delivery-title" tabindex="-1">결과 받기</h2>
+        <div id="delivery-body"></div>
+      </section>
     </main>
-    <footer>VIBEGUARD <span>CAPSTONE / WORK IN PROGRESS</span></footer>
   </div>
   <script type="module" src="/src/main.js"></script>
 </body>

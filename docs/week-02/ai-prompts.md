@@ -1,5 +1,7 @@
 # 2주차 팀원별 AI 작업 지시문
 
+통합 단계에서는 [담당자별 추가 과제와 AI 지시문](integration/README.md)을 사용한다.
+
 각 블록을 담당자가 자기 AI에게 그대로 붙여넣는다. 상세 배분은 [과제 배분](team-work-plan.md), 항목별 완료 판정은 [검증 기준](verification.md), 전체 범위는 [남은 기능](remaining-scope.md)에 있다.
 
 ## 선한 · W02-PM-01
@@ -43,7 +45,7 @@ BE-1: 키 없음/무효, 사용량·잔액 부족, 일시적 429, 네트워크·
 ```text
 나는 VibeGuard DB 담당 민우다. 저장소 sunhan2002-cyber/vibeguard의 main에서 HOMEWORK_PROCESS.md, docs/decisions.md, docs/week-01/data-contract.md, docs/week-01/db/ 자료, docs/week-02/remaining-scope.md, team-work-plan.md, verification.md와 코드·PR을 확인해라. 역할은 원광 백엔드, 태환 프론트, 민우 DB, 기훈 QA·브라우저, 선한 기획이다. W02-DB-01만 맡고 타인 구현을 합의 없이 바꾸지 마라.
 
-목표는 한 실행에 검사·화면 근거·사용자 보완 기능·수정 전후·ZIP/PDF/PR 상태를 정확히 연결하는 것이다. D3 원본 코드 영구 비저장 및 서버 비밀키 기반 지문 정책, D5 사용자 수정 적용 선택을 지켜라. 보관/삭제 정책이 미확정이면 선택지와 영향을 선한에게 제시하고 독립 설계·테스트를 계속해라.
+목표는 한 실행에 검사·화면 근거·사용자 보완 기능·수정 전후·ZIP/PDF/PR 상태를 정확히 연결하는 것이다. D3 원본 코드 영구 비저장 및 서버 비밀키 기반 지문 정책, D5 사용자 수정 적용 선택을 지켜라. 기록과 지문의 30일 자동 삭제 및 직접 삭제, ZIP/PDF 1시간 만료, AI 설명 이력 비저장을 적용해라.
 
 DB-1: scanRunId/findingId/기능 항목 ID/산출물 ID, pending/running/completed/partial/failed, 전후 관계, 자동 관측/사용자 보완 출처를 스키마·API 계약에 반영하고 원광 백엔드와 실제 저장·조회로 연결해라. DB-2: 합성 비밀값으로 DB·로그·메타데이터의 원본/비밀값 비저장을 검증하되 증거에 값을 노출하지 마라. DB-3: 부분 실패 재시도, 적용 전후, 산출물 만료·삭제에서 상태가 섞이지 않는지 테스트해라. 정책 없이 이미지/ZIP 원문을 DB에 넣지 마라.
 
