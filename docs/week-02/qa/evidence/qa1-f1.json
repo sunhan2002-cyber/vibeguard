@@ -2,14 +2,14 @@
   "브라우저": "Edg/159.0.4402.78",
   "실행파일": "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
   "Node": "v22.23.2",
-  "실행시각": "2026-12-28T16:31:52.846Z",
+  "실행시각": "2026-12-30T00:14:25.023Z",
   "예제": "F1-memo.html",
   "코드검사": {
-    "inspectionId": "5285b341-752b-464a-93d6-4c26610c9e5e",
+    "inspectionId": "3bb26921-a6eb-4758-af0c-96f24fb39025",
     "status": "completed",
     "findings": [
       {
-        "findingId": "5285b341-752b-464a-93d6-4c26610c9e5e:1",
+        "findingId": "3bb26921-a6eb-4758-af0c-96f24fb39025:1",
         "ruleId": "A01",
         "severity": "high",
         "location": {
@@ -28,7 +28,7 @@
     "skippedRules": []
   },
   "미리보기": {
-    "scanRunId": "5285b341-752b-464a-93d6-4c26610c9e5e",
+    "scanRunId": "3bb26921-a6eb-4758-af0c-96f24fb39025",
     "status": "completed",
     "reason": null,
     "appliedRules": [
@@ -36,7 +36,7 @@
     ],
     "skippedRules": [],
     "workflow": {
-      "scanRunId": "5285b341-752b-464a-93d6-4c26610c9e5e",
+      "scanRunId": "3bb26921-a6eb-4758-af0c-96f24fb39025",
       "preview": {
         "status": "ready",
         "imageUrl": null,
@@ -49,7 +49,7 @@
         },
         "markers": [
           {
-            "findingId": "5285b341-752b-464a-93d6-4c26610c9e5e:1",
+            "findingId": "3bb26921-a6eb-4758-af0c-96f24fb39025:1",
             "x": 640,
             "y": 223,
             "rect": {
@@ -63,7 +63,7 @@
             "shown": 1
           },
           {
-            "findingId": "5285b341-752b-464a-93d6-4c26610c9e5e:browser:1",
+            "findingId": "3bb26921-a6eb-4758-af0c-96f24fb39025:browser:1",
             "x": 759,
             "y": 317,
             "rect": {
@@ -96,7 +96,8 @@
           "status": "verified",
           "effect": {
             "route": "#/memos"
-          }
+          },
+          "seenAt": 1798589670814
         },
         {
           "featureId": "route:#/guide",
@@ -107,7 +108,8 @@
           "effect": {
             "route": "#/guide",
             "title": "사용 안내"
-          }
+          },
+          "seenAt": 1798589670814
         },
         {
           "featureId": "input:#memo-input",
@@ -117,7 +119,8 @@
           "status": "verified",
           "effect": {
             "accepts": true
-          }
+          },
+          "seenAt": 1798589673713
         },
         {
           "featureId": "button:#add-memo",
@@ -136,7 +139,8 @@
             "states": [
               "memo-input {\"value\":\"\"}"
             ]
-          }
+          },
+          "seenAt": 1798589671715
         },
         {
           "featureId": "button:#sort-memo",
@@ -171,15 +175,16 @@
           "status": "verified",
           "effect": {
             "added": [
-              "메모는 이 화면을 닫으면 사라집니다."
+              "메모는 이 화면을 닫으면 사라집니다"
             ]
-          }
+          },
+          "seenAt": 1798589672257
         }
       ]
     },
     "findings": [
       {
-        "findingId": "5285b341-752b-464a-93d6-4c26610c9e5e:browser:1",
+        "findingId": "3bb26921-a6eb-4758-af0c-96f24fb39025:browser:1",
         "ruleId": "SCR01",
         "source": "browser",
         "severity": "medium",
@@ -210,10 +215,10 @@
         "maxActions": 20,
         "parallel": 3
       },
-      "durationMs": 6824,
+      "durationMs": 4290,
       "browser": {
         "version": "Edg/159.0.4402.78",
-        "startMs": 1317
+        "startMs": 646
       },
       "blocked": [],
       "missingFiles": [],
@@ -221,58 +226,58 @@
       "timings": [
         {
           "target": "first",
-          "loadMs": 116,
+          "loadMs": 64,
           "clickMs": null,
           "slowestStep": "waitUntilReady",
-          "slowestMs": 219,
-          "failedStep": null
-        },
-        {
-          "target": "route:#/memos",
-          "loadMs": 254,
-          "clickMs": 76,
-          "slowestStep": "load",
-          "slowestMs": 254,
-          "failedStep": null
-        },
-        {
-          "target": "route:#/guide",
-          "loadMs": 254,
-          "clickMs": 74,
-          "slowestStep": "load",
-          "slowestMs": 254,
-          "failedStep": null
-        },
-        {
-          "target": "button:#add-memo",
-          "loadMs": 281,
-          "clickMs": 11,
-          "slowestStep": "waitUntilReady",
-          "slowestMs": 351,
-          "failedStep": null
-        },
-        {
-          "target": "button:#sort-memo",
-          "loadMs": 252,
-          "clickMs": 27,
-          "slowestStep": "load",
-          "slowestMs": 251,
+          "slowestMs": 202,
           "failedStep": null
         },
         {
           "target": "input:#memo-input",
-          "loadMs": 171,
-          "clickMs": 28,
+          "loadMs": 113,
+          "clickMs": 6,
+          "slowestStep": "waitUntilReady",
+          "slowestMs": 218,
+          "failedStep": null
+        },
+        {
+          "target": "route:#/memos",
+          "loadMs": 117,
+          "clickMs": 37,
+          "slowestStep": "waitUntilReady",
+          "slowestMs": 218,
+          "failedStep": null
+        },
+        {
+          "target": "route:#/guide",
+          "loadMs": 98,
+          "clickMs": 37,
           "slowestStep": "waitUntilReady",
           "slowestMs": 216,
           "failedStep": null
         },
         {
-          "target": "button:#show-tip",
-          "loadMs": 133,
-          "clickMs": 70,
+          "target": "button:#add-memo",
+          "loadMs": 33,
+          "clickMs": 18,
           "slowestStep": "waitUntilReady",
-          "slowestMs": 222,
+          "slowestMs": 220,
+          "failedStep": null
+        },
+        {
+          "target": "button:#sort-memo",
+          "loadMs": 48,
+          "clickMs": 2,
+          "slowestStep": "waitUntilReady",
+          "slowestMs": 203,
+          "failedStep": null
+        },
+        {
+          "target": "button:#show-tip",
+          "loadMs": 31,
+          "clickMs": 12,
+          "slowestStep": "waitUntilReady",
+          "slowestMs": 221,
           "failedStep": null
         }
       ],
@@ -307,6 +312,7 @@
             "path": "/#/memos"
           },
           "newWindow": false,
+          "inForm": false,
           "submitsForm": false,
           "disabled": false,
           "rect": {
@@ -330,6 +336,7 @@
             "path": "/#/guide"
           },
           "newWindow": false,
+          "inForm": false,
           "submitsForm": false,
           "disabled": false,
           "rect": {
@@ -349,6 +356,7 @@
           "inputType": "text",
           "link": null,
           "newWindow": false,
+          "inForm": false,
           "submitsForm": false,
           "disabled": false,
           "rect": {
@@ -368,6 +376,7 @@
           "inputType": null,
           "link": null,
           "newWindow": false,
+          "inForm": false,
           "submitsForm": false,
           "disabled": false,
           "rect": {
@@ -387,6 +396,7 @@
           "inputType": null,
           "link": null,
           "newWindow": false,
+          "inForm": false,
           "submitsForm": false,
           "disabled": false,
           "rect": {
@@ -406,6 +416,7 @@
           "inputType": null,
           "link": null,
           "newWindow": false,
+          "inForm": false,
           "submitsForm": false,
           "disabled": false,
           "rect": {
@@ -419,12 +430,12 @@
       ],
       "steps": [
         {
-          "featureId": "route:#/memos",
+          "featureId": "input:#memo-input",
           "screenId": "screen:/",
-          "label": "메모 (#/memos)",
+          "label": "입력칸",
           "actions": [
             "#memo-input 입력칸에 \"점검용 문구\" 입력",
-            "route:#/memos 누름"
+            "Enter 누름"
           ]
         },
         {
@@ -434,6 +445,15 @@
           "actions": [
             "#memo-input 입력칸에 \"점검용 문구\" 입력",
             "route:#/guide 누름"
+          ]
+        },
+        {
+          "featureId": "route:#/memos",
+          "screenId": "screen:/",
+          "label": "메모 (#/memos)",
+          "actions": [
+            "#memo-input 입력칸에 \"점검용 문구\" 입력",
+            "route:#/memos 누름"
           ]
         },
         {
@@ -454,14 +474,6 @@
           ]
         },
         {
-          "featureId": "input:#memo-input",
-          "screenId": "screen:/",
-          "label": "입력칸",
-          "actions": [
-            "#memo-input 입력칸에 \"점검용 문구\" 입력"
-          ]
-        },
-        {
           "featureId": "button:#show-tip",
           "screenId": "screen:#/guide",
           "label": "도움말 보기",
@@ -472,7 +484,8 @@
         }
       ],
       "exploredAll": true,
-      "appearedLater": 0
+      "appearedLater": 0,
+      "lookedAhead": true
     }
   }
 }

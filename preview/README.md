@@ -4,7 +4,7 @@
 
 - 외부 패키지는 쓰지 않는다. 컴퓨터에 설치된 Edge나 Chrome을 쓰고, 다른 위치에 있으면 환경 변수 `BROWSER_PATH`로 알려 준다.
 - 시험: `npm test --prefix preview`
-- 제품 서버와 잇는 코드는 원광의 PR #22에 있다. 태환의 PR #18 화면까지 합친 후보에서 확인한 결과는 [QA 보고서](../docs/week-02/qa/README.md)에 있다.
+- 제품 서버와 잇는 코드는 `backend/integration.js`에 있다. 제품에서 확인한 결과는 [QA 보고서](../docs/week-02/qa/README.md)에 있다.
 
 ## 서버에서 부르기
 
