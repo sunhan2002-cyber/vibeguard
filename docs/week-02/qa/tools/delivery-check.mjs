@@ -167,7 +167,19 @@ async function recheckOwnEdit({ applied }) {
     blank.status === 'partial' && blank.findings?.length === 1 && blank.workflow?.verification?.performed === false, `${answer(blank)} · 문제 ${blank.findings?.length ?? 0}개`, { 담당: '기훈' });
 }
 
-// 6) 수정 요청이 잘못됐을 때 원인을 알려 주는지
+// 6) 승인한 수정본의 화면이 뜨지 않는 경우. 대체 설명을 넣은 수정본에서만 끝나지 않는 반복이 돈다
+async function recheckWithoutScreen() {
+  const stuck = code.replace('</body>', "<script>if (document.querySelector('img[alt]')) for (;;);</script></body>");
+  const run = await inspect(stuck);
+  await saveList(run, '메모추가');
+  const { proposalId } = await propose(run.inspectionId, stuck);
+  const rechecked = await decide(proposalId, true, stuck);
+  const zip = await make(proposalId, 'zip', { code: stuck });
+  check('I-2', '승인한 수정본의 화면이 뜨지 않으면, 비교하지 못했다고 알리고 ZIP을 만들지 않는다',
+    run.status === 'completed' && rechecked.status === 'partial' && rechecked.verification?.performed === false && zip.http === 409, `승인 ${answer(rechecked)}, 판정 ${rechecked.verification?.reason ?? '없음'}, ZIP ${answer(zip)}`, { 담당: '기훈' });
+}
+
+// 7) 수정 요청이 잘못됐을 때 원인을 알려 주는지
 async function explainRefusals({ run, proposalId }) {
   const results = await Promise.all([decide(randomUUID(), true), decide(proposalId, true), propose(run.inspectionId, `${code}\n`)]);
   check('I-4', '만료되거나 모르는 수정안, 두 번 승인, 검사한 것과 다른 코드는 원인이 드러나는 오류로 답한다',
@@ -179,7 +191,7 @@ async function explainRefusals({ run, proposalId }) {
 try {
   await server.control({ marker, env: { OPENAI_API_KEY: 'synthetic' } });
   const [done, , oldId] = await Promise.all([correct(), blockUnverified(), keepAiTextOut()]);
-  const [urls] = await Promise.all([openFiles(done), recheckOwnEdit(done)]);
+  const [urls] = await Promise.all([openFiles(done), recheckOwnEdit(done), recheckWithoutScreen()]);
   await requestPullRequest(done, urls);
   await explainRefusals(done);
 

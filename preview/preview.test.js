@@ -148,12 +148,14 @@ test('누르지 못했거나 끝까지 보지 못했으면 미확인으로 남�
   assert.equal(verdict(other('x', 'unverified', 'NO_VISIBLE_CHANGE'), [other('x', 'unverified', 'NO_VISIBLE_CHANGE')]), 'unknown NO_VISIBLE_CHANGE');
 });
 
-test('이전 코드가 없거나 화면을 열지 못했으면 비교하지 않았다고 알린다', () => {
+test('이전 코드가 없거나 화면을 열지 못했으면 판정을 내지 않고, 비교하지 못했다고만 알린다', () => {
   const failed = { status: 'failed', workflow: { features: [] }, observation: {} };
   const good = runOf([verified('add', { added: ['가'] })]);
-  assert.deepEqual([undefined, failed].map((before) => compareFeatures(before, good)).map(({ performed, reason }) => [performed, reason]), [[false, 'NO_PREVIOUS_CODE'], [false, 'BEFORE_PREVIEW_FAILED']]);
-  const result = compareFeatures(good, failed);
-  assert.deepEqual([result.performed, result.reason, result.features[0].status], [false, 'AFTER_PREVIEW_FAILED', 'unknown']);
+  // 판정이 하나라도 섞이면 DB가 COMPARISON_NOT_PERFORMED로 거부한다. 사용자가 추가한 기능도 마찬가지다.
+  const user = [{ featureId: 'local:1', type: 'button', label: 'add' }];
+  for (const [before, after, reason] of [[undefined, good, 'NO_PREVIOUS_CODE'], [failed, good, 'BEFORE_PREVIEW_FAILED'], [good, failed, 'AFTER_PREVIEW_FAILED']]) {
+    assert.deepEqual(compareFeatures(before, after, user), { performed: false, reason, features: [], added: [] });
+  }
 });
 
 test('사용자가 추가한 기능은 관측한 이름과 맞을 때만 판정하고, 아니면 미확인이다', () => {

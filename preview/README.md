@@ -31,7 +31,7 @@ const response = {
 const { performed, reason, features } = compareFeatures(before, after, userFeatures);
 ```
 
-`performed`가 `false`면 비교하지 못한 것이다. 이전 코드가 없을 때도 그렇다. 이때 기능 목록이 비어 있어도 "사라진 기능 없음"으로 보여 주면 안 된다.
+`performed`가 `false`면 비교하지 못한 것이고 `features`는 비어 있다. 이전 코드가 없을 때도 그렇다. "사라진 기능 없음"이 아니라 모든 기능을 확인하지 못했다는 뜻이므로, 이상이 없는 것처럼 보여 주면 안 된다.
 
 `previewCode`는 사용자 코드가 어떻게 생겼든 오류를 던지지 않는다. 화면을 열지 못하면 `status: 'failed'`와 이유를 돌려주므로, 이미 끝난 코드 검사 결과는 그대로 쓸 수 있다.
 

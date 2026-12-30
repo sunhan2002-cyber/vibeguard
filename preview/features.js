@@ -452,9 +452,11 @@ function judge(before, after, afterComplete) {
 
 // 두 미리보기 결과(previewCode의 반환값)를 비교한다. 전후 모두 실제로 눌러 같은 결과를 본 기능만 '유지'다.
 export function compareFeatures(beforeRun, afterRun, userFeatures = []) {
-  // 이전 코드가 없거나 화면을 열지 못했으면 비교하지 않았다고 알린다. 빈 목록을 '이상 없음'으로 읽으면 안 된다.
+  // 이전 코드가 없거나 화면을 열지 못했으면 비교하지 않았다고만 알리고 판정은 내지 않는다. 빈 목록을 '이상 없음'으로 읽으면 안 된다.
+  // 비교하지 못한 검사에 판정이 섞이면 DB가 저장을 거부해 검사 전체가 실패한다. 기능은 DB가 모두 미확인으로 채운다.
   const unavailable = !beforeRun ? 'NO_PREVIOUS_CODE' : beforeRun.status === 'failed' ? 'BEFORE_PREVIEW_FAILED' : afterRun.status === 'failed' ? 'AFTER_PREVIEW_FAILED' : null;
-  const before = { features: beforeRun?.workflow.features ?? [] };
+  if (unavailable) return { performed: false, reason: unavailable, features: [], added: [] };
+  const before = { features: beforeRun.workflow.features };
   const after = { features: afterRun.workflow.features, complete: afterRun.observation.exploredAll === true };
   const plain = (text) => (text || '').replace(/\s+/g, '').toLowerCase();
   const left = new Set(after.features);
@@ -470,7 +472,7 @@ export function compareFeatures(beforeRun, afterRun, userFeatures = []) {
       (feature.status === 'verified' && take(feature, (item) => item.status === 'verified' && sameEffect(item, feature))));
   }
   // 한쪽만 나중에 보이는 것까지 보았으면, 결과가 달라도 코드가 달라진 것인지 알 수 없다.
-  const sameWatch = beforeRun?.observation.lookedAhead === afterRun.observation.lookedAhead;
+  const sameWatch = beforeRun.observation.lookedAhead === afterRun.observation.lookedAhead;
   const results = [...pairs].map(([feature, match]) => {
     const verdict = judge(feature, match, after.complete);
     if (match && !sameWatch && ['changed', 'removed'].includes(verdict.status)) Object.assign(verdict, { status: 'unknown', reason: 'CHECK_INCOMPLETE' });
@@ -484,5 +486,5 @@ export function compareFeatures(beforeRun, afterRun, userFeatures = []) {
       (plain(item.label) === plain(label) || (type === 'route' && item.featureId === `route:${label.trim()}`)));
     return { featureId, type, label, source: 'user', ...(known ? { status: known.status, reason: known.reason } : { status: 'unknown', reason: 'NOT_OBSERVED' }) };
   });
-  return { performed: !unavailable, ...(unavailable && { reason: unavailable }), features: [...results, ...fromUser], added: [...left].map(({ featureId, type, label }) => ({ featureId, type, label })) };
+  return { performed: true, features: [...results, ...fromUser], added: [...left].map(({ featureId, type, label }) => ({ featureId, type, label })) };
 }
