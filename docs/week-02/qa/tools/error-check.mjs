@@ -1,7 +1,7 @@
 // I-4·I-5 · E1 아홉 가지 AI 실패를 만들어, 태환의 실제 화면이 제품 서버의 원인·재시도 여부를 그대로 알리는지 확인한다.
 // 키 없음만 실제 상황이고, 나머지는 OpenAI 응답을 정해 둔 대역이다(product-stubs.mjs). OpenAI에는 요청하지 않는다.
 //
-// 사용: node docs/week-02/qa/tools/error-check.mjs --product <PR들을 합친 폴더> [--frontend <빌드한 화면 폴더>] [--source <커밋>]
+// 사용: node docs/week-02/qa/tools/error-check.mjs --product <제품 폴더> [--frontend <빌드한 화면 폴더>] [--source <커밋>]
 import path from 'node:path';
 import { launchBrowser } from '../../../../preview/browser.js';
 import { fixture, option, save, startReport } from './common.mjs';

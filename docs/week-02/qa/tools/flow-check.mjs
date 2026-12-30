@@ -1,7 +1,7 @@
 // I-2·I-3·I-4 · 제품 화면의 버튼만 눌러 목록 보완 → 수정안 → 재검사 → ZIP·PDF·PR → 기록 삭제를 끝까지 해 본다.
 // 서버와 브라우저는 실제다. AI 키와 GitHub 연결을 넘기지 않으므로 바깥으로 요청하지 않는다.
 //
-// 사용: node docs/week-02/qa/tools/flow-check.mjs --product <PR들을 합친 폴더> [--frontend <빌드한 화면 폴더>] [--source <커밋>]
+// 사용: node docs/week-02/qa/tools/flow-check.mjs --product <제품 폴더> [--frontend <빌드한 화면 폴더>] [--source <커밋>]
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -144,6 +144,26 @@ async function correctPartly() {
     canSave && answer?.http === 200, `저장 버튼 ${canSave ? '있음' : '없음'} · 승인 ${answer?.http} ${answer?.error?.code ?? ''} · ${says}`, { 담당: '원광' });
 }
 
+// 6) 수정안을 쓰지 않는 사용자. 문제가 없는 검사의 PDF를 받고, 코드를 직접 고쳐(F2) 다시 검사한다. 서버는 둘 다 된다(delivery-check.mjs).
+async function withoutProposal() {
+  const inspectNow = async (name) => { await screen.submit(fixture(name)); return answers.findLast((item) => item.pathname === '/api/inspections'); };
+  const run = await inspectNow('F1-memo-fixed.html');
+  await screen.press(screen.button('결과 받기'));
+  const canMake = await screen.ask(`!!(${screen.button('PDF 생성')})`);
+  if (canMake) await act('PDF 생성');
+  const pdf = canMake ? await receive('점검 결과 PDF 다운로드', 'vibeguard.pdf') : Buffer.alloc(0);
+  check('I-3', '수정안을 적용하지 않은 완료 검사도 화면에서 PDF를 받을 수 있다 (BE-3)',
+    pdf.length > 0 && pdfLines(pdf).join('\n').includes(run.inspectionId), `검사 ${run.status} · PDF 생성 버튼 ${canMake ? '있음' : '없음'}`, FE);
+
+  const again = await inspectNow('F2-memo-lost-button.html');
+  const title = await screen.ask(`document.querySelector('#result h2').textContent`);
+  await screen.press(screen.button('수정·재검사'));
+  const rows = await rowsOf(screen, 'review');
+  save('qa3-product-own-edit.png', await screen.shot());
+  check('I-2', '화면에서 코드를 직접 고쳐(F2) 다시 검사하면 ‘문제 없음’으로 끝내지 않고 메모 추가가 사라졌다고 알린다', rows.includes('메모 추가 사라짐') && !title.includes('문제 없음'),
+    `검사 결과 ‘${title}’ · 서버의 비교 ${again.workflow.verification ? '있음' : '없음(이전 실행 ID를 보내지 않음)'} · 화면의 기능 ${rows.length}개 중 사라짐 ${rows.filter((row) => row.endsWith('사라짐')).length}개`, FE);
+}
+
 try {
   const edited = await editList();
   const result = await correct(edited);
@@ -151,10 +171,11 @@ try {
   await removeRecord(edited);
   save('qa3-product-flow.png', makeApng(frames, 1500));
   await correctPartly();
+  await withoutProposal();
 } finally {
   await browser.close();
   ui.close();
   await server.stop();
   rmSync(downloads, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
 }
-finish('qa3-product-flow.json', { 설명: '제품 서버(backend/server.js)와 태환 화면을 이어, 화면의 버튼만 눌러 본 결과. 합치기 전 PR들을 한 폴더에 모은 것이다.', 브라우저: browser.version });
+finish('qa3-product-flow.json', { 설명: '제품 서버(backend/server.js)와 태환 화면을 이어, 화면의 버튼만 눌러 본 결과.', 브라우저: browser.version });

@@ -1,12 +1,12 @@
 // I-2·I-3·D6·D9·D10 · 제품 서버에서 수정 승인 → 재검사 → ZIP·PDF·PR → 만료·삭제를 차례로 확인한다.
 // 화면을 거치지 않고 서버에 직접 요청한다. 화면의 버튼으로 하는 확인은 flow-check.mjs에 있다. 시계와 OpenAI·GitHub 응답은 대역이고, 바깥으로 요청하지 않는다.
 //
-// 사용: node docs/week-02/qa/tools/delivery-check.mjs --product <PR들을 합친 폴더> [--source <커밋>]
+// 사용: node docs/week-02/qa/tools/delivery-check.mjs --product <제품 폴더> [--source <커밋>]
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { compareFeatures, previewCode } from '../../../../preview/preview.js';
+import { previewCode } from '../../../../preview/preview.js';
 import { extract, fixture, option, readWhenFree, same, save, startReport } from './common.mjs';
 import { pdfLines } from './pdf-text.mjs';
 import { startProduct, wait } from './ui-driver.mjs';
@@ -63,7 +63,7 @@ async function correct() {
   const record = await stored(run.inspectionId);
   check('I-2', '판정이 같은 실행과 목록 버전에 저장된다',
     record.workflow.verification.afterScanRunId === applied.inspectionId && record.workflow.verification.featureListVersion === 2 && same(verdicts(record.workflow.verification), found));
-  return { run, applied, proposalId, record, userItems };
+  return { run, applied, proposalId, record };
 }
 
 // 2) 확인하지 못한 것이 남으면 결과 파일을 만들지 않는다
@@ -152,19 +152,19 @@ async function requestPullRequest({ applied, proposalId }, urls) {
   notCompared('I-3', '실제 저장소에 PR을 만들고 주소를 연다', '시험용 저장소와 연결, PR 생성 승인이 아직 없다', { 담당: `${BE}·선한` });
 }
 
-// 5) 직접 고친 코드를 다시 검사하는 경우. 저장한 목록으로 판정하는 일은 아직 제품 API가 없어 모듈 함수로 따로 확인한다
-async function recheckOwnEdit({ applied, userItems }) {
-  const lost = fixture('F2-memo-lost-button.html');
-  const [again, before, after] = await Promise.all([
-    inspect(lost, { previousScanRunId: applied.inspectionId }),
-    previewCode({ code: applied.correctedCode, scanRunId: randomUUID() }), previewCode({ code: lost, scanRunId: randomUUID() }),
-  ]);
-  const found = verdicts(compareFeatures(before, after, userItems));
-  check('I-2', '저장한 목록으로 F1 수정본과 F2를 비교하면 메모 추가가 사라짐이다 (제품이 쓰는 판정 함수를 도구가 직접 부름)',
-    matches(found, { ...UNCHANGED, 'button:#add-memo': 'removed NOT_ON_SCREEN', 'button:#sort-memo': 'retained', 'button:#clear-memo': 'unknown RISKY_ACTION', '사용자 추가': 'removed NOT_ON_SCREEN' }), JSON.stringify(found));
+// 5) 사용자가 직접 고친 코드를 이전 실행과 이어 다시 검사하는 경우. 화면은 아직 이전 실행 ID를 보내지 않는다(flow-check.mjs)
+async function recheckOwnEdit({ applied }) {
+  await saveList(applied, '메모추가');
+  const again = await inspect(fixture('F2-memo-lost-button.html'), { previousScanRunId: applied.inspectionId });
   const { verification } = (await stored(again.inspectionId)).workflow;
-  check('I-2', '직접 고친 코드(F2)를 이전 실행과 이어 다시 검사하면, 제품이 사라진 메모 추가를 알린다', verdicts(verification ?? {})['button:#add-memo']?.startsWith('removed') ?? false,
-    verification ? JSON.stringify(verdicts(verification)) : `검사 상태 ${again.status}, 문제 ${again.findings.length}개, 전후 비교 없음`, { 담당: `${BE}·태환` });
+  const found = verdicts(verification);
+  check('I-2', '직접 고친 코드(F2)를 이전 실행과 이어 다시 검사하면, 보완한 목록으로 비교해 메모 추가를 사라짐으로 알린다',
+    verification?.beforeScanRunId === applied.inspectionId && matches(found, { ...UNCHANGED, 'button:#add-memo': 'removed NOT_ON_SCREEN', 'button:#sort-memo': 'retained', 'button:#clear-memo': 'unknown RISKY_ACTION', '사용자 추가': 'removed NOT_ON_SCREEN' }), verification ? JSON.stringify(found) : `검사 상태 ${again.status}, 전후 비교 없음`, { 담당: BE });
+
+  // 고치다가 화면이 뜨지 않게 된 코드. 비교는 못 해도 코드 검사에서 찾은 문제는 알려야 한다.
+  const blank = await inspect(fixture('F3/04-blank-screen.html').replace('<div id="app">', '<img src="x.png" hidden><div id="app">'), { previousScanRunId: applied.inspectionId });
+  check('I-2', '고친 코드의 화면이 뜨지 않으면, 찾은 문제는 알리고 비교하지 못했다고 답한다',
+    blank.status === 'partial' && blank.findings?.length === 1 && blank.workflow?.verification?.performed === false, `${answer(blank)} · 문제 ${blank.findings?.length ?? 0}개`, { 담당: '기훈' });
 }
 
 // 6) 수정 요청이 잘못됐을 때 원인을 알려 주는지

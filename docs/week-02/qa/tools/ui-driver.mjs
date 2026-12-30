@@ -40,7 +40,7 @@ export async function serveUi(frontend, answerApi) {
 // 그 폴더의 제품 서버(backend/server.js)를 따로 띄운다. DB, 지문 키, 임시 폴더는 시험용으로 만들고 끝나면 지운다. AI 키는 넘기지 않는다.
 // stubs: true면 시계와 OpenAI·GitHub 응답을 control()로 정할 수 있다(product-stubs.mjs). 서버 코드는 바꾸지 않는다.
 export async function startProduct(folder, { stubs = false } = {}) {
-  if (!folder) throw new Error('--product <PR들을 합친 폴더>를 적어야 한다. 만드는 방법은 docs/week-02/qa/README.md의 ‘시험한 환경’에 있다.');
+  if (!folder) throw new Error('--product <제품 폴더>를 적어야 한다. 저장소 맨 위에서는 --product . 이다. 준비하는 방법은 docs/week-02/qa/README.md의 ‘시험한 환경’에 있다.');
   const probe = http.createServer();
   const port = await listen(probe);
   await new Promise((resolve) => probe.close(resolve));
