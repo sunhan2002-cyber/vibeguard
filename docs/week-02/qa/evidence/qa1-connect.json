@@ -1,7 +1,7 @@
 {
   "설명": "연결 확인용 서버로 이은 결과. 제품 서버의 결과가 아니다.",
   "브라우저": "Edg/159.0.4402.78",
-  "실행시각": "2026-12-30T00:14:23.901Z",
+  "실행시각": "2026-12-30T01:30:20.269Z",
   "Node": "v22.23.2",
   "시험한커밋": "확인용 서버 + main 8a485f0의 화면",
   "예제줄바꿈": "LF",
@@ -96,7 +96,7 @@
       "확인": "390px: 2번 마커가 ‘순서 바꾸기’를 가린 공지 위에 있다",
       "결과": "통과",
       "방법": "실제",
-      "값": "마커 (225, 455) · 공지 {\"x\":224,\"y\":450,\"width\":28,\"height\":9}"
+      "값": "마커 (225, 518) · 공지 {\"x\":224,\"y\":513,\"width\":28,\"height\":9}"
     },
     {
       "조건": "I-1",
@@ -174,7 +174,7 @@
       "확인": "긴 실행(열자마자 끝나지 않음): 15초 안에 실패를 알리고 마커가 없다",
       "결과": "통과",
       "방법": "실제",
-      "값": "LOAD_TIMEOUT · 5818ms"
+      "값": "LOAD_TIMEOUT · 6098ms"
     },
     {
       "조건": "QA-2",
@@ -188,7 +188,7 @@
       "확인": "큰 입력 998,972바이트: 15초 안에 끝까지 보고 #count 버튼도 확인한다",
       "결과": "통과",
       "방법": "실제",
-      "값": "completed · 4302ms"
+      "값": "completed · 11582ms"
     },
     {
       "조건": "QA-2",
@@ -263,7 +263,7 @@
       },
       "응답의마커": [
         {
-          "findingId": "e6f56d43-41dd-492e-b89c-636bd4434191:1",
+          "findingId": "797794f5-e4c3-4f80-bc2b-8c5fe9583484:1",
           "x": 640,
           "y": 223,
           "rect": {
@@ -277,7 +277,7 @@
           "shown": 1
         },
         {
-          "findingId": "e6f56d43-41dd-492e-b89c-636bd4434191:browser:1",
+          "findingId": "797794f5-e4c3-4f80-bc2b-8c5fe9583484:browser:1",
           "x": 759,
           "y": 317,
           "rect": {
@@ -296,22 +296,22 @@
       "화면의마커": [
         {
           "x": 195,
-          "y": 430.5625
+          "y": 493.5625
         },
         {
           "x": 225.296875,
-          "y": 454.515625
+          "y": 517.515625
         }
       ],
       "배너영역": {
         "x": 92,
-        "y": 419,
+        "y": 482,
         "width": 206,
         "height": 24
       },
       "공지영역": {
         "x": 224,
-        "y": 450,
+        "y": 513,
         "width": 28,
         "height": 9
       },
@@ -321,7 +321,7 @@
       },
       "응답의마커": [
         {
-          "findingId": "24ee9378-1703-44d4-a3ea-d75e7d5795af:1",
+          "findingId": "891dac79-115a-46ab-9a2c-5068f9ea4b3f:1",
           "x": 640,
           "y": 223,
           "rect": {
@@ -335,7 +335,7 @@
           "shown": 1
         },
         {
-          "findingId": "24ee9378-1703-44d4-a3ea-d75e7d5795af:browser:1",
+          "findingId": "891dac79-115a-46ab-9a2c-5068f9ea4b3f:browser:1",
           "x": 759,
           "y": 317,
           "rect": {
@@ -355,11 +355,11 @@
     "method": "POST",
     "pathname": "/api/inspections",
     "http": 200,
-    "inspectionId": "e6f56d43-41dd-492e-b89c-636bd4434191",
+    "inspectionId": "797794f5-e4c3-4f80-bc2b-8c5fe9583484",
     "status": "completed",
     "findings": [
       {
-        "findingId": "e6f56d43-41dd-492e-b89c-636bd4434191:1",
+        "findingId": "797794f5-e4c3-4f80-bc2b-8c5fe9583484:1",
         "ruleId": "A01",
         "severity": "high",
         "location": {
@@ -372,7 +372,7 @@
         "snippet": null
       },
       {
-        "findingId": "e6f56d43-41dd-492e-b89c-636bd4434191:browser:1",
+        "findingId": "797794f5-e4c3-4f80-bc2b-8c5fe9583484:browser:1",
         "ruleId": "SCR01",
         "source": "browser",
         "severity": "medium",
@@ -393,10 +393,10 @@
     ],
     "skippedRules": [],
     "workflow": {
-      "scanRunId": "e6f56d43-41dd-492e-b89c-636bd4434191",
+      "scanRunId": "797794f5-e4c3-4f80-bc2b-8c5fe9583484",
       "preview": {
         "status": "ready",
-        "imageUrl": "/api/previews/e6f56d43-41dd-492e-b89c-636bd4434191.png",
+        "imageUrl": "/api/previews/797794f5-e4c3-4f80-bc2b-8c5fe9583484.png",
         "width": 1280,
         "height": 800,
         "viewport": {
@@ -406,7 +406,7 @@
         },
         "markers": [
           {
-            "findingId": "e6f56d43-41dd-492e-b89c-636bd4434191:1",
+            "findingId": "797794f5-e4c3-4f80-bc2b-8c5fe9583484:1",
             "x": 640,
             "y": 223,
             "rect": {
@@ -420,7 +420,7 @@
             "shown": 1
           },
           {
-            "findingId": "e6f56d43-41dd-492e-b89c-636bd4434191:browser:1",
+            "findingId": "797794f5-e4c3-4f80-bc2b-8c5fe9583484:browser:1",
             "x": 759,
             "y": 317,
             "rect": {
@@ -454,7 +454,7 @@
           "effect": {
             "route": "#/memos"
           },
-          "seenAt": 1798589621914
+          "seenAt": 1798594141452
         },
         {
           "featureId": "route:#/guide",
@@ -466,7 +466,7 @@
             "route": "#/guide",
             "title": "사용 안내"
           },
-          "seenAt": 1798589621914
+          "seenAt": 1798594141464
         },
         {
           "featureId": "input:#memo-input",
@@ -477,7 +477,7 @@
           "effect": {
             "accepts": true
           },
-          "seenAt": 1798589624821
+          "seenAt": 1798594144314
         },
         {
           "featureId": "button:#add-memo",
@@ -497,7 +497,7 @@
               "memo-input {\"value\":\"\"}"
             ]
           },
-          "seenAt": 1798589623027
+          "seenAt": 1798594142860
         },
         {
           "featureId": "button:#sort-memo",
@@ -535,7 +535,7 @@
               "메모는 이 화면을 닫으면 사라집니다"
             ]
           },
-          "seenAt": 1798589623619
+          "seenAt": 1798594144241
         }
       ]
     }

@@ -1,9 +1,9 @@
 {
   "설명": "제품 서버(backend/server.js)와 태환 화면을 이은 결과.",
   "브라우저": "Edg/159.0.4402.78",
-  "실행시각": "2026-12-30T00:13:04.492Z",
+  "실행시각": "2026-12-30T01:28:48.787Z",
   "Node": "v22.23.2",
-  "시험한커밋": "main 8a485f0 + PR #23(4672901)",
+  "시험한커밋": "main 8a485f0 + PR #23(9150853)",
   "예제줄바꿈": "LF",
   "확인": [
     {
@@ -195,7 +195,7 @@
       "확인": "긴 실행(열자마자 끝나지 않음): 15초 안에 실패를 알리고 마커가 없다",
       "결과": "통과",
       "방법": "실제",
-      "값": "LOAD_TIMEOUT · 5922ms"
+      "값": "LOAD_TIMEOUT · 6010ms"
     },
     {
       "조건": "QA-2",
@@ -209,7 +209,7 @@
       "확인": "큰 입력 998,972바이트: 15초 안에 끝까지 보고 #count 버튼도 확인한다",
       "결과": "통과",
       "방법": "실제",
-      "값": "completed · 4348ms"
+      "값": "completed · 5214ms"
     },
     {
       "조건": "QA-2",
@@ -263,7 +263,7 @@
       },
       "응답의마커": [
         {
-          "findingId": "2e76ff2f-a8ef-4c65-b70c-f74973278817:1",
+          "findingId": "0ec0bf1f-203b-429d-9036-364457b84dfa:1",
           "x": 640,
           "y": 223,
           "rect": {
@@ -277,7 +277,7 @@
           "shown": 1
         },
         {
-          "findingId": "2e76ff2f-a8ef-4c65-b70c-f74973278817:browser:1",
+          "findingId": "0ec0bf1f-203b-429d-9036-364457b84dfa:browser:1",
           "x": 759,
           "y": 317,
           "rect": {
@@ -321,7 +321,7 @@
       },
       "응답의마커": [
         {
-          "findingId": "8155e104-f294-481f-b39b-c332ee0e18d3:1",
+          "findingId": "a0593086-8f45-48f7-becb-1122f45bcc96:1",
           "x": 640,
           "y": 223,
           "rect": {
@@ -335,7 +335,7 @@
           "shown": 1
         },
         {
-          "findingId": "8155e104-f294-481f-b39b-c332ee0e18d3:browser:1",
+          "findingId": "a0593086-8f45-48f7-becb-1122f45bcc96:browser:1",
           "x": 759,
           "y": 317,
           "rect": {
@@ -355,11 +355,11 @@
     "method": "POST",
     "pathname": "/api/inspections",
     "http": 200,
-    "inspectionId": "2e76ff2f-a8ef-4c65-b70c-f74973278817",
+    "inspectionId": "0ec0bf1f-203b-429d-9036-364457b84dfa",
     "status": "completed",
     "findings": [
       {
-        "findingId": "2e76ff2f-a8ef-4c65-b70c-f74973278817:1",
+        "findingId": "0ec0bf1f-203b-429d-9036-364457b84dfa:1",
         "ruleId": "A01",
         "severity": "high",
         "location": {
@@ -372,7 +372,7 @@
         "snippet": null
       },
       {
-        "findingId": "2e76ff2f-a8ef-4c65-b70c-f74973278817:browser:1",
+        "findingId": "0ec0bf1f-203b-429d-9036-364457b84dfa:browser:1",
         "ruleId": "SCR01",
         "source": "browser",
         "severity": "medium",
@@ -403,10 +403,10 @@
       }
     ],
     "workflow": {
-      "scanRunId": "2e76ff2f-a8ef-4c65-b70c-f74973278817",
+      "scanRunId": "0ec0bf1f-203b-429d-9036-364457b84dfa",
       "preview": {
         "status": "ready",
-        "imageUrl": "/api/previews/2e76ff2f-a8ef-4c65-b70c-f74973278817.png",
+        "imageUrl": "/api/previews/0ec0bf1f-203b-429d-9036-364457b84dfa.png",
         "width": 1280,
         "height": 800,
         "viewport": {
@@ -416,7 +416,7 @@
         },
         "markers": [
           {
-            "findingId": "2e76ff2f-a8ef-4c65-b70c-f74973278817:1",
+            "findingId": "0ec0bf1f-203b-429d-9036-364457b84dfa:1",
             "x": 640,
             "y": 223,
             "rect": {
@@ -430,7 +430,7 @@
             "shown": 1
           },
           {
-            "findingId": "2e76ff2f-a8ef-4c65-b70c-f74973278817:browser:1",
+            "findingId": "0ec0bf1f-203b-429d-9036-364457b84dfa:browser:1",
             "x": 759,
             "y": 317,
             "rect": {
@@ -464,7 +464,7 @@
           "effect": {
             "route": "#/memos"
           },
-          "seenAt": 1798589543353
+          "seenAt": 1798594079056
         },
         {
           "featureId": "route:#/guide",
@@ -476,7 +476,7 @@
             "route": "#/guide",
             "title": "사용 안내"
           },
-          "seenAt": 1798589543353
+          "seenAt": 1798594079020
         },
         {
           "featureId": "input:#memo-input",
@@ -487,7 +487,7 @@
           "effect": {
             "accepts": true
           },
-          "seenAt": 1798589546275
+          "seenAt": 1798594081643
         },
         {
           "featureId": "button:#add-memo",
@@ -507,7 +507,7 @@
               "memo-input {\"value\":\"\"}"
             ]
           },
-          "seenAt": 1798589544137
+          "seenAt": 1798594080687
         },
         {
           "featureId": "button:#sort-memo",
@@ -545,7 +545,7 @@
               "메모는 이 화면을 닫으면 사라집니다"
             ]
           },
-          "seenAt": 1798589544664
+          "seenAt": 1798594081454
         }
       ],
       "featureListVersion": 1

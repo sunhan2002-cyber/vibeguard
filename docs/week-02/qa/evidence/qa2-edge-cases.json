@@ -2,7 +2,7 @@
   "브라우저": "Edg/159.0.4402.78",
   "실행파일": "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
   "Node": "v22.23.2",
-  "실행시각": "2026-12-30T00:14:25.023Z",
+  "실행시각": "2026-12-30T01:32:13.684Z",
   "결과": [
     {
       "예제": "(만들어 씀) 한도 안의 큰 입력",
@@ -21,23 +21,23 @@
           "button:#count": "verified"
         }
       },
-      "걸린시간ms": 4541,
-      "브라우저시작ms": 531,
+      "걸린시간ms": 5189,
+      "브라우저시작ms": 476,
       "단계별시간": [
         {
           "target": "first",
-          "loadMs": 721,
+          "loadMs": 921,
           "clickMs": null,
           "slowestStep": "load",
-          "slowestMs": 721,
+          "slowestMs": 921,
           "failedStep": null
         },
         {
           "target": "button:#count",
-          "loadMs": 811,
-          "clickMs": 26,
+          "loadMs": 882,
+          "clickMs": 25,
           "slowestStep": "load",
-          "slowestMs": 811,
+          "slowestMs": 882,
           "failedStep": null
         }
       ],
@@ -68,7 +68,7 @@
         "status": "failed",
         "reason": "INPUT_TOO_LARGE"
       },
-      "걸린시간ms": 0,
+      "걸린시간ms": 1,
       "브라우저시작ms": null,
       "단계별시간": [],
       "차단기록": [],
@@ -95,31 +95,31 @@
           "button:#ask": "verified"
         }
       },
-      "걸린시간ms": 4649,
-      "브라우저시작ms": 547,
+      "걸린시간ms": 4720,
+      "브라우저시작ms": 486,
       "단계별시간": [
         {
           "target": "first",
-          "loadMs": 66,
+          "loadMs": 72,
           "clickMs": null,
-          "slowestStep": "waitUntilReady",
-          "slowestMs": 1170,
-          "failedStep": null
-        },
-        {
-          "target": "button:#reserve",
-          "loadMs": 71,
-          "clickMs": 15,
           "slowestStep": "waitUntilReady",
           "slowestMs": 1164,
           "failedStep": null
         },
         {
-          "target": "button:#ask",
-          "loadMs": 64,
+          "target": "button:#reserve",
+          "loadMs": 54,
           "clickMs": 18,
           "slowestStep": "waitUntilReady",
-          "slowestMs": 1177,
+          "slowestMs": 1172,
+          "failedStep": null
+        },
+        {
+          "target": "button:#ask",
+          "loadMs": 61,
+          "clickMs": 18,
+          "slowestStep": "waitUntilReady",
+          "slowestMs": 1186,
           "failedStep": null
         }
       ],
@@ -167,31 +167,31 @@
           "button:#fold": "verified"
         }
       },
-      "걸린시간ms": 2147,
-      "브라우저시작ms": 603,
+      "걸린시간ms": 2197,
+      "브라우저시작ms": 478,
       "단계별시간": [
         {
           "target": "first",
-          "loadMs": 74,
+          "loadMs": 99,
           "clickMs": null,
           "slowestStep": "waitUntilReady",
-          "slowestMs": 206,
+          "slowestMs": 211,
           "failedStep": null
         },
         {
           "target": "button:#save",
-          "loadMs": 71,
+          "loadMs": 58,
           "clickMs": null,
           "slowestStep": "waitUntilReady",
-          "slowestMs": 213,
+          "slowestMs": 212,
           "failedStep": null
         },
         {
           "target": "button:#fold",
-          "loadMs": 62,
-          "clickMs": 29,
+          "loadMs": 58,
+          "clickMs": 4,
           "slowestStep": "waitUntilReady",
-          "slowestMs": 211,
+          "slowestMs": 222,
           "failedStep": null
         }
       ],
@@ -241,23 +241,23 @@
           "button:#cheer": "verified"
         }
       },
-      "걸린시간ms": 2434,
-      "브라우저시작ms": 405,
+      "걸린시간ms": 2568,
+      "브라우저시작ms": 456,
       "단계별시간": [
         {
           "target": "first",
-          "loadMs": 63,
+          "loadMs": 62,
           "clickMs": null,
           "slowestStep": "waitUntilReady",
-          "slowestMs": 215,
+          "slowestMs": 212,
           "failedStep": null
         },
         {
           "target": "button:#cheer",
-          "loadMs": 27,
-          "clickMs": 3,
+          "loadMs": 40,
+          "clickMs": 5,
           "slowestStep": "waitUntilReady",
-          "slowestMs": 215,
+          "slowestMs": 216,
           "failedStep": null
         }
       ],
@@ -308,31 +308,31 @@
           "button:#more": "verified"
         }
       },
-      "걸린시간ms": 2275,
-      "브라우저시작ms": 581,
+      "걸린시간ms": 2645,
+      "브라우저시작ms": 574,
       "단계별시간": [
         {
           "target": "first",
-          "loadMs": 83,
+          "loadMs": 63,
           "clickMs": null,
-          "slowestStep": "waitUntilReady",
-          "slowestMs": 205,
+          "slowestStep": "Page.enable",
+          "slowestMs": 276,
           "failedStep": null
         },
         {
           "target": "route:#/map",
-          "loadMs": 109,
-          "clickMs": 14,
+          "loadMs": 106,
+          "clickMs": 16,
           "slowestStep": "waitUntilReady",
           "slowestMs": 217,
           "failedStep": null
         },
         {
           "target": "button:#more",
-          "loadMs": 91,
-          "clickMs": 18,
+          "loadMs": 114,
+          "clickMs": 16,
           "slowestStep": "waitUntilReady",
-          "slowestMs": 217,
+          "slowestMs": 214,
           "failedStep": null
         }
       ],
@@ -407,31 +407,31 @@
           "button:#fold": "verified"
         }
       },
-      "걸린시간ms": 2679,
-      "브라우저시작ms": 646,
+      "걸린시간ms": 2917,
+      "브라우저시작ms": 657,
       "단계별시간": [
         {
           "target": "first",
-          "loadMs": 65,
+          "loadMs": 70,
           "clickMs": null,
           "slowestStep": "waitUntilReady",
-          "slowestMs": 214,
+          "slowestMs": 216,
           "failedStep": null
         },
         {
           "target": "input:screen:/:받는 사람",
-          "loadMs": 89,
-          "clickMs": 2,
+          "loadMs": 91,
+          "clickMs": 6,
           "slowestStep": "waitUntilReady",
-          "slowestMs": 212,
+          "slowestMs": 221,
           "failedStep": null
         },
         {
           "target": "button:#fold",
-          "loadMs": 76,
-          "clickMs": 24,
+          "loadMs": 73,
+          "clickMs": 23,
           "slowestStep": "waitUntilReady",
-          "slowestMs": 208,
+          "slowestMs": 216,
           "failedStep": null
         }
       ],
@@ -508,31 +508,31 @@
           "button:#print-page": "NO_VISIBLE_CHANGE"
         }
       },
-      "걸린시간ms": 2596,
-      "브라우저시작ms": 672,
+      "걸린시간ms": 3079,
+      "브라우저시작ms": 900,
       "단계별시간": [
         {
           "target": "first",
-          "loadMs": 79,
+          "loadMs": 98,
           "clickMs": null,
           "slowestStep": "waitUntilReady",
-          "slowestMs": 207,
+          "slowestMs": 205,
           "failedStep": null
         },
         {
           "target": "button:#check-in",
-          "loadMs": 80,
-          "clickMs": 7,
+          "loadMs": 87,
+          "clickMs": 15,
           "slowestStep": "waitUntilReady",
-          "slowestMs": 215,
+          "slowestMs": 224,
           "failedStep": null
         },
         {
           "target": "button:#print-page",
-          "loadMs": 79,
-          "clickMs": 2,
+          "loadMs": 87,
+          "clickMs": 5,
           "slowestStep": "waitUntilReady",
-          "slowestMs": 217,
+          "slowestMs": 212,
           "failedStep": null
         }
       ],
@@ -568,15 +568,15 @@
         "status": "completed",
         "screenTitle": "준비 완료"
       },
-      "걸린시간ms": 3244,
-      "브라우저시작ms": 537,
+      "걸린시간ms": 3565,
+      "브라우저시작ms": 721,
       "단계별시간": [
         {
           "target": "first",
-          "loadMs": 2050,
+          "loadMs": 2056,
           "clickMs": null,
           "slowestStep": "load",
-          "slowestMs": 2050,
+          "slowestMs": 2055,
           "failedStep": null
         }
       ],
@@ -608,29 +608,29 @@
           "button:#show-help": "verified"
         }
       },
-      "걸린시간ms": 4980,
-      "브라우저시작ms": 671,
+      "걸린시간ms": 5204,
+      "브라우저시작ms": 771,
       "단계별시간": [
         {
           "target": "first",
-          "loadMs": 62,
+          "loadMs": 70,
           "clickMs": null,
           "slowestStep": "waitUntilReady",
-          "slowestMs": 209,
+          "slowestMs": 213,
           "failedStep": null
         },
         {
           "target": "button:#calculate",
-          "loadMs": 48,
+          "loadMs": 84,
           "clickMs": null,
           "slowestStep": "Input.dispatchMouseEvent",
-          "slowestMs": 3005,
+          "slowestMs": 3007,
           "failedStep": "Input.dispatchMouseEvent"
         },
         {
           "target": "button:#show-help",
-          "loadMs": 42,
-          "clickMs": 6,
+          "loadMs": 58,
+          "clickMs": 3,
           "slowestStep": "waitUntilReady",
           "slowestMs": 211,
           "failedStep": null
@@ -668,15 +668,15 @@
         "status": "failed",
         "reason": "LOAD_TIMEOUT"
       },
-      "걸린시간ms": 5878,
-      "브라우저시작ms": 644,
+      "걸린시간ms": 5995,
+      "브라우저시작ms": 770,
       "단계별시간": [
         {
           "target": "first",
           "loadMs": null,
           "clickMs": null,
           "slowestStep": "load",
-          "slowestMs": 5005,
+          "slowestMs": 5012,
           "failedStep": "load"
         }
       ],
@@ -720,15 +720,15 @@
           "xhr"
         ]
       },
-      "걸린시간ms": 1333,
-      "브라우저시작ms": 412,
+      "걸린시간ms": 1616,
+      "브라우저시작ms": 585,
       "단계별시간": [
         {
           "target": "first",
-          "loadMs": 128,
+          "loadMs": 156,
           "clickMs": null,
           "slowestStep": "waitUntilReady",
-          "slowestMs": 202,
+          "slowestMs": 209,
           "failedStep": null
         }
       ],
@@ -816,15 +816,15 @@
           "screen:/": "verified"
         }
       },
-      "걸린시간ms": 1139,
-      "브라우저시작ms": 445,
+      "걸린시간ms": 1312,
+      "브라우저시작ms": 480,
       "단계별시간": [
         {
           "target": "first",
-          "loadMs": 50,
+          "loadMs": 56,
           "clickMs": null,
           "slowestStep": "waitUntilReady",
-          "slowestMs": 217,
+          "slowestMs": 206,
           "failedStep": null
         }
       ],
@@ -864,15 +864,15 @@
           "NOT_RENDERED"
         ]
       },
-      "걸린시간ms": 2449,
-      "브라우저시작ms": 438,
+      "걸린시간ms": 2749,
+      "브라우저시작ms": 685,
       "단계별시간": [
         {
           "target": "first",
-          "loadMs": 57,
+          "loadMs": 81,
           "clickMs": null,
           "slowestStep": "waitUntilReady",
-          "slowestMs": 1513,
+          "slowestMs": 1507,
           "failedStep": null
         }
       ],
@@ -912,15 +912,15 @@
           "/app.css"
         ]
       },
-      "걸린시간ms": 3434,
-      "브라우저시작ms": 527,
+      "걸린시간ms": 3528,
+      "브라우저시작ms": 512,
       "단계별시간": [
         {
           "target": "first",
-          "loadMs": 67,
+          "loadMs": 97,
           "clickMs": null,
           "slowestStep": "waitUntilReady",
-          "slowestMs": 2524,
+          "slowestMs": 2520,
           "failedStep": null
         }
       ],
@@ -954,15 +954,15 @@
         "reason": "BLANK_SCREEN",
         "scriptErrors": 1
       },
-      "걸린시간ms": 3202,
-      "브라우저시작ms": 416,
+      "걸린시간ms": 3517,
+      "브라우저시작ms": 604,
       "단계별시간": [
         {
           "target": "first",
-          "loadMs": 35,
+          "loadMs": 47,
           "clickMs": null,
           "slowestStep": "waitUntilReady",
-          "slowestMs": 2523,
+          "slowestMs": 2526,
           "failedStep": null
         }
       ],

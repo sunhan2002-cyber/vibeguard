@@ -2,12 +2,12 @@
   "브라우저": "Edg/159.0.4402.78",
   "실행파일": "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
   "Node": "v22.23.2",
-  "실행시각": "2026-12-30T00:14:25.023Z",
+  "실행시각": "2026-12-30T01:32:13.684Z",
   "결과": [
     {
       "비교": "F1 → F1 수정본",
-      "이전실행": "3bb26921-a6eb-4758-af0c-96f24fb39025",
-      "이후실행": "19b77f4d-ebd2-4bc5-b804-bbc59c5c2996",
+      "이전실행": "bf20644f-fe57-41e0-917d-61640063cd41",
+      "이후실행": "f9e187bf-f226-41c8-8e4b-d9131b4fc47d",
       "performed": true,
       "features": [
         {
@@ -79,21 +79,21 @@
           ]
         },
         {
-          "featureId": "route:#/guide",
-          "screenId": "screen:/",
-          "label": "사용 안내 (#/guide)",
-          "actions": [
-            "#memo-input 입력칸에 \"점검용 문구\" 입력",
-            "route:#/guide 누름"
-          ]
-        },
-        {
           "featureId": "route:#/memos",
           "screenId": "screen:/",
           "label": "메모 (#/memos)",
           "actions": [
             "#memo-input 입력칸에 \"점검용 문구\" 입력",
             "route:#/memos 누름"
+          ]
+        },
+        {
+          "featureId": "route:#/guide",
+          "screenId": "screen:/",
+          "label": "사용 안내 (#/guide)",
+          "actions": [
+            "#memo-input 입력칸에 \"점검용 문구\" 입력",
+            "route:#/guide 누름"
           ]
         },
         {
@@ -152,21 +152,21 @@
           ]
         },
         {
-          "featureId": "button:#add-memo",
-          "screenId": "screen:/",
-          "label": "메모 추가",
-          "actions": [
-            "#memo-input 입력칸에 \"점검용 문구\" 입력",
-            "button:#add-memo 누름"
-          ]
-        },
-        {
           "featureId": "button:#sort-memo",
           "screenId": "screen:/",
           "label": "순서 바꾸기",
           "actions": [
             "#memo-input 입력칸에 \"점검용 문구\" 입력",
             "button:#sort-memo 누름"
+          ]
+        },
+        {
+          "featureId": "button:#add-memo",
+          "screenId": "screen:/",
+          "label": "메모 추가",
+          "actions": [
+            "#memo-input 입력칸에 \"점검용 문구\" 입력",
+            "button:#add-memo 누름"
           ]
         },
         {
@@ -182,8 +182,8 @@
     },
     {
       "비교": "F1 수정본 → F2",
-      "이전실행": "19b77f4d-ebd2-4bc5-b804-bbc59c5c2996",
-      "이후실행": "70d8e7b1-ce4a-48cf-bd3f-6d167a1f83f1",
+      "이전실행": "f9e187bf-f226-41c8-8e4b-d9131b4fc47d",
+      "이후실행": "9c95eba7-e60b-406d-98ed-bdd61bb3d8b9",
       "performed": true,
       "features": [
         {
@@ -273,21 +273,21 @@
           ]
         },
         {
-          "featureId": "button:#add-memo",
-          "screenId": "screen:/",
-          "label": "메모 추가",
-          "actions": [
-            "#memo-input 입력칸에 \"점검용 문구\" 입력",
-            "button:#add-memo 누름"
-          ]
-        },
-        {
           "featureId": "button:#sort-memo",
           "screenId": "screen:/",
           "label": "순서 바꾸기",
           "actions": [
             "#memo-input 입력칸에 \"점검용 문구\" 입력",
             "button:#sort-memo 누름"
+          ]
+        },
+        {
+          "featureId": "button:#add-memo",
+          "screenId": "screen:/",
+          "label": "메모 추가",
+          "actions": [
+            "#memo-input 입력칸에 \"점검용 문구\" 입력",
+            "button:#add-memo 누름"
           ]
         },
         {
